@@ -147,7 +147,7 @@ class AnzParser:
 
     def parse(self, pages: list[list[Word]]) -> Statement:
         all_lines = [cluster_lines(p) for p in pages]
-        period, card_last4, summary = self._summary(all_lines)
+        period, card_last4, summary, problems = self._summary(all_lines)
         stmt = Statement(
             issuer=self.issuer,
             card_last4=card_last4,
@@ -159,6 +159,7 @@ class AnzParser:
                 k: v for k, v in summary.items() if k in ("debits", "interest", "credits")
             },
         )
+        stmt.warnings.extend(problems)
         for key in SUMMARY_LABELS.values():
             if key not in summary:
                 stmt.warnings.append(f"summary figure not found on the statement: {key}")
@@ -185,10 +186,11 @@ class AnzParser:
 
     def _summary(
         self, all_lines: list[list[list[Word]]]
-    ) -> tuple[tuple[date, date], str | None, dict[str, int]]:
+    ) -> tuple[tuple[date, date], str | None, dict[str, int], list[str]]:
         period: tuple[date, date] | None = None
         card: str | None = None
         summary: dict[str, int] = {}
+        problems: list[str] = []
         for lines in all_lines:
             for ln in lines:
                 text = _text(ln)
@@ -200,17 +202,21 @@ class AnzParser:
                 if card is None and m:
                     card = re.sub(r"\D", "", m.group(1))[-4:] or None
                 left = [w for w in ln if w.x0 < SUMMARY_LEFT_MAX_X]
-                left_text = _text(left).lower()
+                left_text = _text(left)
                 for label, key in SUMMARY_LABELS.items():
-                    if (
-                        key not in summary
-                        and left_text.startswith(label)
-                        and left[-1].text.startswith("$")
-                    ):
-                        summary[key] = parse_money(left[-1].text)
+                    if key in summary or not left_text.lower().startswith(label):
+                        continue
+                    # Everything after the label is the figure, so "$" and the digits may be
+                    # separate words ("$ 999,999.00"). parse_money ignores the spaces.
+                    figure = left_text[len(label) :]
+                    try:
+                        summary[key] = parse_money(figure)
+                    except ValueError:
+                        if any(ch.isdigit() for ch in figure):  # looked like a figure, unreadable
+                            problems.append(f"summary figure could not be read: {key}")
         if period is None:
             raise ValueError("statement period not found (is this an ANZ statement?)")
-        return period, card, summary
+        return period, card, summary, problems
 
     def _parse_page(
         self,

@@ -112,6 +112,7 @@ def build_pdf(
     rows: list[SynRow],
     opening: int = OPENING,
     declared_override: dict[str, int] | None = None,
+    split_dollar: bool = False,
 ) -> None:
     decl = {**declared(rows), **(declared_override or {})}
     closing = opening + sum(r.cents for r in rows)
@@ -154,7 +155,11 @@ def build_pdf(
         (437.5, "Closing Balance", 262, closing),
     ):
         text(67, top, label)
-        text(x, top, money(value))
+        if split_dollar:  # "$" and the digits as separate words, e.g. "$ 999,999.00"
+            text(x, top, "$")
+            text(x + 8, top, money(value)[1:])
+        else:
+            text(x, top, money(value))
     text(363, 332.9, "activate an eligible card and make future")
     text(
         57,

@@ -66,11 +66,20 @@ def statement_arithmetic(stmt: Statement) -> CheckResult:
     )
 
 
+# Every total the ANZ summary prints. A missing one means the figure was not read, so there is
+# nothing to compare that sum against: that must fail, never pass quietly. Per issuer: revisit
+# when a second parser lands.
+REQUIRED_TOTALS = ("debits", "interest", "credits")
+
+
 def declared_totals(stmt: Statement) -> CheckResult:
-    """Sums by kind match every total the statement declares (debits, interest, credits)."""
+    """Sums by kind match every total the statement declares, and every expected total is there."""
     name = "declared_totals"
-    if not stmt.declared_totals:
-        return CheckResult(name, False, "the statement declared no totals to compare against")
+    missing = [k for k in REQUIRED_TOTALS if k not in stmt.declared_totals]
+    if missing:
+        return CheckResult(
+            name, False, f"declared totals not read from the statement: {', '.join(missing)}"
+        )
     t = stmt.transactions
     interest = sum(x.amount_cents for x in t if x.kind is Kind.INTEREST)
     got = {
@@ -78,14 +87,14 @@ def declared_totals(stmt: Statement) -> CheckResult:
         "debits": sum(x.amount_cents for x in t if x.amount_cents > 0) - interest,
         "credits": -sum(x.amount_cents for x in t if x.amount_cents < 0),
     }
-    wrong = {k: (got[k], v) for k, v in stmt.declared_totals.items() if k in got and got[k] != v}
     unknown = [k for k in stmt.declared_totals if k not in got]
+    if unknown:
+        return CheckResult(name, False, f"declared totals with no rule to check them: {unknown}")
+    wrong = {k: (got[k], v) for k, v in stmt.declared_totals.items() if got[k] != v}
     detail = (
         "; ".join(f"{k}: rows={a} declared={b}" for k, (a, b) in wrong.items())
         or "all declared totals match"
     )
-    if unknown:
-        return CheckResult(name, False, f"declared totals with no rule to check them: {unknown}")
     return CheckResult(name, not wrong, detail)
 
 

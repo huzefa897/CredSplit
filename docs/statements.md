@@ -49,7 +49,10 @@ Each returns pass/fail plus the offending row indices.
 
 1. **`balance_chain`**: previous balance + amount = this row's balance. Names the exact wrong row.
 2. **`statement_arithmetic`**: opening balance + sum of rows = closing balance.
-3. **`declared_totals`**: debits, interest and credits by kind match what the statement states on page 1.
+3. **`declared_totals`**: debits, interest and credits by kind match what the statement states on page 1. **All three
+   must have been read**: a total that is missing or unreadable fails the check (it is also logged in
+   `statement.warnings`), because there would be nothing to compare that sum against. The parser reads each figure across
+   word boundaries, so `$ 999,999.00` is the same as `$999,999.00`.
 4. **`coverage`**: every line in the page text that starts with a date is a parsed row or a logged skipped line, and every
    parsed row has such a line.
 5. **`row_sanity`**: date within the period, non-zero amount, non-empty description, at most 2 decimals, rows in page

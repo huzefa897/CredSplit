@@ -263,6 +263,12 @@ share, which is why reconciliation, not agreement, is the proof.
 **Other behaviour checked:** a statement with a wrong declared total exits 1; an image-only PDF stops with exit 3 and
 "OCR is out of scope"; default output contains no descriptions (grep of a real run for merchant words found none).
 
+**Found in PR review after the move:** a partial set of declared totals passed reconciliation, and a summary figure whose
+`$` was a separate word from its digits (`$ 999,999.00`) was silently skipped, so printed totals that contradicted the
+rows passed all five checks and the command exited 0. Fixed: every expected total is now required, figures are read across
+word boundaries, and an unreadable figure fails the check instead of crashing the parser. Covered by
+`tests/test_summary_totals.py`.
+
 **Bugs the tests caught in my own code during the spike:** the fee rule missed "OVERSEAS TRANSACTION FEE"; `anz.py` used
 `float` for column positions (the no-float test flagged it; geometry types now live in `extract.py`).
 
