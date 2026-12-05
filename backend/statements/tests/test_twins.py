@@ -2,7 +2,7 @@
 
 import pytest
 
-from statements.extraction.extract import raw_text_lines
+from statements.extraction.extract import read_pdf
 from statements.extraction.reconcile import reconcile
 from statements.services import parse_pdf
 
@@ -20,4 +20,4 @@ def test_identical_same_day_rows_both_survive(synthetic_pdf, engine):
     assert len(twins) == 2
     assert twins[0].line_index != twins[1].line_index
     assert twins[1].balance_cents - twins[0].balance_cents == 450
-    assert reconcile(stmt, raw_text_lines(synthetic_pdf)).passed
+    assert reconcile(stmt, read_pdf(synthetic_pdf).text_lines).passed

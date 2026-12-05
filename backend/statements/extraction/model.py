@@ -6,9 +6,9 @@ negative decreases it (payment, refund, other credits). Rows are never deduplica
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import date
-from enum import StrEnum
+from enum import Enum, StrEnum
 
 UNPARSED = "UNPARSED: "  # skipped-line reason prefix: looked like a row but could not be parsed
 
@@ -20,6 +20,21 @@ class Kind(StrEnum):
     FEE = "fee"
     INTEREST = "interest"
     OTHER = "other"
+
+
+def to_jsonable(obj: object) -> object:
+    """Plain JSON values for a dataclass tree: dates as ISO strings, enums as their values."""
+    if is_dataclass(obj) and not isinstance(obj, type):
+        return {f.name: to_jsonable(getattr(obj, f.name)) for f in fields(obj)}
+    if isinstance(obj, Enum):
+        return obj.value
+    if isinstance(obj, date):
+        return obj.isoformat()
+    if isinstance(obj, dict):
+        return {k: to_jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [to_jsonable(v) for v in obj]
+    return obj
 
 
 def require_cents(value: object, name: str) -> None:
@@ -46,6 +61,18 @@ class Transaction:
         require_cents(self.amount_cents, "amount_cents")
         if self.balance_cents is not None:
             require_cents(self.balance_cents, "balance_cents")
+
+    def comparison_key(self) -> tuple:
+        """Everything that says what the row is, nothing about where it was found in the file."""
+        return (
+            self.date,
+            self.transaction_date,
+            self.card_last4,
+            self.description_raw,
+            self.amount_cents,
+            self.balance_cents,
+            self.kind,
+        )
 
 
 @dataclass(frozen=True)
@@ -75,3 +102,7 @@ class Statement:
                 require_cents(getattr(self, name), name)
         for key, value in self.declared_totals.items():
             require_cents(value, f"declared_totals[{key}]")
+
+    def as_dict(self) -> dict:
+        """The statement as plain JSON values (it contains descriptions: private data)."""
+        return to_jsonable(self)  # type: ignore[return-value]

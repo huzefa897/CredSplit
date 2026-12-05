@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from statements.extraction.extract import raw_text_lines
+from statements.extraction.extract import read_pdf
 from statements.extraction.reconcile import reconcile
 from statements.services import parse_pdf
 
@@ -19,7 +19,7 @@ def synthetic_pdf(tmp_path_factory):
 @pytest.fixture(scope="session")
 def parsed(synthetic_pdf):
     stmt = parse_pdf(synthetic_pdf, "pdfplumber")
-    return stmt, raw_text_lines(synthetic_pdf)
+    return stmt, read_pdf(synthetic_pdf).text_lines
 
 
 @pytest.fixture(scope="session")

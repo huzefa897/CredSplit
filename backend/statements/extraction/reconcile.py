@@ -1,7 +1,8 @@
 """Reconciliation: independent checks on a Statement, each pass/fail plus offending row indices.
 
 Independent of the extraction engine: it reads only the Statement and plain text lines per page
-(from `extract.raw_text_lines`), and never trusts the parser's own counts.
+(`PdfContent.text_lines`), and never trusts the parser's own counts. Layout facts (what a dated
+line looks like, which totals must be present) come from the statement's issuer, not from here.
 """
 
 from __future__ import annotations
@@ -9,12 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .model import UNPARSED, Kind, Statement, Transaction
-
-# What the checks treat as a transaction line in the PDF's plain text: it starts with a
-# dd/mm/yyyy date. Defined here, not imported from a parser, so the checks stay independent of it
-# (a second issuer with another date format changes this one line).
-DATED_LINE = re.compile(r"^\d{2}/\d{2}/\d{4}\b")
+from .issuers import ISSUERS
+from .model import UNPARSED, Kind, Statement, Transaction, to_jsonable
 
 
 @dataclass(frozen=True)
@@ -32,6 +29,9 @@ class ReconciliationReport:
     @property
     def passed(self) -> bool:
         return all(c.passed for c in self.checks)
+
+    def as_dict(self) -> dict:
+        return to_jsonable({"passed": self.passed, "checks": self.checks})
 
     def failed(self) -> list[str]:
         return [c.name for c in self.checks if not c.passed]
@@ -70,16 +70,13 @@ def statement_arithmetic(stmt: Statement) -> CheckResult:
     )
 
 
-# Every total the ANZ summary prints. A missing one means the figure was not read, so there is
-# nothing to compare that sum against: that must fail, never pass quietly. Per issuer: revisit
-# when a second parser lands.
-REQUIRED_TOTALS = ("debits", "interest", "credits")
-
-
 def declared_totals(stmt: Statement) -> CheckResult:
-    """Sums by kind match every total the statement declares, and every expected total is there."""
+    """Sums by kind match every total the statement declares, and every expected total is there.
+
+    A required total that is missing means the figure was not read, so there is nothing to compare
+    that sum against: that must fail, never pass quietly."""
     name = "declared_totals"
-    missing = [k for k in REQUIRED_TOTALS if k not in stmt.declared_totals]
+    missing = [k for k in ISSUERS[stmt.issuer].required_totals if k not in stmt.declared_totals]
     if missing:
         return CheckResult(
             name, False, f"declared totals not read from the statement: {', '.join(missing)}"
@@ -109,15 +106,16 @@ def _norm(s: str) -> str:
 def coverage(stmt: Statement, raw_pages: list[list[str]]) -> CheckResult:
     """Every dated line in the raw page text is a parsed row or a logged skipped line, and back."""
     name = "coverage"
+    dated_line = ISSUERS[stmt.issuer].dated_line
     pool: list[tuple[int, str, int | None]] = [  # (page, normalised first line, row index or None)
         (t.page, _norm(t.source_text.split("\n")[0]), i) for i, t in enumerate(stmt.transactions)
     ]
     unparsed = [s for s in stmt.skipped if s.reason.startswith(UNPARSED)]
-    pool += [(s.page, _norm(s.text), None) for s in stmt.skipped if DATED_LINE.match(s.text)]
+    pool += [(s.page, _norm(s.text), None) for s in stmt.skipped if dated_line.match(s.text)]
     missing = 0
     for pno, lines in enumerate(raw_pages, 1):
         for line in lines:
-            if not DATED_LINE.match(line.strip()):
+            if not dated_line.match(line.strip()):
                 continue
             raw = _norm(line)
             hit = next(
@@ -153,7 +151,7 @@ def _fmt(cents: int) -> str:
 _FIGURE = re.compile(r"(?<![\d.,])(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d)")
 
 
-def _fields_match_source(t: Transaction) -> bool:
+def _fields_match_source(t: Transaction, dated_line: re.Pattern[str]) -> bool:
     """Structured fields must agree with the exact text they were read from (guards later edits).
 
     The amount and balance must be the row's last two figures, in that order; the description's
@@ -169,12 +167,13 @@ def _fields_match_source(t: Transaction) -> bool:
     if not description or not all(word in words for word in description):  # in order, not a set
         return False
     first = t.source_text.split()[0] if t.source_text.split() else ""
-    return not DATED_LINE.match(first) or first == t.date.strftime("%d/%m/%Y")
+    return not dated_line.match(first) or first == t.date.strftime("%d/%m/%Y")
 
 
 def row_sanity(stmt: Statement) -> CheckResult:
     """Date within the period, non-zero amount, non-empty description, <= 2 decimals, page order,
     and fields that agree with their own source text."""
+    dated_line = ISSUERS[stmt.issuer].dated_line
     bad: set[int] = set()
     prev_pos: tuple[int, int] | None = None
     for i, t in enumerate(stmt.transactions):
@@ -184,7 +183,7 @@ def row_sanity(stmt: Statement) -> CheckResult:
             bad.add(i)
         if re.search(r"\d\.\d{3,}", t.source_text):  # more than 2 decimals in the original text
             bad.add(i)
-        if not _fields_match_source(t):
+        if not _fields_match_source(t, dated_line):
             bad.add(i)
         pos = (t.page, t.line_index)
         if prev_pos is not None and pos <= prev_pos:

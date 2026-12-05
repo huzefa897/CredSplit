@@ -19,7 +19,8 @@ from pathlib import Path
 
 import pdfplumber
 
-LINE_TOLERANCE = 3.0  # points: words whose tops differ by less than this share a line
+from statements.extraction.extract import Word, cluster_lines
+
 MIN_CHARS_FOR_TEXT_LAYER = 50
 
 DATE_PATTERNS: dict[str, str] = {
@@ -74,19 +75,8 @@ FOREIGN_RE = re.compile(
 )
 
 
-def cluster_lines(words: list[dict]) -> list[list[dict]]:
-    """Group words into visual rows by vertical position, then sort each row left to right."""
-    lines: list[list[dict]] = []
-    for w in sorted(words, key=lambda w: (w["top"], w["x0"])):
-        if lines and abs(w["top"] - lines[-1][0]["top"]) < LINE_TOLERANCE:
-            lines[-1].append(w)
-        else:
-            lines.append([w])
-    return [sorted(line, key=lambda w: w["x0"]) for line in lines]
-
-
-def line_text(line: list[dict]) -> str:
-    return " ".join(w["text"] for w in line)
+def line_text(line: list[Word]) -> str:
+    return " ".join(w.text for w in line)
 
 
 def leading_date_format(text: str) -> str | None:
@@ -137,7 +127,10 @@ def probe(pdf_path: Path, dump_root: Path) -> dict:
 
         for pno, page in enumerate(pdf.pages, start=1):
             chars = page.chars
-            words = page.extract_words(keep_blank_chars=False, use_text_flow=False)
+            words = [
+                Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"])
+                for w in page.extract_words(keep_blank_chars=False, use_text_flow=False)
+            ]
             text = page.extract_text() or ""
             lines = cluster_lines(words)
             texts = [line_text(ln) for ln in lines]
@@ -148,7 +141,7 @@ def probe(pdf_path: Path, dump_root: Path) -> dict:
                 "chars": len(chars),
                 "words": len(words),
                 "text_layer": len(chars) >= MIN_CHARS_FOR_TEXT_LAYER
-                and any(re.search(r"[A-Za-z]{3}", w["text"]) for w in words),
+                and any(re.search(r"[A-Za-z]{3}", w.text) for w in words),
                 "images": len(page.images),
                 # Blank = no text, image or outlined shape (a filler page; a border alone is fine).
                 "blank": not chars and not page.images and not page.curves,
@@ -188,15 +181,15 @@ def probe(pdf_path: Path, dump_root: Path) -> dict:
                 else:
                     prev_was_txn = False
                 if HEADER_RE.search(t):
-                    cols = ", ".join(f"{w['text']}@{w['x0']:.1f}-{w['x1']:.1f}" for w in ln)
+                    cols = ", ".join(f"{w.text}@{w.x0:.1f}-{w.x1:.1f}" for w in ln)
                     flagged["header rows (word@x0-x1)"].append(
-                        f"p{pno} top={ln[0]['top']:.1f}: {cols}"
+                        f"p{pno} top={ln[0].top:.1f}: {cols}"
                     )
                 if CARD_RE.search(t):
                     flagged["Q9 card / cardholder lines"].append(f"p{pno}: {t}")
                 if CONTINUED_RE.search(t):
                     flagged["Q6 continued / page-of lines"].append(
-                        f"p{pno} top={ln[0]['top']:.1f}: {t}"
+                        f"p{pno} top={ln[0].top:.1f}: {t}"
                     )
                 low = t.lower()
                 for kw in TOTAL_KEYWORDS:
@@ -248,12 +241,11 @@ def probe(pdf_path: Path, dump_root: Path) -> dict:
             lines_dump.append(f"===== page {pno} clustered lines (top | x0:word ...) =====")
             for ln in lines:
                 lines_dump.append(
-                    f"{ln[0]['top']:7.1f} | " + "  ".join(f"{w['x0']:.0f}:{w['text']}" for w in ln)
+                    f"{ln[0].top:7.1f} | " + "  ".join(f"{w.x0:.0f}:{w.text}" for w in ln)
                 )
             if pno == 1:
                 rows = ["text\tx0\tx1\ttop\tbottom"] + [
-                    f"{w['text']}\t{w['x0']:.2f}\t{w['x1']:.2f}\t{w['top']:.2f}\t{w['bottom']:.2f}"
-                    for w in words
+                    f"{w.text}\t{w.x0:.2f}\t{w.x1:.2f}\t{w.top:.2f}\t{w.bottom:.2f}" for w in words
                 ]
                 (dump / "page1_words.tsv").write_text("\n".join(rows) + "\n")
 

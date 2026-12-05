@@ -8,10 +8,7 @@ not installed, 3 a page has content but no text layer (no OCR).
 
 from __future__ import annotations
 
-import dataclasses
 import json
-from datetime import date
-from enum import Enum
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
@@ -20,14 +17,6 @@ from statements.extraction.extract import ENGINES, EngineUnavailableError, NoTex
 from statements.extraction.model import Statement
 from statements.extraction.reconcile import ReconciliationReport
 from statements.services import extract_and_reconcile
-
-
-def _json_default(o: object) -> object:
-    if isinstance(o, date):
-        return o.isoformat()
-    if isinstance(o, Enum):
-        return o.value
-    raise TypeError(type(o).__name__)
 
 
 class Command(BaseCommand):
@@ -49,14 +38,8 @@ class Command(BaseCommand):
         self._print_summary(statement, report, options["verbose"])
         out: Path = options["out"]
         out.parent.mkdir(parents=True, exist_ok=True)
-        payload = {
-            "statement": dataclasses.asdict(statement),
-            "reconciliation": {
-                "passed": report.passed,
-                "checks": [dataclasses.asdict(c) for c in report.checks],
-            },
-        }
-        out.write_text(json.dumps(payload, indent=2, default=_json_default))
+        payload = {"statement": statement.as_dict(), "reconciliation": report.as_dict()}
+        out.write_text(json.dumps(payload, indent=2))
         self.stdout.write(f"wrote {out} (real data if the PDF was real: keep it out of git)")
         if not report.passed:
             raise CommandError(f"reconciliation failed: {', '.join(report.failed())}", returncode=1)

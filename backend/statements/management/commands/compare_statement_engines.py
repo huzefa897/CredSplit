@@ -14,18 +14,6 @@ from statements.extraction.extract import EngineUnavailableError
 from statements.services import parse_pdf
 
 
-def _key(t):
-    return (
-        t.date,
-        t.transaction_date,
-        t.card_last4,
-        t.description_raw,
-        t.amount_cents,
-        t.balance_cents,
-        t.kind,
-    )
-
-
 class Command(BaseCommand):
     help = __doc__
 
@@ -39,14 +27,15 @@ class Command(BaseCommand):
             b = parse_pdf(options["pdf"], "pymupdf").transactions
         except EngineUnavailableError as e:
             raise CommandError(str(e), returncode=2) from e
-        diffs = [i for i in range(min(len(a), len(b))) if _key(a[i]) != _key(b[i])]
+        ka, kb = [t.comparison_key() for t in a], [t.comparison_key() for t in b]
+        diffs = [i for i in range(min(len(ka), len(kb))) if ka[i] != kb[i]]
         self.stdout.write(
             f"pdfplumber rows={len(a)} pymupdf rows={len(b)} "
             f"differing_rows={len(diffs)} rows={diffs}"
         )
         if options["verbose"]:
             for i in diffs:
-                self.stdout.write(f"  [{i}] pdfplumber={_key(a[i])}\n       pymupdf={_key(b[i])}")
+                self.stdout.write(f"  [{i}] pdfplumber={ka[i]}\n       pymupdf={kb[i]}")
         agree = len(a) == len(b) and not diffs
         self.stdout.write("ENGINES AGREE (weak signal only)" if agree else "ENGINES DIFFER")
         if not agree:

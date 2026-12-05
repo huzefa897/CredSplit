@@ -35,18 +35,19 @@ class Engine(Protocol):
     def pages(self, path: Path) -> list[list[Word]]: ...
 
 
+def _plumber_words(pdf: pdfplumber.PDF) -> list[list[Word]]:
+    return [
+        [Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in page.extract_words()]
+        for page in pdf.pages
+    ]
+
+
 class PdfplumberEngine:
     name = "pdfplumber"
 
     def pages(self, path: Path) -> list[list[Word]]:
         with pdfplumber.open(path) as pdf:
-            return [
-                [
-                    Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"])
-                    for w in page.extract_words()
-                ]
-                for page in pdf.pages
-            ]
+            return _plumber_words(pdf)
 
 
 class PymupdfEngine:
@@ -82,23 +83,28 @@ def _require_text_layer(pdf: pdfplumber.PDF) -> None:
         raise NoTextLayerError("the PDF has no text layer at all; OCR is out of scope")
 
 
-def check_text_layer(path: Path) -> None:
-    """Raise if a page is an image or outlined shapes with no text. Blank pages are fine."""
-    with pdfplumber.open(path) as pdf:
-        _require_text_layer(pdf)
+@dataclass(frozen=True)
+class PdfContent:
+    """What a statement PDF says: words with coordinates (for parsing) and plain text lines (for
+    the independent checks), one list per page."""
+
+    words: list[list[Word]]
+    text_lines: list[list[str]]
 
 
-def raw_text_lines(path: Path, require_text: bool = False) -> list[list[str]]:
-    """Plain text lines per page via extract_text(). Reconciliation uses these, not the parser.
+def read_pdf(path: Path, engine: str = "pdfplumber") -> PdfContent:
+    """Open a PDF once: refuse a missing text layer, then read its words and plain text.
 
-    With `require_text`, also runs the text-layer check in the same pass over the file.
+    Raises NoTextLayerError (before any engine runs) when a page is an image or outlined shapes
+    with no text. Blank pages are fine. The comparison engine reads the words in its own pass.
     """
     with pdfplumber.open(path) as pdf:
-        if require_text:
-            _require_text_layer(pdf)
-        return [
+        _require_text_layer(pdf)
+        text_lines = [
             [ln for ln in (p.extract_text() or "").splitlines() if ln.strip()] for p in pdf.pages
         ]
+        words = _plumber_words(pdf) if engine == "pdfplumber" else None
+    return PdfContent(words if words is not None else ENGINES[engine]().pages(path), text_lines)
 
 
 def cluster_lines(words: list[Word]) -> list[list[Word]]:

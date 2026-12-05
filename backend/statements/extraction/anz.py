@@ -9,7 +9,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Protocol
 
 from .dates import parse_date
 from .extract import Coord, Word, cluster_lines
@@ -40,12 +39,6 @@ RIGHT_MARGIN_PAD = (
     10  # words right of the Balance header edge (document reference codes) are ignored
 )
 BAND_PAD = 5
-
-
-class Parser(Protocol):
-    issuer: str
-
-    def parse(self, pages: list[list[Word]]) -> Statement: ...
 
 
 def _text(line: list[Word]) -> str:
@@ -158,6 +151,8 @@ def _transaction(r: _Row) -> Transaction:
 
 class AnzParser:
     issuer = "ANZ"
+    dated_line = DATE_START
+    required_totals = ("debits", "interest", "credits")
 
     def parse(self, pages: list[list[Word]]) -> Statement:
         all_lines = [cluster_lines(p) for p in pages]
@@ -169,9 +164,7 @@ class AnzParser:
             period_end=period[1],
             opening_balance_cents=summary.get("opening"),
             closing_balance_cents=summary.get("closing"),
-            declared_totals={
-                k: v for k, v in summary.items() if k in ("debits", "interest", "credits")
-            },
+            declared_totals={k: v for k, v in summary.items() if k in self.required_totals},
         )
         stmt.warnings.extend(problems)
         for key in SUMMARY_LABELS.values():

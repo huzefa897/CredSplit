@@ -9,7 +9,7 @@ import dataclasses
 import pytest
 
 from statements.extraction.anz import AnzParser
-from statements.extraction.extract import raw_text_lines
+from statements.extraction.extract import read_pdf
 from statements.extraction.reconcile import declared_totals, reconcile
 from statements.services import parse_pdf
 
@@ -29,7 +29,7 @@ def test_dollar_sign_separated_from_digits_is_read(split_pdf):
     assert stmt.declared_totals == declared(default_rows())
     assert stmt.opening_balance_cents == OPENING
     assert stmt.warnings == []
-    assert reconcile(stmt, raw_text_lines(split_pdf)).passed
+    assert reconcile(stmt, read_pdf(split_pdf).text_lines).passed
 
 
 def test_printed_totals_that_disagree_fail_even_when_split(tmp_path):
@@ -39,7 +39,7 @@ def test_printed_totals_that_disagree_fail_even_when_split(tmp_path):
     build_pdf(pdf, default_rows(), declared_override=wrong, split_dollar=True)
     stmt = parse_pdf(pdf)
     assert stmt.declared_totals["debits"] == 99_999_900
-    report = reconcile(stmt, raw_text_lines(pdf))
+    report = reconcile(stmt, read_pdf(pdf).text_lines)
     assert "declared_totals" in report.failed()
     assert not report.passed
 

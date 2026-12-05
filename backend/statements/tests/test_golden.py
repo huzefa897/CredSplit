@@ -2,7 +2,7 @@
 
 import pytest
 
-from statements.extraction.extract import raw_text_lines
+from statements.extraction.extract import read_pdf
 from statements.extraction.reconcile import reconcile
 from statements.services import parse_pdf
 
@@ -39,7 +39,7 @@ def test_synthetic_statement_extracts_exactly(synthetic_pdf, engine):
     assert stmt.opening_balance_cents == OPENING
     assert stmt.card_last4 == "6666"
     assert stmt.warnings == []
-    report = reconcile(stmt, raw_text_lines(synthetic_pdf))
+    report = reconcile(stmt, read_pdf(synthetic_pdf).text_lines)
     assert report.passed, [(c.name, c.detail) for c in report.checks if not c.passed]
     assert [c.name for c in report.checks] == [
         "balance_chain",
@@ -76,13 +76,13 @@ def test_wrapped_description_fixture(tmp_path):
     stmt = parse_pdf(pdf, "pdfplumber")
     assert got(stmt) == expected(rows)
     assert stmt.transactions[5].description_raw.endswith("WRAPPED SECOND LINE")
-    assert reconcile(stmt, raw_text_lines(pdf)).passed
+    assert reconcile(stmt, read_pdf(pdf).text_lines).passed
 
 
 def test_wrong_declared_total_in_pdf_fails_reconciliation(tmp_path):
     pdf = tmp_path / "wrong_total.pdf"
     build_pdf(pdf, default_rows(), declared_override={"debits": 1})
-    report = reconcile(parse_pdf(pdf, "pdfplumber"), raw_text_lines(pdf))
+    report = reconcile(parse_pdf(pdf, "pdfplumber"), read_pdf(pdf).text_lines)
     assert "declared_totals" in report.failed()
 
 
@@ -91,5 +91,5 @@ def test_wrong_closing_balance_in_pdf_fails_reconciliation(tmp_path):
     build_pdf(pdf, default_rows(), opening=OPENING)
     stmt = parse_pdf(pdf, "pdfplumber")
     stmt.closing_balance_cents += 1
-    report = reconcile(stmt, raw_text_lines(pdf))
+    report = reconcile(stmt, read_pdf(pdf).text_lines)
     assert {"statement_arithmetic", "balance_chain"} <= set(report.failed())

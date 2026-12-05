@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from statements.extraction.extract import raw_text_lines
+from statements.extraction.extract import read_pdf
 from statements.extraction.reconcile import reconcile
 from statements.services import parse_pdf
 
@@ -26,7 +26,7 @@ def pdfs():
 @pytest.mark.parametrize("pdf", pdfs(), ids=lambda p: p.name)
 def test_real_statement_passes_every_check(pdf, engine):
     stmt = parse_pdf(pdf, engine)
-    report = reconcile(stmt, raw_text_lines(pdf))
+    report = reconcile(stmt, read_pdf(pdf).text_lines)
     assert report.passed, [(c.name, c.detail, c.rows) for c in report.checks if not c.passed]
     assert stmt.transactions
 
@@ -42,7 +42,7 @@ def test_engines_agree_on_real_statements_weak_signal(pdf):
 @pytest.mark.parametrize("name", sorted(MUTATIONS))
 @pytest.mark.parametrize("pdf", pdfs(), ids=lambda p: p.name)
 def test_mutations_of_real_statements_are_all_caught(pdf, name):
-    stmt, raw = parse_pdf(pdf, "pdfplumber"), raw_text_lines(pdf)
+    stmt, raw = parse_pdf(pdf, "pdfplumber"), read_pdf(pdf).text_lines
     n = len(stmt.transactions) - (1 if name == "swap_next" else 0)
     survivors = [
         i
