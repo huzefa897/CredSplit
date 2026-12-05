@@ -1,7 +1,7 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
-import { ApiError, isRetryableError, RATE_LIMITED_MESSAGE } from '@/services/apiError'
+import { ApiError, apiErrorMessage, isRetryableError } from '@/services/apiError'
 import { meService } from '@/services/me.service'
 import { useAuthStore } from '@/stores/auth'
 import type { Me } from '@/types/me'
@@ -15,20 +15,11 @@ export const DEV_LOGIN_REFUSED_MESSAGE =
   'The backend refused dev login. Run it with DJANGO_ENV=dev in backend/.env, from this machine.'
 
 function messageFor(error: unknown): string {
-  const kind = error instanceof ApiError ? error.kind : 'unknown'
-
-  switch (kind) {
-    case 'unauthorized':
-      return "Your sign-in couldn't be verified. Log out and sign in again."
-    case 'unavailable':
-      return "Sign-in couldn't be checked right now. Please try again shortly."
-    case 'network':
-      return "Couldn't reach the server. Check your connection and try again."
-    case 'rate-limited':
-      return RATE_LIMITED_MESSAGE
-    default:
-      return 'Unable to load your account. Please try again.'
-  }
+  return apiErrorMessage(
+    error,
+    { unavailable: "Sign-in couldn't be checked right now. Please try again shortly." },
+    'Unable to load your account. Please try again.',
+  )
 }
 
 // Who the backend says the signed-in person is (GET /api/v1/me/). The auth provider proves the
@@ -112,6 +103,18 @@ export const useMeStore = defineStore('me', () => {
     retryable.value = true
     loadedForUserId.value = null
   }
+
+  // Whoever the provider says is signed in, this store follows: when the account signs out or
+  // changes (a logout, another tab, a revoked session), the previous person's answer goes with it,
+  // so no caller has to remember to clear it. Sync, so it's gone before anything reacts to the
+  // new user. Per-user stores that come later should follow the same way.
+  watch(
+    () => authStore.user?.id ?? null,
+    (userId, previousUserId) => {
+      if (userId !== previousUserId) clear()
+    },
+    { flush: 'sync' },
+  )
 
   return { me, status, error, retryable, load, clear }
 })

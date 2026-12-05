@@ -31,6 +31,24 @@ export class ApiError extends Error {
 // The same words wherever a request was refused for coming too often.
 export const RATE_LIMITED_MESSAGE = 'Too many requests. Wait a minute and try again.'
 
+// What to tell the person when a request failed, by kind: the same words everywhere unless a
+// request words a kind in its own terms (`overrides`). Anything else gets `fallback`.
+const MESSAGES: Partial<Record<ApiErrorKind, string>> = {
+  unauthorized: "Your sign-in couldn't be verified. Log out and sign in again.",
+  unavailable: "That couldn't be done right now. Please try again shortly.",
+  network: "Couldn't reach the server. Check your connection and try again.",
+  'rate-limited': RATE_LIMITED_MESSAGE,
+}
+
+export function apiErrorMessage(
+  error: unknown,
+  overrides: Partial<Record<ApiErrorKind, string>> = {},
+  fallback = 'Something went wrong. Please try again.',
+): string {
+  const kind = error instanceof ApiError ? error.kind : 'unknown'
+  return overrides[kind] ?? MESSAGES[kind] ?? fallback
+}
+
 // Errors where retrying without user action will never succeed.
 const NON_RETRYABLE: ReadonlySet<ApiErrorKind> = new Set(['unauthorized', 'forbidden'])
 

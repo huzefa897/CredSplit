@@ -1,4 +1,4 @@
-import { api, toApiError } from '@/services/api'
+import { apiGet } from '@/services/api'
 import { ApiError } from '@/services/apiError'
 import type { Me } from '@/types/me'
 
@@ -22,15 +22,5 @@ export function parseMe(data: unknown): Me {
 }
 
 export const meService = {
-  async getMe(): Promise<Me> {
-    let data: unknown
-
-    try {
-      data = (await api.get('/me/')).data
-    } catch (error) {
-      throw toApiError(error)
-    }
-
-    return parseMe(data)
-  },
+  getMe: (): Promise<Me> => apiGet('/me/', parseMe),
 }

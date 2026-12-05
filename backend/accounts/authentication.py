@@ -37,7 +37,49 @@ def is_loopback_peer(request) -> bool:
         return False
 
 
-class DevAuthentication(BaseAuthentication):
+class SchemeAuthentication(BaseAuthentication):
+    """The steps every `Authorization: <scheme> <credential>` authenticator shares: pick out
+    its own scheme (leaving others to a later class), require exactly one credential, turn it
+    into a person with `identify`, and refuse anyone inactive. A subclass only says what its
+    credential means.
+    """
+
+    keyword: bytes
+    challenge: str
+    malformed_message: str
+
+    def authenticate(self, request):
+        header = get_authorization_header(request).split()
+
+        if not header or header[0].lower() != self.keyword:
+            # No header, or another scheme: let a later authentication class handle it.
+            return None
+
+        self.check_request(request)
+
+        if len(header) != 2:
+            raise exceptions.AuthenticationFailed(self.malformed_message)
+
+        user, claims = self.identify(header[1])
+
+        if not user.is_active:
+            raise exceptions.AuthenticationFailed("User inactive or deleted.")
+
+        return user, claims
+
+    def check_request(self, request):
+        """Refuse a request this scheme must not answer at all, before reading its credential."""
+
+    def identify(self, credential: bytes):
+        """The (person, claims) behind the credential. Raise a DRF exception to refuse it."""
+        raise NotImplementedError
+
+    def authenticate_header(self, request):
+        # Makes DRF answer unauthenticated requests with 401 + WWW-Authenticate.
+        return self.challenge
+
+
+class DevAuthentication(SchemeAuthentication):
     """Local development only: `Authorization: Dev <email>` signs in as the existing, active
     person with that email, with no Google or Firebase. It never creates anyone and grants no
     access by itself: property access still comes from memberships.
@@ -51,13 +93,10 @@ class DevAuthentication(BaseAuthentication):
     """
 
     keyword = b"dev"
+    challenge = "Dev"
+    malformed_message = "Invalid Authorization header. Expected 'Dev <email>'."
 
-    def authenticate(self, request):
-        header = get_authorization_header(request).split()
-
-        if not header or header[0].lower() != self.keyword:
-            return None
-
+    def check_request(self, request):
         if not (settings.DEV_LOGIN and settings.DEBUG):
             raise exceptions.AuthenticationFailed("Dev login is off.")
 
@@ -66,49 +105,28 @@ class DevAuthentication(BaseAuthentication):
                 "Dev login only accepts connections from this machine."
             )
 
-        if len(header) != 2:
-            raise exceptions.AuthenticationFailed(
-                "Invalid Authorization header. Expected 'Dev <email>'."
-            )
-
-        email = normalize_email(header[1].decode(errors="replace"))
+    def identify(self, credential):
+        email = normalize_email(credential.decode(errors="replace"))
         user = User.objects.filter(email__iexact=email).exclude(email="").first() if email else None
         if user is None:
             raise NotRegistered()
-        if not user.is_active:
-            raise exceptions.AuthenticationFailed("User inactive or deleted.")
 
         return user, {"uid": user.firebase_uid or "", "email": user.email, "dev": True}
 
-    def authenticate_header(self, request):
-        return "Dev"
 
-
-class FirebaseAuthentication(BaseAuthentication):
+class FirebaseAuthentication(SchemeAuthentication):
     """Authenticates `Authorization: Bearer <Firebase ID token>`.
 
     Identity comes only from the verified token, never from the request body.
     """
 
     keyword = b"bearer"
+    challenge = "Bearer"
+    malformed_message = "Invalid Authorization header. Expected 'Bearer <token>'."
 
-    def authenticate(self, request):
-        header = get_authorization_header(request).split()
-
-        if not header:
-            return None
-
-        if header[0].lower() != self.keyword:
-            # Another scheme: let a later authentication class (if any) handle it.
-            return None
-
-        if len(header) != 2:
-            raise exceptions.AuthenticationFailed(
-                "Invalid Authorization header. Expected 'Bearer <token>'."
-            )
-
+    def identify(self, credential):
         try:
-            token = header[1].decode()
+            token = credential.decode()
         except UnicodeError:
             raise exceptions.AuthenticationFailed("Invalid token.") from None
 
@@ -120,15 +138,6 @@ class FirebaseAuthentication(BaseAuthentication):
             raise AuthenticationUnavailable() from None
 
         try:
-            user = get_registered_user(claims)
+            return get_registered_user(claims), claims
         except NotRegisteredError:
             raise NotRegistered() from None
-
-        if not user.is_active:
-            raise exceptions.AuthenticationFailed("User inactive or deleted.")
-
-        return user, claims
-
-    def authenticate_header(self, request):
-        # Makes DRF answer unauthenticated requests with 401 + WWW-Authenticate.
-        return "Bearer"

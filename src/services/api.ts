@@ -44,6 +44,21 @@ function fieldErrorsOf(data: unknown, prefix = ''): Record<string, string> {
   return errors
 }
 
+// GET a path and validate the answer: `parse` turns the response body into an app type, or throws
+// an ApiError('invalid-response'). Every failure, from the request or the parser, is an ApiError,
+// so a service is one line and a malformed answer is never half-used.
+export async function apiGet<T>(path: string, parse: (data: unknown) => T): Promise<T> {
+  let data: unknown
+
+  try {
+    data = (await api.get(path)).data
+  } catch (error) {
+    throw toApiError(error)
+  }
+
+  return parse(data)
+}
+
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (error instanceof AuthError && error.code === 'network') {

@@ -19,7 +19,6 @@ export const authService = {
   signInMethods: ['google'] as const,
   onAuthStateChanged: vi.fn(),
   signIn: vi.fn(),
-  getAccessToken: vi.fn(),
   getAuthorization: vi.fn(),
   devLoginEmail: vi.fn(),
   isDevUser: vi.fn(),
@@ -34,7 +33,6 @@ export function resetAuthService() {
     return () => {}
   })
   authService.signIn.mockReset().mockResolvedValue(testUser)
-  authService.getAccessToken.mockReset().mockResolvedValue('test-id-token')
   authService.getAuthorization.mockReset().mockResolvedValue('Bearer test-id-token')
   authService.devLoginEmail.mockReset().mockReturnValue(null)
   authService.isDevUser

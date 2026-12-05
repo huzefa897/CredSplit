@@ -14,14 +14,14 @@ const router = useRouter()
 useInactivityTimer()
 
 // The auth provider can end or replace the session outside a logout (signed out or into another
-// account in another tab, account disabled, token revoked): drop the previous person's state, then
-// either leave protected pages or load the new account's profile. The provider may go straight
-// from one account to another without signing out in between, and the open page won't reload it.
+// account in another tab, account disabled, token revoked): either leave protected pages or load
+// the new account's profile (the stores have already dropped the previous person's state). The
+// provider may go straight from one account to another without signing out in between, and the
+// open page won't reload it.
 watch(
   () => authStore.user?.id ?? null,
   (userId, previousUserId) => {
     if (previousUserId && userId !== previousUserId) {
-      meStore.clear()
       // A response for the previous account is discarded by the store (see load()).
       if (userId && route.meta.requiresAuth) void meStore.load()
     }

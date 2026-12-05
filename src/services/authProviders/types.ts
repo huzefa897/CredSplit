@@ -26,9 +26,9 @@ export interface AuthProvider {
   // Throws AuthError('cancelled') when the person backs out.
   signIn(method: SignInMethod): Promise<AuthUser>
 
-  // A current access token for the API, or null when signed out. The provider caches and
-  // refreshes it; the app never stores it.
-  getAccessToken(): Promise<string | null>
+  // The Authorization header value for the API (e.g. `Bearer <token>`), or null when signed out.
+  // The provider caches and refreshes any token; the app never stores it.
+  getAuthorization(): Promise<string | null>
 
   signOut(): Promise<void>
 }

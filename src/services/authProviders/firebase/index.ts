@@ -84,10 +84,10 @@ export const firebaseAuthProvider: AuthProvider = {
 
   // Firebase caches the ID token and refreshes it shortly before it expires; never force a
   // refresh per request.
-  async getAccessToken() {
+  async getAuthorization() {
     const auth = getFirebaseAuth()
     await auth.authStateReady()
-    return auth.currentUser ? auth.currentUser.getIdToken() : null
+    return auth.currentUser ? `Bearer ${await auth.currentUser.getIdToken()}` : null
   },
 
   async signOut() {

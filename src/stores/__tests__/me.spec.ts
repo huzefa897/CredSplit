@@ -220,6 +220,44 @@ describe('me store', () => {
     expect(store.me).toEqual(testMe)
   })
 
+  describe('follows the signed-in account by itself', () => {
+    function providerListener() {
+      return vi.mocked(authService.onAuthStateChanged).mock.calls[0]![0] as (
+        user: AuthUser | null,
+      ) => void
+    }
+
+    it('forgets the person when they sign out, with no clear() call', async () => {
+      const store = await signedInStore()
+      await store.load()
+
+      await useAuthStore().logout()
+
+      expect(store.status).toBe('idle')
+      expect(store.me).toBeNull()
+    })
+
+    it('forgets the person when the provider moves to another account', async () => {
+      const store = await signedInStore()
+      await store.load()
+
+      providerListener()({ id: 'provider-uid-2', email: 'other@example.com' })
+
+      expect(store.status).toBe('idle')
+      expect(store.me).toBeNull()
+    })
+
+    it('keeps the person when the same account is reported again', async () => {
+      const store = await signedInStore()
+      await store.load()
+
+      providerListener()({ id: 'provider-uid-1', email: 'owner@example.com' })
+
+      expect(store.status).toBe('ready')
+      expect(store.me).toEqual(testMe)
+    })
+  })
+
   it('clear forgets the person', async () => {
     const store = await signedInStore()
     await store.load()

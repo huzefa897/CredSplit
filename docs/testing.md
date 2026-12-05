@@ -8,7 +8,7 @@ Vitest + `@vue/test-utils` in jsdom (`vitest.config.ts`, setup in `src/test/setu
 
 **Tests never touch Firebase or the API:** mock the services with the shared fakes in `src/test/mocks/`:
 
-- `vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))`, calling `resetAuthService()` in `beforeEach`. `signInAs(user?)` sets the session the auth provider "restores" (default `testUser`); a user whose id starts with `dev:` counts as a dev session. `services/auth.service.ts`'s own spec uses a fake `AuthProvider`; only `services/authProviders/firebase/__tests__/` mocks the Firebase SDK.
+- `vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))`, calling `resetAuthService()` in `beforeEach`. `signInAs(user?)` sets the session the auth provider "restores" (default `testUser`); a user whose id starts with `dev:` counts as a dev session. `services/auth.service.ts`'s own spec uses a fake `AuthProvider`, and `authProviders/__tests__/withDevLogin.spec.ts` wraps one to test dev login; only `services/authProviders/firebase/__tests__/` mocks the Firebase SDK.
 - `me.service` is mocked for **every** test by `src/test/setup.ts` (home loads it as soon as someone signs in) with `src/test/mocks/meService.ts`: `meService.getMe` resolves `testMe` until a test changes it; `resetMeService()` in `beforeEach`. Its own spec uses the real service (`vi.unmock('@/services/me.service')`) and spies on `api.get`.
 - A new service gets a fake in the same shape: an object of `vi.fn()`s with the service's methods, sensible default answers, and a `reset<Name>Service()` that restores them.
 

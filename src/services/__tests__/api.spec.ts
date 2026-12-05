@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, toApiError } from '@/services/api'
+import { api, apiGet, toApiError } from '@/services/api'
 import { ApiError } from '@/services/apiError'
 import { authService } from '@/services/auth.service'
 import { AuthError } from '@/services/authErrors'
@@ -145,5 +145,30 @@ describe('toApiError', () => {
 
     expect(toApiError(error)).toBe(error)
     expect(toApiError(new Error('boom'))).toMatchObject({ kind: 'unknown', message: 'boom' })
+  })
+})
+
+describe('apiGet', () => {
+  it('returns what the parser makes of the response', async () => {
+    const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { n: 2 } })
+
+    await expect(apiGet('/things/', (data) => (data as { n: number }).n * 2)).resolves.toBe(4)
+    expect(get).toHaveBeenCalledWith('/things/')
+  })
+
+  it('turns request failures into API errors', async () => {
+    vi.spyOn(api, 'get').mockRejectedValue(axiosError(503))
+
+    await expect(apiGet('/things/', (data) => data)).rejects.toMatchObject({ kind: 'unavailable' })
+  })
+
+  it("passes on the parser's ApiError", async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: {} })
+
+    await expect(
+      apiGet('/things/', () => {
+        throw new ApiError('invalid-response')
+      }),
+    ).rejects.toMatchObject({ kind: 'invalid-response' })
   })
 })

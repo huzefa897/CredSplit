@@ -82,16 +82,16 @@ describe('firebaseAuthProvider', () => {
     })
   })
 
-  describe('getAccessToken', () => {
+  describe('getAuthorization', () => {
     it('waits for the restored session and returns the current ID token', async () => {
       fakeAuth.currentUser = { getIdToken: vi.fn().mockResolvedValue('id-token') }
 
-      await expect(firebaseAuthProvider.getAccessToken()).resolves.toBe('id-token')
+      await expect(firebaseAuthProvider.getAuthorization()).resolves.toBe('Bearer id-token')
       expect(fakeAuth.authStateReady).toHaveBeenCalled()
     })
 
     it('returns null when signed out', async () => {
-      await expect(firebaseAuthProvider.getAccessToken()).resolves.toBeNull()
+      await expect(firebaseAuthProvider.getAuthorization()).resolves.toBeNull()
     })
   })
 
