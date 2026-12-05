@@ -21,7 +21,7 @@ The frontend depends only on the `AuthProvider` interface (`signInMethods`, `onA
 3. **Delete the Firebase adapter before removing its SDK:** the whole `services/authProviders/firebase/` folder (`index.ts`, `config.ts` and its `__tests__/`). `vue-tsc` and Vitest still compile and run those files while they exist, and they import `firebase/app` and `firebase/auth`, so uninstalling the package first makes the type-check and the tests fail with missing-module errors even though nothing else uses Firebase.
 4. Then replace the `VITE_FIREBASE_*` variables (`.env.example`, `env.d.ts`, your `.env.local`) and drop the package with `pnpm remove firebase`.
 5. Give the new adapter tests like the ones you deleted; the rest of the suite uses a fake provider and needs no change.
-6. Check nothing still points at the old SDK: `pnpm format && pnpm nx run-many -t lint:check test build`, and `git grep "firebase" -- src` should find no SDK import left.
+6. Check nothing still points at the old SDK: `pnpm format && pnpm nx run-many -t lint:check test build`, and `git grep -nE "from ['\"]firebase" -- src` should print nothing (a plain `git grep firebase` also matches harmless names and comments).
 7. On the backend, verify the new provider's tokens instead of Firebase ID tokens (`accounts/firebase.py`, `accounts/authentication.py`); `firebase_uid` would hold the new provider's user id.
 
 A new sign-in method (e.g. Microsoft) is a `SignInMethod` value, support in the provider, and a button on `LoginView`.
