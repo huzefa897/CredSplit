@@ -1,0 +1,2 @@
+# Not Nx projects: the Django app (and a virtualenv kept inside it) has its own tooling.
+backend/

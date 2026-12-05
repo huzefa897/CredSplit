@@ -1,0 +1,56 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+import { useAuthStore } from '@/stores/auth'
+import HomeView from '@/views/HomeView.vue'
+import LoginView from '@/views/LoginView.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    guestOnly?: boolean
+  }
+}
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: HomeView,
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: LoginView,
+      meta: { guestOnly: true },
+    },
+    // Add routes here. Lazy-load screens other than the first ones people see:
+    //   { path: '/things', name: 'things', component: () => import('@/views/ThingsView.vue'),
+    //     meta: { requiresAuth: true } },
+    {
+      path: '/:pathMatch(.*)*',
+      redirect: { name: 'home' },
+    },
+  ],
+})
+
+// Pinia is installed before the router in main.ts, so the store is available here.
+// Guards are UX only: the backend enforces authentication on every request.
+router.beforeEach(async (to) => {
+  const authStore = useAuthStore()
+
+  // The auth provider restores a saved session asynchronously; decide only once it has.
+  await authStore.init()
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    return { name: 'login' }
+  }
+
+  if (to.meta.guestOnly && authStore.isAuthenticated) {
+    return { name: 'home' }
+  }
+})
+
+export default router
