@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .issuers import ISSUERS
+from .issuers import get_issuer
 from .model import UNPARSED, Kind, Statement, Transaction, to_jsonable
 
 
@@ -76,7 +76,7 @@ def declared_totals(stmt: Statement) -> CheckResult:
     A required total that is missing means the figure was not read, so there is nothing to compare
     that sum against: that must fail, never pass quietly."""
     name = "declared_totals"
-    missing = [k for k in ISSUERS[stmt.issuer].required_totals if k not in stmt.declared_totals]
+    missing = [k for k in get_issuer(stmt.issuer).required_totals if k not in stmt.declared_totals]
     if missing:
         return CheckResult(
             name, False, f"declared totals not read from the statement: {', '.join(missing)}"
@@ -106,7 +106,7 @@ def _norm(s: str) -> str:
 def coverage(stmt: Statement, raw_pages: list[list[str]]) -> CheckResult:
     """Every dated line in the raw page text is a parsed row or a logged skipped line, and back."""
     name = "coverage"
-    dated_line = ISSUERS[stmt.issuer].dated_line
+    dated_line = get_issuer(stmt.issuer).dated_line
     pool: list[tuple[int, str, int | None]] = [  # (page, normalised first line, row index or None)
         (t.page, _norm(t.source_text.split("\n")[0]), i) for i, t in enumerate(stmt.transactions)
     ]
@@ -173,7 +173,7 @@ def _fields_match_source(t: Transaction, dated_line: re.Pattern[str]) -> bool:
 def row_sanity(stmt: Statement) -> CheckResult:
     """Date within the period, non-zero amount, non-empty description, <= 2 decimals, page order,
     and fields that agree with their own source text."""
-    dated_line = ISSUERS[stmt.issuer].dated_line
+    dated_line = get_issuer(stmt.issuer).dated_line
     bad: set[int] = set()
     prev_pos: tuple[int, int] | None = None
     for i, t in enumerate(stmt.transactions):

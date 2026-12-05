@@ -92,19 +92,25 @@ class PdfContent:
     text_lines: list[list[str]]
 
 
-def read_pdf(path: Path, engine: str = "pdfplumber") -> PdfContent:
+def read_pdf(path: Path, engine: str = "pdfplumber", *, text: bool = True) -> PdfContent:
     """Open a PDF once: refuse a missing text layer, then read its words and plain text.
 
     Raises NoTextLayerError (before any engine runs) when a page is an image or outlined shapes
     with no text. Blank pages are fine. The comparison engine reads the words in its own pass.
+    With `text=False` the plain text is skipped (`text_lines` is empty): parsing alone needs only
+    the words, and `extract_text()` is the slow part.
     """
+    if engine not in ENGINES:
+        raise ValueError(f"unknown engine {engine!r}; choose one of {sorted(ENGINES)}")
     with pdfplumber.open(path) as pdf:
         _require_text_layer(pdf)
-        text_lines = [
-            [ln for ln in (p.extract_text() or "").splitlines() if ln.strip()] for p in pdf.pages
-        ]
-        words = _plumber_words(pdf) if engine == "pdfplumber" else None
-    return PdfContent(words if words is not None else ENGINES[engine]().pages(path), text_lines)
+        text_lines = (
+            [[ln for ln in (p.extract_text() or "").splitlines() if ln.strip()] for p in pdf.pages]
+            if text
+            else []
+        )
+        own_words = _plumber_words(pdf) if engine == PdfplumberEngine.name else None
+    return PdfContent(own_words or ENGINES[engine]().pages(path), text_lines)
 
 
 def cluster_lines(words: list[Word]) -> list[list[Word]]:

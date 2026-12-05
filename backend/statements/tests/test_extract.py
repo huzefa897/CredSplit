@@ -63,3 +63,13 @@ def test_extract_and_reconcile_opens_the_pdf_once(synthetic_pdf, monkeypatch):
     monkeypatch.setattr(pdfplumber, "open", lambda *a, **k: opened.append(a) or real_open(*a, **k))
     extract_and_reconcile(synthetic_pdf)
     assert len(opened) == 1
+
+
+def test_read_pdf_can_skip_the_plain_text(synthetic_pdf):
+    content = read_pdf(synthetic_pdf, text=False)
+    assert content.words and content.text_lines == []
+
+
+def test_read_pdf_rejects_an_unknown_engine_before_opening_the_file(tmp_path):
+    with pytest.raises(ValueError, match="unknown engine"):
+        read_pdf(tmp_path / "missing.pdf", "nope")

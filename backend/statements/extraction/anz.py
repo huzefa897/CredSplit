@@ -151,7 +151,9 @@ def _transaction(r: _Row) -> Transaction:
 
 class AnzParser:
     issuer = "ANZ"
-    dated_line = DATE_START
+    # The checks' own definition of a transaction line in the PDF text. Deliberately not DATE_START:
+    # if the parser's pattern is ever loosened, the checks must still disagree with it.
+    dated_line = re.compile(r"^\d{2}/\d{2}/\d{4}\b")
     required_totals = ("debits", "interest", "credits")
 
     def parse(self, pages: list[list[Word]]) -> Statement:

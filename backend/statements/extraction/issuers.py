@@ -23,3 +23,14 @@ class Issuer(Protocol):
 
 
 ISSUERS: dict[str, Issuer] = {AnzParser.issuer: AnzParser()}
+
+
+class UnknownIssuerError(ValueError):
+    """No parser is registered for this issuer."""
+
+
+def get_issuer(name: str) -> Issuer:
+    try:
+        return ISSUERS[name]
+    except KeyError:
+        raise UnknownIssuerError(f"unknown issuer {name!r}; known: {sorted(ISSUERS)}") from None

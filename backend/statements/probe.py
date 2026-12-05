@@ -3,8 +3,11 @@
 Console output is counts only (no descriptions, names or card numbers). The detailed dump,
 which DOES contain real text, goes to a gitignored folder (default: private/probe-output/).
 
-    python probe.py private/statements/            # every PDF in the folder
-    python probe.py a.pdf b.pdf --dump-dir private/probe-output
+    python manage.py probe_statement private/statements/        # every PDF in the folder
+    python manage.py probe_statement a.pdf b.pdf --dump-dir private/probe-output
+
+(Run from backend/. The module imports the app's own extraction code, so it is not a standalone
+script.)
 """
 
 from __future__ import annotations
