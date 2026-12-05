@@ -113,6 +113,7 @@ def build_pdf(
     opening: int = OPENING,
     declared_override: dict[str, int] | None = None,
     split_dollar: bool = False,
+    split_figures: bool = False,
 ) -> None:
     decl = {**declared(rows), **(declared_override or {})}
     closing = opening + sum(r.cents for r in rows)
@@ -124,6 +125,15 @@ def build_pdf(
 
     def rtext(x1: float, top: float, s: str) -> None:
         c.drawRightString(x1, PAGE_H - top - 7, s)
+
+    def figure(x1: float, top: float, s: str) -> None:
+        """A right-aligned money figure; with `split_figures` the cents are a separate word."""
+        if not split_figures:
+            rtext(x1, top, s)
+            return
+        cents = s[-2:]
+        rtext(x1, top, cents)
+        rtext(x1 - c.stringWidth(cents, FONT, SIZE) - 4, top, s[:-2])  # "$45." + "90"
 
     # Slots: each row (and each wrapped extra line) takes one pitch. A row never splits from its
     # extra lines.
@@ -204,10 +214,10 @@ def build_pdf(
             text(X_TXN, top, r.txn)
             text(X_CARD, top, r.card)
             text(X_DESC, top, r.desc)
-            rtext(X_AMT_R, top, money(r.cents))
+            figure(X_AMT_R, top, money(r.cents))
             if r.cents < 0:
                 text(X_CR, top, "CR")
-            rtext(X_BAL_R, top, money(bal))
+            figure(X_BAL_R, top, money(bal))
             top += PITCH
             for extra in r.extra:
                 text(X_DESC, top, extra)

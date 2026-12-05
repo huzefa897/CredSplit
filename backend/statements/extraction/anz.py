@@ -103,6 +103,26 @@ class _Row:
     extra: list[str] = field(default_factory=list)
 
 
+def _source_text(ln: list[Word], bands: Bands) -> str:
+    """The row's words as read, with the words of one amount or balance cell rejoined.
+
+    The parser joins those cells without separators (`$45.` + `90` is one figure), so the source
+    text the checks compare against must show the same figure, not two words.
+    """
+    parts: list[str] = []
+    prev: str | None = None
+    for w in ln:
+        band = bands.of(w)
+        if band is None:
+            continue
+        if parts and band == prev and band in ("amount", "balance"):
+            parts[-1] += w.text
+        else:
+            parts.append(w.text)
+        prev = band
+    return " ".join(parts)
+
+
 def _parse_row(
     ln: list[Word], bands: Bands, period: tuple[date, date], page: int, idx: int
 ) -> _Row:
@@ -129,7 +149,7 @@ def _parse_row(
         description=join("desc", " "),
         amount=parse_money(amount_text),
         balance=parse_money(balance_text) if balance_text else None,
-        source=" ".join(w.text for w in ln if bands.of(w)),
+        source=_source_text(ln, bands),
     )
 
 

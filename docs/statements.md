@@ -96,7 +96,8 @@ STATEMENT_DIR=../private/statements pipenv run pytest statements
   description and edited date, applied to every row, must each fail reconciliation. A mutation that passes is a
   validation gap. The same sweep runs on real statements.
 - **Twins:** two identical same-day rows both survive.
-- **Edges** built from hand-made words: `CR` split across two words, wrapped descriptions (also across a page break),
+- **Edges** built from hand-made words: `CR` split across two words, an amount or balance split mid-number
+  (`$45.` + `90`, also as a PDF), wrapped descriptions (also across a page break),
   an unparseable row, a reference code in the right margin.
 
 ## Adding another bank

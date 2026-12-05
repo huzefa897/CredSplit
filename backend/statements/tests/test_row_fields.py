@@ -11,8 +11,9 @@ import pytest
 
 from statements.extraction.model import Kind, Transaction
 from statements.extraction.reconcile import row_sanity
+from statements.services import extract_and_reconcile
 
-from .synthetic import d
+from .synthetic import build_pdf, d, default_rows
 
 
 def txn(**changes):
@@ -83,3 +84,22 @@ def test_real_looking_synthetic_row_with_shared_digits(parsed):
     rows = row_sanity(dataclasses.replace(stmt, transactions=[edited])).rows
     assert rows == [0]
     assert d  # synthetic helper imported for parity with the other tests
+
+
+def test_amounts_and_balances_split_across_pdf_words_still_pass(tmp_path):
+    """The review's reproduction: "$45." and "90" are one figure, so the source check must agree."""
+    pdf = tmp_path / "split_figures.pdf"
+    build_pdf(pdf, default_rows(), split_figures=True)
+    stmt, report = extract_and_reconcile(pdf)
+    assert [t.amount_cents for t in stmt.transactions] == [r.cents for r in default_rows()]
+    assert report.passed, report.failed()
+
+
+def test_split_figures_do_not_let_a_changed_amount_through(tmp_path):
+    pdf = tmp_path / "split_figures.pdf"
+    build_pdf(pdf, default_rows(), split_figures=True)
+    stmt, _ = extract_and_reconcile(pdf)
+    first = stmt.transactions[0]
+    edited = dataclasses.replace(first, amount_cents=first.amount_cents + 10)
+    changed = dataclasses.replace(stmt, transactions=[edited, *stmt.transactions[1:]])
+    assert row_sanity(changed).rows == [0]
