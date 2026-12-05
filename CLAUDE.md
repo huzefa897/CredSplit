@@ -1,9 +1,8 @@
-# fullstack-starter
+# CredSplit
 
+Splits credit card expenses. First milestone: validated extraction of statement PDFs (`backend/statements/`, [docs/statements.md](docs/statements.md)).
 Vue 3 + TypeScript + Vite frontend and Django + DRF + PostgreSQL backend in one repository, with Google sign-in through Firebase.
 Frontend stack: Vue Router, Pinia (setup stores), Tailwind v4, shadcn-vue (reka-ui), Axios. Backend: Django REST Framework, pipenv, pytest, Ruff.
-
-<!-- New project from this template: replace the two lines above with what the project is, and follow docs/using-the-template.md. -->
 
 ## Commands
 
@@ -50,17 +49,17 @@ CI (`.github/workflows/ci.yml`) runs the same checks on every PR and push to `ma
 
 The details of each part live in `docs/`, one file per area. **Before working on an area, read its doc** (and every doc your change touches), and keep it up to date in the same change. Add new detail there, not here. When a project adds a feature area, it adds a doc for it and a row here.
 
-| Doc                                                            | Covers                                                                                                                                                                                                |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)                   | The repository layout, the frontend's layers and the backend's apps, how a request flows from a view to the database                                                                                  |
-| [docs/backend.md](docs/backend.md)                             | Backend setup and conventions: env, apps, camelCase API, auth by default, pagination, errors, health checks; how the app calls it (`services/api.ts`, `ApiError`)                                     |
-| [docs/auth-and-access.md](docs/auth-and-access.md)             | Google sign-in (Firebase), invite-only people, `/me`, dev login, route guards, logout and the inactivity timeout                                                                                      |
-| [docs/security.md](docs/security.md)                           | Security rules (admin, access, tokens, secrets, logs, SQL, input, XSS, uploads, rate limits, CORS, production settings, dependencies); **read it before any backend, auth, API or dependency change** |
+| Doc                                                            | Covers                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [docs/architecture.md](docs/architecture.md)                   | The repository layout, the frontend's layers and the backend's apps, how a request flows from a view to the database                                                                                                                                                                 |
+| [docs/backend.md](docs/backend.md)                             | Backend setup and conventions: env, apps, camelCase API, auth by default, pagination, errors, health checks; how the app calls it (`services/api.ts`, `ApiError`)                                                                                                                    |
+| [docs/auth-and-access.md](docs/auth-and-access.md)             | Google sign-in (Firebase), invite-only people, `/me`, dev login, route guards, logout and the inactivity timeout                                                                                                                                                                     |
+| [docs/security.md](docs/security.md)                           | Security rules (admin, access, tokens, secrets, logs, SQL, input, XSS, uploads, rate limits, CORS, production settings, dependencies); **read it before any backend, auth, API or dependency change**                                                                                |
 | [docs/statements.md](docs/statements.md)                       | Statement PDF extraction and validation: the `statements` app, the five reconciliation checks, the rules (integer cents, never dedupe, private data), its commands and tests; the spike's measurements are in [docs/statements-spike-findings.md](docs/statements-spike-findings.md) |
-| [docs/testing.md](docs/testing.md)                             | How tests are written on both sides: pytest fixtures and factories, the shared service fakes                                                                                                          |
-| [docs/adding-a-feature.md](docs/adding-a-feature.md)           | Step by step: a new backend app and endpoint, then the frontend service, store, view and route                                                                                                        |
-| [docs/branches-and-releases.md](docs/branches-and-releases.md) | `main` and `prod`, the release PR workflow, hotfixes, the repository settings it needs                                                                                                                |
-| [docs/using-the-template.md](docs/using-the-template.md)       | Creating a new project from this template: what to rename and configure                                                                                                                               |
+| [docs/testing.md](docs/testing.md)                             | How tests are written on both sides: pytest fixtures and factories, the shared service fakes                                                                                                                                                                                         |
+| [docs/adding-a-feature.md](docs/adding-a-feature.md)           | Step by step: a new backend app and endpoint, then the frontend service, store, view and route                                                                                                                                                                                       |
+| [docs/branches-and-releases.md](docs/branches-and-releases.md) | `main` and `prod`, the release PR workflow, hotfixes, the repository settings it needs                                                                                                                                                                                               |
+| [docs/using-the-template.md](docs/using-the-template.md)       | Creating a new project from this template: what to rename and configure                                                                                                                                                                                                              |
 
 ## Architecture
 

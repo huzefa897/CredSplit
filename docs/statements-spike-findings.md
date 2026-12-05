@@ -15,10 +15,10 @@ Positions are in PDF points (A4 page, 595 × 842, origin top-left as pdfplumber 
 
 | File (in `private/statements/`, gitignored) | Pages | Statement period (dd/mm) | Transaction rows |
 | ------------------------------------------- | ----- | ------------------------ | ---------------- |
-| `2026-06-03.pdf`                             | 4     | 04/05 – 03/06            | 77               |
-| `2026-07-05.pdf`                             | 4     | 04/06 – 05/07            | 87               |
-| `2026-08-03.pdf`                             | 10    | 06/07 – 03/08            | 51               |
-| `2026-09-03.pdf`                             | 4     | 04/08 – 03/09            | 66               |
+| `2026-06-03.pdf`                            | 4     | 04/05 – 03/06            | 77               |
+| `2026-07-05.pdf`                            | 4     | 04/06 – 05/07            | 87               |
+| `2026-08-03.pdf`                            | 10    | 06/07 – 03/08            | 51               |
+| `2026-09-03.pdf`                            | 4     | 04/08 – 03/09            | 66               |
 
 - Issuer: **ANZ**, product "ANZ Rewards Platinum". One account, currency AUD. No CSV export (Phase 6 is skipped).
 - Command: `pipenv run python manage.py probe_statement ../private/statements/`. It prints counts only. The detailed dump with real text goes to
@@ -51,14 +51,14 @@ summary and marketing on the right. Full word list: `private/probe-output/<file>
 
 The transaction header (pages 2+) is two lines. Its columns come from these words, identical in every file:
 
-| Column            | Header words                  | Header x0–x1      | Data alignment                                                |
-| ----------------- | ----------------------------- | ----------------- | ------------------------------------------------------------- |
-| Date processed    | `Date` / `Processed`          | 45.4 – 87.5       | left, x0 = 45                                                 |
-| Date of txn       | `Date of` / `Transaction`     | 102.0 – 150.6     | left, x0 = 102                                                |
-| Card used         | `Card` / `Used`               | 158.7 – 179.8     | left, x0 = 159 (4 digits)                                     |
-| Transaction details | `Transaction Details`       | 192.8 – 271.9     | left, x0 = 193; longest description ends at x1 ≈ 362          |
-| Amount ($A)       | `Amount ($A)`                 | 417.2 – 470.6     | **right-aligned at x1 = 470.6**; `CR` follows at x1 ≈ 480     |
-| Balance           | `Balance`                     | 520.3 – 552.8     | **right-aligned at x1 = 552.8**                               |
+| Column              | Header words              | Header x0–x1  | Data alignment                                            |
+| ------------------- | ------------------------- | ------------- | --------------------------------------------------------- |
+| Date processed      | `Date` / `Processed`      | 45.4 – 87.5   | left, x0 = 45                                             |
+| Date of txn         | `Date of` / `Transaction` | 102.0 – 150.6 | left, x0 = 102                                            |
+| Card used           | `Card` / `Used`           | 158.7 – 179.8 | left, x0 = 159 (4 digits)                                 |
+| Transaction details | `Transaction Details`     | 192.8 – 271.9 | left, x0 = 193; longest description ends at x1 ≈ 362      |
+| Amount ($A)         | `Amount ($A)`             | 417.2 – 470.6 | **right-aligned at x1 = 470.6**; `CR` follows at x1 ≈ 480 |
+| Balance             | `Balance`                 | 520.3 – 552.8 | **right-aligned at x1 = 552.8**                           |
 
 A document reference code sits in the right margin at x0 = 568, outside every column. It can share a row
 with a transaction.
@@ -129,13 +129,13 @@ The cardholder must come from the card suffix, and mapping suffix → person is 
 
 All on page 1, left column, label at x0 = 67 and value to its right at x0 ≈ 260–290:
 
-| Label on statement                         | Meaning                                                          |
-| ------------------------------------------ | ---------------------------------------------------------------- |
-| `Opening Balance`                          | balance before the first row                                     |
-| `Purchases, Cash Advances & Other Debits`  | sum of all positive rows (matched exactly on all 4)              |
-| `Interest Charges`                         | interest (0.00 on all 4, so no interest rows were seen)          |
-| `Payments & Other Credits`                 | sum of all CR rows: payments, refunds, promotions (matched)      |
-| `Closing Balance`                          | opening + debits + interest − credits                            |
+| Label on statement                        | Meaning                                                     |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| `Opening Balance`                         | balance before the first row                                |
+| `Purchases, Cash Advances & Other Debits` | sum of all positive rows (matched exactly on all 4)         |
+| `Interest Charges`                        | interest (0.00 on all 4, so no interest rows were seen)     |
+| `Payments & Other Credits`                | sum of all CR rows: payments, refunds, promotions (matched) |
+| `Closing Balance`                         | opening + debits + interest − credits                       |
 
 The right column has `Due Date`, `Minimum Monthly Payment`, `Available Credit at Statement Date` (the value sits on its
 own line, between the two lines of the label) and `Credit Limit`.
@@ -152,8 +152,8 @@ appears. The statement period on page 1 uses **`dd/mm/yy`**.
 The year is on every row, so year inference isn't needed for these statements. It will still be implemented and tested
 (Dec→Jan) as the prompt asks, for formats without a year.
 
-**Edge case:** the *date of transaction* can be **before the statement period start**. For example, a row processed on
-the first day of the period can be dated 1–3 days earlier. The *date processed* was always inside the period. So the
+**Edge case:** the _date of transaction_ can be **before the statement period start**. For example, a row processed on
+the first day of the period can be dated 1–3 days earlier. The _date processed_ was always inside the period. So the
 row-sanity "date within period" check must use the processed date. The model needs both dates (see the schema proposal
 below).
 
@@ -182,7 +182,7 @@ foreign-transaction fee (as the same row, an extra line, or a separate fee row) 
   header can't be found, fail loudly. Don't use `extract_tables()`.
 - **PyMuPDF** is a comparison engine only. It is **AGPL**, so the hosted app must not depend on it.
 - **Table region per page:** from just below the column header to the first of: the `Please refer to the last four
-  digits…` line, the `Cheque Particulars` slip line, or the page footer.
+digits…` line, the `Cheque Particulars` slip line, or the page footer.
 - **Reconciliation:** the balance chain (strongest check, pinpoints the row), opening + Σ rows = closing, and
   Σ positive rows = "Purchases, Cash Advances & Other Debits" and Σ CR rows = "Payments & Other Credits" (with interest
   rows added to the debit side once seen). Then coverage and row sanity.
@@ -244,13 +244,14 @@ failed; every mutation is caught by at least one):
 | date          | -             | -          | -               | -        | 44/44      |
 
 Reading the table:
+
 - **Money errors are caught by 3-4 independent checks.** The balance chain also names the exact row (tested for every
   row: a changed amount is reported at that row; a dropped row at the row after the gap).
 - **Swapping two rows is not an arithmetic error** (the sums don't change). It is caught by the balance chain and by the
   row-order check. A statement without a running balance would rely on the row-order check alone.
 - **Description and date edits are caught by one check only** (fields must agree with the row's own source text). That
   check was added after I found, by reading my own checks, that these mutations would otherwise pass. It only protects
-  against edits made *after* parsing, not against a parser that reads a description wrongly in the first place; the
+  against edits made _after_ parsing, not against a parser that reads a description wrongly in the first place; the
   money checks don't cover descriptions at all. See "Unresolved".
 
 **Twin test:** two identical $4.50 same-day rows both survive on both engines and pass every check; dropping one of them
@@ -304,7 +305,7 @@ word boundaries, and an unreadable figure fails the check instead of crashing th
 
 1. **Phase 6 not done:** no CSV export was provided, so there is no independent cross-check of the PDF values against
    the bank's own data. The balance chain is internal to the PDF. It is strong (it ties every row to the printed running
-   balance), but a *PDF* that disagrees with the bank's data would pass.
+   balance), but a _PDF_ that disagrees with the bank's data would pass.
 2. **Wrapped descriptions, page-spanning rows, foreign-currency rows, fee/interest rows and negative balances are tested
    only with synthetic or hand-built data.** The real statements never contained them, so the parser's handling of them
    is unproven against real ANZ output.

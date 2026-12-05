@@ -1,9 +1,14 @@
-# fullstack-starter
+# CredSplit
 
-A starting point for full-stack web apps: a **Vue 3 + TypeScript + Vite** frontend and a
-**Django REST Framework + PostgreSQL** backend in one repository, with **Google sign-in through
-Firebase**, tests, linting, Docker, CI and a release flow already wired up. It has no business
-logic: sign in, see who you are, and start building.
+CredSplit splits credit card expenses. The first milestone is the foundation: turn a credit card
+statement PDF (ANZ, AUD) into structured transactions and **prove they are right** with five
+independent reconciliation checks, before anything is built on top of them. It is a
+**Vue 3 + TypeScript + Vite** frontend and a **Django REST Framework + PostgreSQL** backend in one
+repository, with **Google sign-in through Firebase**, started from the Mono-Repo-Skeleton template.
+
+Today the statement extraction lives in the backend (`backend/statements/`, run from the command
+line: [docs/statements.md](docs/statements.md)); the screens are still the template's sign-in and
+home page.
 
 | Part           | Stack                                                                                  |
 | -------------- | -------------------------------------------------------------------------------------- |
@@ -13,13 +18,14 @@ logic: sign in, see who you are, and start building.
 | Quality        | Vitest, ESLint + oxlint, Prettier, vue-tsc; pytest + pytest-django, Ruff; pre-commit   |
 | Infrastructure | Docker Compose for development, a production backend image, GitHub Actions, Dependabot |
 
-New project from this template? Start with [docs/using-the-template.md](docs/using-the-template.md).
+Template setup steps (rename, Firebase, `prod`): [docs/using-the-template.md](docs/using-the-template.md).
 
 ## Repository layout
 
 ```
 src/                 Vue app: views, components, stores, services, types, utils, layouts, router
-backend/             Django project: config/ (settings, URLs, middleware), accounts/ (people, sign-in)
+backend/             Django project: config/ (settings, URLs, middleware), accounts/ (people, sign-in),
+                     statements/ (PDF extraction and reconciliation)
 docs/                How each part works: start with architecture.md
 scripts/             CI helpers (merge-conflict dry runs, no dev login in builds)
 .github/             CI, release PR workflow, Dependabot
@@ -131,8 +137,8 @@ pre-commit hooks once per clone to run the quick ones on every commit:
 | [docs/backend.md](docs/backend.md)                             | API conventions, settings, health checks, how the app calls it |
 | [docs/auth-and-access.md](docs/auth-and-access.md)             | Sign-in, invite-only people, dev login, guards, logout         |
 | [docs/security.md](docs/security.md)                           | The security rules every change follows                        |
-| [docs/statements.md](docs/statements.md)                       | Statement PDF extraction, the reconciliation checks, commands |
+| [docs/statements.md](docs/statements.md)                       | Statement PDF extraction, the reconciliation checks, commands  |
 | [docs/testing.md](docs/testing.md)                             | Tests on both sides, fixtures, factories and fakes             |
 | [docs/adding-a-feature.md](docs/adding-a-feature.md)           | A new backend area and its screen, step by step                |
 | [docs/branches-and-releases.md](docs/branches-and-releases.md) | `main`, `prod` and the release PR                              |
-| [docs/using-the-template.md](docs/using-the-template.md)       | Starting a new project from this template                      |
+| [docs/using-the-template.md](docs/using-the-template.md)       | Template setup: rename, Firebase, `prod`                       |

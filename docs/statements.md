@@ -13,18 +13,18 @@ extraction. Anything that imports a statement must check `report.passed` and ref
 
 ## Layout
 
-| Path                                              | Role                                                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `statements/extraction/`                          | Pure Python, **no Django import**. Everything below except `services.py` and the commands.        |
-| `extraction/model.py`                             | `Transaction`, `Statement`, `Kind`. Rejects non-`int` money.                                      |
-| `extraction/money.py`, `dates.py`, `kinds.py`     | `Decimal` string to signed cents; year inference (Dec to Jan); the kind-rule table                |
-| `extraction/extract.py`                           | pdfplumber and PyMuPDF engines, line clustering, text-layer check. The only place `float` is allowed (PDF geometry) |
-| `extraction/anz.py`                               | The ANZ parser, behind the small `Parser` protocol. Column positions come from each page's header row |
-| `extraction/reconcile.py`                         | The five independent checks and `ReconciliationReport`                                            |
-| `statements/services.py`                          | `parse_pdf()` and `extract_and_reconcile()`: what views and commands call                         |
-| `statements/management/commands/`                 | `extract_statement`, `compare_statement_engines`, `probe_statement`                               |
-| `statements/probe.py`                             | The layout probe behind `probe_statement`: run it first for any new statement format              |
-| `statements/tests/`                               | A synthetic statement generator (reportlab) and every test                                        |
+| Path                                          | Role                                                                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `statements/extraction/`                      | Pure Python, **no Django import**. Everything below except `services.py` and the commands.                          |
+| `extraction/model.py`                         | `Transaction`, `Statement`, `Kind`. Rejects non-`int` money.                                                        |
+| `extraction/money.py`, `dates.py`, `kinds.py` | `Decimal` string to signed cents; year inference (Dec to Jan); the kind-rule table                                  |
+| `extraction/extract.py`                       | pdfplumber and PyMuPDF engines, line clustering, text-layer check. The only place `float` is allowed (PDF geometry) |
+| `extraction/anz.py`                           | The ANZ parser, behind the small `Parser` protocol. Column positions come from each page's header row               |
+| `extraction/reconcile.py`                     | The five independent checks and `ReconciliationReport`                                                              |
+| `statements/services.py`                      | `parse_pdf()` and `extract_and_reconcile()`: what views and commands call                                           |
+| `statements/management/commands/`             | `extract_statement`, `compare_statement_engines`, `probe_statement`                                                 |
+| `statements/probe.py`                         | The layout probe behind `probe_statement`: run it first for any new statement format                                |
+| `statements/tests/`                           | A synthetic statement generator (reportlab) and every test                                                          |
 
 ## Rules
 
