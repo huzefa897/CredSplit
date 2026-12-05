@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
+from statements.extraction.extract import EngineUnavailableError
 from statements.services import parse_pdf
 
 
@@ -33,8 +34,11 @@ class Command(BaseCommand):
         parser.add_argument("--verbose", action="store_true")
 
     def handle(self, *args, **options):
-        a = parse_pdf(options["pdf"], "pdfplumber").transactions
-        b = parse_pdf(options["pdf"], "pymupdf").transactions
+        try:
+            a = parse_pdf(options["pdf"], "pdfplumber").transactions
+            b = parse_pdf(options["pdf"], "pymupdf").transactions
+        except EngineUnavailableError as e:
+            raise CommandError(str(e), returncode=2) from e
         diffs = [i for i in range(min(len(a), len(b))) if _key(a[i]) != _key(b[i])]
         self.stdout.write(
             f"pdfplumber rows={len(a)} pymupdf rows={len(b)} "
@@ -46,4 +50,4 @@ class Command(BaseCommand):
         agree = len(a) == len(b) and not diffs
         self.stdout.write("ENGINES AGREE (weak signal only)" if agree else "ENGINES DIFFER")
         if not agree:
-            raise SystemExit(1)
+            raise CommandError("the engines differ", returncode=1)

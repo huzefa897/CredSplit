@@ -14,10 +14,8 @@ from typing import Protocol
 from .dates import parse_date
 from .extract import Coord, Word, cluster_lines
 from .kinds import classify
-from .model import SkippedLine, Statement, Transaction
+from .model import UNPARSED, SkippedLine, Statement, Transaction
 from .money import parse_money
-
-UNPARSED = "UNPARSED: "  # reason prefix for lines that look like rows but could not be parsed
 
 DATE_FULL = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 DATE_START = re.compile(r"^\d{2}/\d{2}/\d{4}\b")
@@ -142,6 +140,22 @@ def _parse_row(
     )
 
 
+def _transaction(r: _Row) -> Transaction:
+    description = " ".join([r.description, *r.extra]).strip()
+    return Transaction(
+        date=r.processed,
+        description_raw=description,
+        amount_cents=r.amount,
+        kind=classify(description, r.amount),
+        page=r.page,
+        line_index=r.line_index,
+        source_text="\n".join([r.source, *r.extra]),
+        balance_cents=r.balance,
+        transaction_date=r.txn_date,
+        card_last4=r.card,
+    )
+
+
 class AnzParser:
     issuer = "ANZ"
 
@@ -167,21 +181,7 @@ class AnzParser:
         rows: list[_Row] = []
         for pno, lines in enumerate(all_lines, 1):
             self._parse_page(pno, lines, period, rows, stmt)
-        stmt.transactions = [
-            Transaction(
-                date=r.processed,
-                description_raw=" ".join([r.description, *r.extra]).strip(),
-                amount_cents=r.amount,
-                kind=classify(" ".join([r.description, *r.extra]), r.amount),
-                page=r.page,
-                line_index=r.line_index,
-                source_text="\n".join([r.source, *r.extra]),
-                balance_cents=r.balance,
-                transaction_date=r.txn_date,
-                card_last4=r.card,
-            )
-            for r in rows
-        ]
+        stmt.transactions = [_transaction(r) for r in rows]
         return stmt
 
     def _summary(

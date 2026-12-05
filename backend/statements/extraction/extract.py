@@ -16,6 +16,10 @@ class NoTextLayerError(Exception):
     """A page has content but no text layer. This spike has no OCR fallback."""
 
 
+class EngineUnavailableError(Exception):
+    """The chosen engine is not installed (PyMuPDF is a development-only dependency)."""
+
+
 @dataclass(frozen=True)
 class Word:
     text: str
@@ -51,7 +55,13 @@ class PymupdfEngine:
     name = "pymupdf"
 
     def pages(self, path: Path) -> list[list[Word]]:
-        import pymupdf  # imported lazily so the package works without the optional extra
+        try:
+            import pymupdf  # lazy: it is a dev-only dependency (AGPL), absent from the image
+        except ImportError as e:
+            raise EngineUnavailableError(
+                "PyMuPDF is not installed. It is a development-only comparison engine (AGPL), "
+                "so it is not in the production image; use --engine pdfplumber."
+            ) from e
 
         with pymupdf.open(path) as doc:
             return [

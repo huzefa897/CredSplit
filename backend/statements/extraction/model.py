@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 
+UNPARSED = "UNPARSED: "  # skipped-line reason prefix: looked like a row but could not be parsed
+
 
 class Kind(StrEnum):
     PURCHASE = "purchase"

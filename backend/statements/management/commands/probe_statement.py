@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from statements.probe import main
 
@@ -22,4 +22,4 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         code = main([*map(str, options["paths"]), "--dump-dir", str(options["dump_dir"])])
         if code:
-            raise SystemExit(code)
+            raise CommandError("probe stopped: a page has no text layer", returncode=code)

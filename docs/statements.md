@@ -56,7 +56,8 @@ Each returns pass/fail plus the offending row indices.
 4. **`coverage`**: every line in the page text that starts with a date is a parsed row or a logged skipped line, and every
    parsed row has such a line.
 5. **`row_sanity`**: date within the period, non-zero amount, non-empty description, at most 2 decimals, rows in page
-   order, and the structured fields agree with the row's own source text.
+   order, and the structured fields agree with the row's own source text (the amount and balance are the row's last two
+   figures, as whole numbers, in that order; the description's words appear in order; the date is the row's first word).
 
 ## Commands
 
@@ -68,7 +69,9 @@ pipenv run python manage.py compare_statement_engines ../private/statements/x.pd
 pipenv run python manage.py probe_statement ../private/statements/
 ```
 
-`extract_statement` exits 0 only if every check passes, 1 if a check fails, 3 if a page has no text layer. Default output
+`extract_statement` exits 0 only if every check passes, 1 if a check fails, 2 if the engine is not installed (PyMuPDF is
+dev-only, so `--engine pymupdf` and `compare_statement_engines` say so in the production image) and 3 if a page has no text
+layer. These are `CommandError` return codes, so code calling `call_command` can catch them. Default output
 is counts, totals in cents and check results; `--verbose` adds descriptions. The JSON file always contains descriptions.
 
 ## Private data

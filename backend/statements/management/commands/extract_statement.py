@@ -2,7 +2,8 @@
 
 Default output is counts, totals in cents and check results only. `--verbose` also prints
 descriptions, and the JSON file always contains them: write it under the gitignored `out/` folder.
-Exit code: 0 all checks pass, 1 a check failed, 3 a page has content but no text layer (no OCR).
+Exit code (a CommandError return code): 0 all checks pass, 1 a check failed, 2 the engine is
+not installed, 3 a page has content but no text layer (no OCR).
 """
 
 from __future__ import annotations
@@ -13,9 +14,9 @@ from datetime import date
 from enum import Enum
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
-from statements.extraction.extract import ENGINES, NoTextLayerError
+from statements.extraction.extract import ENGINES, EngineUnavailableError, NoTextLayerError
 from statements.extraction.model import Statement
 from statements.extraction.reconcile import ReconciliationReport
 from statements.services import extract_and_reconcile
@@ -42,8 +43,9 @@ class Command(BaseCommand):
         try:
             statement, report = extract_and_reconcile(options["pdf"], options["engine"])
         except NoTextLayerError as e:
-            self.stderr.write(f"STOP: {e}")
-            raise SystemExit(3) from e
+            raise CommandError(f"STOP: {e}", returncode=3) from e
+        except EngineUnavailableError as e:
+            raise CommandError(str(e), returncode=2) from e
         self._print_summary(statement, report, options["verbose"])
         out: Path = options["out"]
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -57,7 +59,7 @@ class Command(BaseCommand):
         out.write_text(json.dumps(payload, indent=2, default=_json_default))
         self.stdout.write(f"wrote {out} (real data if the PDF was real: keep it out of git)")
         if not report.passed:
-            raise SystemExit(1)
+            raise CommandError(f"reconciliation failed: {', '.join(report.failed())}", returncode=1)
 
     def _print_summary(self, stmt: Statement, report: ReconciliationReport, verbose: bool) -> None:
         w = self.stdout.write

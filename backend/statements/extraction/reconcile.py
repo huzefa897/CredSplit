@@ -9,8 +9,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .anz import DATE_START, UNPARSED
-from .model import Kind, Statement, Transaction
+from .model import UNPARSED, Kind, Statement, Transaction
+
+# What the checks treat as a transaction line in the PDF's plain text: it starts with a
+# dd/mm/yyyy date. Defined here, not imported from a parser, so the checks stay independent of it
+# (a second issuer with another date format changes this one line).
+DATED_LINE = re.compile(r"^\d{2}/\d{2}/\d{4}\b")
 
 
 @dataclass(frozen=True)
@@ -109,11 +113,11 @@ def coverage(stmt: Statement, raw_pages: list[list[str]]) -> CheckResult:
         (t.page, _norm(t.source_text.split("\n")[0]), i) for i, t in enumerate(stmt.transactions)
     ]
     unparsed = [s for s in stmt.skipped if s.reason.startswith(UNPARSED)]
-    pool += [(s.page, _norm(s.text), None) for s in stmt.skipped if DATE_START.match(s.text)]
+    pool += [(s.page, _norm(s.text), None) for s in stmt.skipped if DATED_LINE.match(s.text)]
     missing = 0
     for pno, lines in enumerate(raw_pages, 1):
         for line in lines:
-            if not DATE_START.match(line.strip()):
+            if not DATED_LINE.match(line.strip()):
                 continue
             raw = _norm(line)
             hit = next(
@@ -145,18 +149,27 @@ def _fmt(cents: int) -> str:
     return f"{abs(cents) // 100:,}.{abs(cents) % 100:02d}"
 
 
+# A whole money figure: not part of a longer number ("4.50" is not inside "14.50" or "1,234.50").
+_FIGURE = re.compile(r"(?<![\d.,])(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}(?!\d)")
+
+
 def _fields_match_source(t: Transaction) -> bool:
-    """Structured fields must agree with the exact text they were read from (guards later edits)."""
-    src = _norm(t.source_text)
-    tokens = set(t.source_text.split())
-    if not t.description_raw.split() or not all(tok in tokens for tok in t.description_raw.split()):
+    """Structured fields must agree with the exact text they were read from (guards later edits).
+
+    The amount and balance must be the row's last two figures, in that order; the description's
+    words must appear in the row's words in the same order; the date must be the row's first word.
+    """
+    first_line = t.source_text.split("\n")[0]
+    figures = _FIGURE.findall(first_line)
+    expected = [_fmt(t.amount_cents)] + ([] if t.balance_cents is None else [_fmt(t.balance_cents)])
+    if figures[-len(expected) :] != expected:
         return False
-    if _norm(_fmt(t.amount_cents)) not in src:
-        return False
-    if t.balance_cents is not None and _norm(_fmt(t.balance_cents)) not in src:
+    words = iter(t.source_text.split())
+    description = t.description_raw.split()
+    if not description or not all(word in words for word in description):  # in order, not a set
         return False
     first = t.source_text.split()[0] if t.source_text.split() else ""
-    return not DATE_START.match(first) or first == t.date.strftime("%d/%m/%Y")
+    return not DATED_LINE.match(first) or first == t.date.strftime("%d/%m/%Y")
 
 
 def row_sanity(stmt: Statement) -> CheckResult:
