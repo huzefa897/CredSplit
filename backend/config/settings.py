@@ -106,6 +106,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "accounts",
+    "statements",
 ]
 
 MIDDLEWARE = [
