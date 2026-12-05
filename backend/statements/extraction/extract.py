@@ -73,25 +73,29 @@ class PymupdfEngine:
 ENGINES: dict[str, type[Engine]] = {"pdfplumber": PdfplumberEngine, "pymupdf": PymupdfEngine}
 
 
+def _require_text_layer(pdf: pdfplumber.PDF) -> None:
+    """Scanned pages are images and outlined text is curves; a border or rule alone is neither."""
+    bad = [n for n, p in enumerate(pdf.pages, 1) if not p.chars and (p.images or p.curves)]
+    if bad:
+        raise NoTextLayerError(f"pages {bad} have content but no text layer; OCR is out of scope")
+    if not any(p.chars for p in pdf.pages):
+        raise NoTextLayerError("the PDF has no text layer at all; OCR is out of scope")
+
+
 def check_text_layer(path: Path) -> None:
-    """Raise if a page has drawn content (images, shapes) but no text. Blank pages are fine."""
+    """Raise if a page is an image or outlined shapes with no text. Blank pages are fine."""
     with pdfplumber.open(path) as pdf:
-        bad = [
-            n
-            for n, p in enumerate(pdf.pages, 1)
-            if not p.chars and (p.images or p.rects or p.curves or p.lines)
-        ]
-        if bad:
-            raise NoTextLayerError(
-                f"pages {bad} have content but no text layer; OCR is out of scope"
-            )
-        if not any(p.chars for p in pdf.pages):
-            raise NoTextLayerError("the PDF has no text layer at all; OCR is out of scope")
+        _require_text_layer(pdf)
 
 
-def raw_text_lines(path: Path) -> list[list[str]]:
-    """Plain text lines per page via extract_text(). Reconciliation uses these, not the parser."""
+def raw_text_lines(path: Path, require_text: bool = False) -> list[list[str]]:
+    """Plain text lines per page via extract_text(). Reconciliation uses these, not the parser.
+
+    With `require_text`, also runs the text-layer check in the same pass over the file.
+    """
     with pdfplumber.open(path) as pdf:
+        if require_text:
+            _require_text_layer(pdf)
         return [
             [ln for ln in (p.extract_text() or "").splitlines() if ln.strip()] for p in pdf.pages
         ]

@@ -25,5 +25,6 @@ def extract_and_reconcile(
     path: Path, engine: str = "pdfplumber"
 ) -> tuple[Statement, ReconciliationReport]:
     """Parse and reconcile. The checks read the PDF's plain text, independent of the parser."""
-    statement = parse_pdf(path, engine)
-    return statement, reconcile(statement, raw_text_lines(path))
+    raw_lines = raw_text_lines(path, require_text=True)  # text-layer check + plain text, one open
+    statement = AnzParser().parse(ENGINES[engine]().pages(path))
+    return statement, reconcile(statement, raw_lines)

@@ -150,12 +150,8 @@ def probe(pdf_path: Path, dump_root: Path) -> dict:
                 "text_layer": len(chars) >= MIN_CHARS_FOR_TEXT_LAYER
                 and any(re.search(r"[A-Za-z]{3}", w["text"]) for w in words),
                 "images": len(page.images),
-                # Blank = nothing drawn at all (a filler page). Not the same as a scanned page.
-                "blank": not chars
-                and not page.images
-                and not page.rects
-                and not page.curves
-                and not page.lines,
+                # Blank = no text, image or outlined shape (a filler page; a border alone is fine).
+                "blank": not chars and not page.images and not page.curves,
                 "fonts": sorted({c.get("fontname", "?") for c in chars})[:10],
             }
 

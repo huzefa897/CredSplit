@@ -33,7 +33,8 @@ extraction. Anything that imports a statement must check `report.passed` and ref
 - **Sign:** positive increases the balance owed (purchase, fee, interest); negative decreases it (payment, refund,
   credit). Normalised whatever the statement shows (ANZ uses a `CR` suffix).
 - **Never deduplicate.** Two identical $4.50 coffees on the same day are both real.
-- **No OCR, no LLM, no network.** A page with content but no text layer stops with `NoTextLayerError`.
+- **No OCR, no LLM, no network.** A page that is an image or outlined shapes with no text stops with `NoTextLayerError` (a border or rule alone
+  does not).
 - **Nothing is dropped silently.** Every line the parser does not turn into a row is logged in `statement.skipped` with a
   reason. Dated lines that look like rows but fail to parse are logged as `UNPARSED` and fail the coverage check.
 - **Two dates per row:** `date` is the date processed (what the balance chain and the statement period use);
