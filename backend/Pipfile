@@ -14,11 +14,14 @@ argon2-cffi = "*"
 gunicorn = "*"
 whitenoise = "*"
 tzdata = "*"
+pdfplumber = "*"
 
 [dev-packages]
 pytest = "*"
 pytest-django = "*"
 ruff = "*"
+reportlab = "*"
+pymupdf = "*"
 
 [requires]
 python_version = "3.13"

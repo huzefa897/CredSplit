@@ -131,6 +131,7 @@ pre-commit hooks once per clone to run the quick ones on every commit:
 | [docs/backend.md](docs/backend.md)                             | API conventions, settings, health checks, how the app calls it |
 | [docs/auth-and-access.md](docs/auth-and-access.md)             | Sign-in, invite-only people, dev login, guards, logout         |
 | [docs/security.md](docs/security.md)                           | The security rules every change follows                        |
+| [docs/statements.md](docs/statements.md)                       | Statement PDF extraction, the reconciliation checks, commands |
 | [docs/testing.md](docs/testing.md)                             | Tests on both sides, fixtures, factories and fakes             |
 | [docs/adding-a-feature.md](docs/adding-a-feature.md)           | A new backend area and its screen, step by step                |
 | [docs/branches-and-releases.md](docs/branches-and-releases.md) | `main`, `prod` and the release PR                              |

@@ -38,6 +38,7 @@ Each layer only calls the one below it:
 | Package     | Holds                                                                                                                                                    |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `config/`   | Settings (all from the environment), root URLs, cross-cutting middleware (rate limits, no-store, admin login throttle), default pagination, health views |
+| `statements/` | Credit card statement PDF to validated transactions: a Django-free `extraction/` core, `services.py`, management commands ([statements.md](statements.md)) |
 | `accounts/` | `accounts.User` (the person), Firebase token verification, invite-only linking, dev login, `/api/v1/me/`, the People admin                               |
 | `<app>/`    | One Django app per domain area you add ([adding-a-feature.md](adding-a-feature.md))                                                                      |
 

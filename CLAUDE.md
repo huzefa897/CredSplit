@@ -56,6 +56,7 @@ The details of each part live in `docs/`, one file per area. **Before working on
 | [docs/backend.md](docs/backend.md)                             | Backend setup and conventions: env, apps, camelCase API, auth by default, pagination, errors, health checks; how the app calls it (`services/api.ts`, `ApiError`)                                     |
 | [docs/auth-and-access.md](docs/auth-and-access.md)             | Google sign-in (Firebase), invite-only people, `/me`, dev login, route guards, logout and the inactivity timeout                                                                                      |
 | [docs/security.md](docs/security.md)                           | Security rules (admin, access, tokens, secrets, logs, SQL, input, XSS, uploads, rate limits, CORS, production settings, dependencies); **read it before any backend, auth, API or dependency change** |
+| [docs/statements.md](docs/statements.md)                       | Statement PDF extraction and validation: the `statements` app, the five reconciliation checks, the rules (integer cents, never dedupe, private data), its commands and tests; the spike's measurements are in [docs/statements-spike-findings.md](docs/statements-spike-findings.md) |
 | [docs/testing.md](docs/testing.md)                             | How tests are written on both sides: pytest fixtures and factories, the shared service fakes                                                                                                          |
 | [docs/adding-a-feature.md](docs/adding-a-feature.md)           | Step by step: a new backend app and endpoint, then the frontend service, store, view and route                                                                                                        |
 | [docs/branches-and-releases.md](docs/branches-and-releases.md) | `main` and `prod`, the release PR workflow, hotfixes, the repository settings it needs                                                                                                                |
@@ -108,7 +109,7 @@ Backend: one Django app per domain area next to `config/` (settings, URLs, cross
 
 ## Private data
 
-Never commit `.env` files, service-account keys, database dumps, real people's data, email addresses, phone numbers or production IDs. Tests and fixtures use fictional data (`example.com`, `example.test`).
+Never commit `.env` files, service-account keys, database dumps, real people's data, email addresses, phone numbers or production IDs. Tests and fixtures use fictional data (`example.com`, `example.test`). Real credit card statements, anything extracted from them and the probe's dumps stay in `private/` and `out/` (gitignored, as is every `*.pdf` and `*.csv`); [docs/statements.md](docs/statements.md#private-data).
 
 ## Skills
 
