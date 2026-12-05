@@ -1,0 +1,22 @@
+# Tool settings for the backend. Dependencies live in Pipfile / Pipfile.lock (pipenv).
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+# pycodestyle, Pyflakes, isort, bugbear, pyupgrade, Django and simplify rules.
+select = ["E", "W", "F", "I", "B", "UP", "DJ", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["accounts", "config"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]
+addopts = "--strict-markers"
+filterwarnings = [
+    # WhiteNoise looks for collected static files, which only the production image has.
+    "ignore:No directory at:UserWarning",
+]

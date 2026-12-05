@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+
+import { AuthError } from '@/services/authErrors'
+import { firebaseAuthProvider, toAuthError } from '@/services/authProviders/firebase'
+
+const fakeAuth = {
+  currentUser: null as null | { getIdToken: () => Promise<string> },
+  authStateReady: vi.fn(async () => {}),
+}
+
+vi.mock('@/services/authProviders/firebase/config', () => ({ getFirebaseAuth: () => fakeAuth }))
+
+vi.mock('firebase/auth', () => ({
+  GoogleAuthProvider: vi.fn(function (this: { setCustomParameters: () => void }) {
+    this.setCustomParameters = vi.fn()
+  }),
+  onAuthStateChanged: vi.fn(),
+  signInWithPopup: vi.fn(),
+  signOut: vi.fn(),
+}))
+
+const email = 'owner@example.com'
+const firebaseUser = { uid: 'firebase-uid-1', email }
+
+function firebaseError(code: string) {
+  return Object.assign(new Error(code), { code })
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
+  fakeAuth.currentUser = null
+})
+
+describe('firebaseAuthProvider', () => {
+  it('offers Google sign-in', () => {
+    expect(firebaseAuthProvider.signInMethods).toEqual(['google'])
+  })
+
+  describe('onAuthStateChanged', () => {
+    it('reports Firebase users as app users and null when signed out', () => {
+      const listener = vi.fn()
+      firebaseAuthProvider.onAuthStateChanged(listener)
+      const firebaseListener = vi.mocked(onAuthStateChanged).mock.calls[0]![1] as (
+        user: unknown,
+      ) => void
+
+      firebaseListener(firebaseUser)
+      firebaseListener({ uid: 'no-email', email: null })
+      firebaseListener(null)
+
+      expect(listener).toHaveBeenNthCalledWith(1, { id: 'firebase-uid-1', email })
+      expect(listener).toHaveBeenNthCalledWith(2, { id: 'no-email', email: '' })
+      expect(listener).toHaveBeenNthCalledWith(3, null)
+    })
+  })
+
+  describe('signIn', () => {
+    it("opens Google's account chooser and returns the app user", async () => {
+      vi.mocked(signInWithPopup).mockResolvedValue({ user: firebaseUser } as never)
+
+      await expect(firebaseAuthProvider.signIn('google')).resolves.toEqual({
+        id: 'firebase-uid-1',
+        email,
+      })
+
+      const provider = vi.mocked(GoogleAuthProvider).mock.instances[0] as unknown as {
+        setCustomParameters: ReturnType<typeof vi.fn>
+      }
+      expect(signInWithPopup).toHaveBeenCalledWith(fakeAuth, provider)
+      // Always asks which account, so a shared device doesn't sign in the wrong person.
+      expect(provider.setCustomParameters).toHaveBeenCalledWith({ prompt: 'select_account' })
+    })
+
+    it('maps the error when Firebase refuses', async () => {
+      vi.mocked(signInWithPopup).mockRejectedValue(firebaseError('auth/popup-blocked'))
+
+      await expect(firebaseAuthProvider.signIn('google')).rejects.toMatchObject({
+        code: 'popup-blocked',
+      })
+    })
+  })
+
+  describe('getAccessToken', () => {
+    it('waits for the restored session and returns the current ID token', async () => {
+      fakeAuth.currentUser = { getIdToken: vi.fn().mockResolvedValue('id-token') }
+
+      await expect(firebaseAuthProvider.getAccessToken()).resolves.toBe('id-token')
+      expect(fakeAuth.authStateReady).toHaveBeenCalled()
+    })
+
+    it('returns null when signed out', async () => {
+      await expect(firebaseAuthProvider.getAccessToken()).resolves.toBeNull()
+    })
+  })
+
+  it('signOut signs out of Firebase', async () => {
+    vi.mocked(signOut).mockResolvedValue()
+
+    await firebaseAuthProvider.signOut()
+
+    expect(signOut).toHaveBeenCalledWith(fakeAuth)
+  })
+})
+
+describe('toAuthError', () => {
+  it.each([
+    ['auth/popup-closed-by-user', 'cancelled'],
+    ['auth/cancelled-popup-request', 'cancelled'],
+    ['auth/popup-blocked', 'popup-blocked'],
+    ['auth/account-exists-with-different-credential', 'account-exists'],
+    ['auth/too-many-requests', 'too-many-requests'],
+    ['auth/network-request-failed', 'network'],
+    ['auth/user-disabled', 'user-disabled'],
+    ['auth/operation-not-allowed', 'not-configured'],
+    ['auth/unauthorized-domain', 'not-configured'],
+    ['auth/something-new', 'unknown'],
+  ])('maps %s to %s', (firebaseCode, code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(toAuthError(firebaseError(firebaseCode)).code).toBe(code)
+  })
+
+  it('logs the Firebase code for setup and unexpected errors, which users see only generally', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    toAuthError(firebaseError('auth/operation-not-allowed'))
+    toAuthError(firebaseError('auth/popup-closed-by-user'))
+
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenCalledWith(
+      'Firebase sign-in failed (auth/operation-not-allowed): auth/operation-not-allowed',
+    )
+  })
+
+  it('passes app errors through and wraps anything else', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const error = new AuthError('network')
+
+    expect(toAuthError(error)).toBe(error)
+    expect(toAuthError('boom')).toMatchObject({ code: 'unknown', message: 'boom' })
+  })
+})

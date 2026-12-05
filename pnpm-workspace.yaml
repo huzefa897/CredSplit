@@ -1,0 +1,15 @@
+# pnpm settings (pnpm reads these here, not from package.json).
+
+# Patched versions of transitive packages with known advisories: @grpc/grpc-js via Firebase,
+# stylus via Vite. Without them `pnpm audit --prod --audit-level high` fails CI.
+overrides:
+  '@grpc/grpc-js': ^1.14.5
+  stylus: ^0.64.0
+
+# Dependency install scripts pnpm may run; review any new one before allowing it. Nx's sets up
+# its native task runner. @firebase/util's (Firebase Hosting defaults) and protobufjs's (a version
+# check) aren't needed.
+allowBuilds:
+  nx: true
+  '@firebase/util': false
+  protobufjs: false

@@ -1,0 +1,55 @@
+# Pre-commit hooks: fast checks on the files being committed. CI runs the full checks anyway
+# (.github/workflows/ci.yml); these catch the common problems before a push.
+#
+# Install once per clone:  pipx install pre-commit && pre-commit install
+# Run on everything:       pre-commit run --all-files
+#
+# The frontend hooks use the repository's own tools (node_modules: run `pnpm install` first), so
+# they always match CI's versions.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        exclude: ^(tsconfig.*\.json|\.vscode/.*)$ # JSON with comments
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+      # Never commit keys: service-account JSON and the like.
+      - id: detect-private-key
+        # Placeholders, not keys: the example's format hint and a test's fake.
+        exclude: ^backend/(\.env\.example|accounts/tests/test_firebase\.py)$
+
+  # Backend: Ruff, configured in backend/pyproject.toml.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  # Frontend: the same tools and settings as `pnpm format` and `pnpm lint`.
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: pnpm exec prettier --write --ignore-unknown
+        language: system
+        files: ^src/
+      - id: oxlint
+        name: oxlint
+        entry: pnpm exec oxlint --fix
+        language: system
+        files: \.(vue|ts|tsx|mts|js|mjs)$
+        exclude: ^backend/
+      - id: eslint
+        name: eslint
+        entry: pnpm exec eslint --fix --cache
+        language: system
+        files: \.(vue|ts|tsx|mts|js|mjs)$
+        exclude: ^backend/

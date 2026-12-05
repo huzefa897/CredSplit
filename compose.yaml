@@ -1,0 +1,93 @@
+# Local development only.
+#   docker compose up -d --wait db     PostgreSQL alone; run Django and Vite on the host.
+#   docker compose --profile app up    The whole stack in Docker, with live reload:
+#                                      the app at http://localhost:5173, Django at :8000.
+# `docker compose down -v` deletes the postgres_data volume (the whole database).
+#
+# The database's name, user and password come from the root .env (COMPOSE_* below, all
+# optional); backend/.env must use the same values. They're for local development only.
+name: ${COMPOSE_PROJECT_NAME:-fullstack-starter}
+
+x-postgres: &postgres
+  POSTGRES_DB: ${COMPOSE_POSTGRES_DB:-app}
+  POSTGRES_USER: ${COMPOSE_POSTGRES_USER:-app}
+  POSTGRES_PASSWORD: ${COMPOSE_POSTGRES_PASSWORD:-local_dev_password}
+
+services:
+  db:
+    image: postgres:17
+    environment: *postgres
+    ports:
+      # 5434 on the host: 5432 and 5433 are often taken by other PostgreSQL instances.
+      - "127.0.0.1:${COMPOSE_DB_PORT:-5434}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Django's development server on the production image's packages plus the dev ones (pytest,
+  # Ruff), with backend/ mounted so code changes reload. Rebuild (`--build`) after changing
+  # Pipfile.lock.
+  backend:
+    profiles: [app]
+    build:
+      context: ./backend
+      args:
+        DEV_PACKAGES: "true"
+    image: ${COMPOSE_PROJECT_NAME:-fullstack-starter}-backend:dev
+    # Your user, not the image's, so it can read the mounted code and files it writes (e.g.
+    # migrations) are yours. If `id -u` isn't 1000: `export UID GID=$(id -g)` first.
+    user: "${UID:-1000}:${GID:-1000}"
+    depends_on:
+      db:
+        condition: service_healthy
+    # backend/.env (copy .env.example) gives DJANGO_SECRET_KEY, the Firebase project and its
+    # service-account key's fields (FIREBASE_PRIVATE_KEY and the rest) and the other settings;
+    # the values below win, pointing Django at the db container instead of the host's port.
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      <<: *postgres
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,backend
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    volumes:
+      - ./backend:/app
+    # Migrating on start is for development only; production migrates once per release.
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # Vite's dev server. The repository is mounted (the root .env gives the VITE_* values);
+  # node_modules lives in its own volume, installed on start from pnpm-lock.yaml with the pnpm
+  # version package.json pins (corepack).
+  frontend:
+    profiles: [app]
+    image: node:22-slim
+    working_dir: /app
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # vite.config.ts forwards /api here instead of to 127.0.0.1:8000.
+      API_PROXY_TARGET: http://backend:8000
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      NX_DAEMON: "false"
+      # Nx's files stay in the container's volume, not root-owned in the mounted repository.
+      NX_CACHE_DIRECTORY: /app/node_modules/.cache/nx
+      NX_WORKSPACE_DATA_DIRECTORY: /app/node_modules/.cache/nx-workspace-data
+    volumes:
+      - .:/app
+      - node_modules:/app/node_modules
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm nx run web:serve --host 0.0.0.0 --port 5173 --strictPort"
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  postgres_data:
+  node_modules:

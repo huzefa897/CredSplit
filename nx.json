@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "!{projectRoot}/backend/**/*"],
+    "production": [
+      "default",
+      "!{projectRoot}/**/__tests__/**/*",
+      "!{projectRoot}/src/test/**/*",
+      "!{projectRoot}/vitest.config.ts",
+      "!{projectRoot}/tsconfig.vitest.json"
+    ]
+  },
+  "targetDefaults": {
+    // Not cached: Vite bakes VITE_* values from the gitignored .env files into dist/, and Nx
+    // doesn't hash gitignored files, so a cached build could ship another config.
+    "build": {
+      "cache": false,
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "type-check": { "cache": true },
+    "test": { "cache": true },
+    "lint:check": { "cache": true },
+    "format:check": { "cache": true }
+  }
+}

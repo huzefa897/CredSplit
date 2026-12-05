@@ -1,0 +1,49 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+node_modules
+.DS_Store
+dist
+dist-ssr
+coverage
+*.local
+
+# Environment (commit the .env.example files only)
+.env
+.env.*
+!.env.example
+
+# Database dumps and data exports never belong in the repository
+*.dump
+*.sql.gz
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea
+*.suo
+*.sw?
+
+*.tsbuildinfo
+.eslintcache
+
+# Vitest
+__screenshots__/
+.vitest/
+
+# Vite
+*.timestamp-*-*.mjs
+
+# Nx
+.nx/cache
+.nx/workspace-data
+
+# --- PRIVACY: real credit card statements and anything produced from them. Never commit. ---
+private/
+out/
+*.pdf
+*.csv
+probe-output/

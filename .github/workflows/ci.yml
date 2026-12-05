@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, prod]
+  # The release workflow's sync-main starts it for main's new head (its own pushes start nothing).
+  workflow_dispatch:
+
+# A new push to the same branch cancels the run already in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # pnpm at the version package.json's packageManager pins.
+      - run: corepack enable
+
+      - run: pnpm install --frozen-lockfile
+      # Known high or critical vulnerabilities in what ships to browsers fail the build.
+      # Development tooling is left to Dependabot (docs/security.md).
+      - run: pnpm audit --prod --audit-level high
+      # Prettier, oxlint + ESLint, Vitest, and the type-checked (vue-tsc) production build.
+      - run: pnpm nx run-many -t format:check lint:check test build --outputStyle=static
+        env:
+          NX_DAEMON: 'false'
+          NX_NO_CLOUD: 'true'
+      # Dev login (no Google) must never ship: docs/security.md.
+      - run: bash scripts/check-no-dev-login.sh
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    # CI-only values; there is no .env here, so settings read these directly.
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-secret
+      DJANGO_DEBUG: 'False'
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ci_password
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: '5432'
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      # Tests mock Firebase; no credentials in CI.
+      FIREBASE_PROJECT_ID: ci-test-project
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pipenv
+          cache-dependency-path: backend/Pipfile.lock
+
+      - run: python -m pip install pipenv
+      # --deploy fails if Pipfile.lock is out of date with Pipfile.
+      - run: pipenv install --deploy --dev
+      # Known vulnerabilities in the locked Python packages fail the build.
+      - run: |
+          pipenv requirements --hash > "$RUNNER_TEMP/requirements.txt"
+          pipx run pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+      - run: pipenv run lint
+      - run: pipenv run format:check
+      - run: pipenv run check
+      # Production-like settings must pass Django's deployment checks (docs/security.md).
+      - run: pipenv run python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_SECRET_KEY: ci-deploy-check-only-not-a-real-secret-0123456789-abcdefghij
+          DJANGO_SECURE_SSL_REDIRECT: 'True'
+          DJANGO_SECURE_HSTS_SECONDS: '31536000'
+          DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS: 'True'
+      # Fails if a model change has no migration.
+      - run: pipenv run python manage.py makemigrations --check --dry-run
+      - run: pipenv run test
+
+  # The production image builds and becomes healthy against a real database.
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t app-backend:ci backend
+      - name: Start it against PostgreSQL and wait for its health check
+        run: |
+          set -euo pipefail
+          docker network create ci
+          docker run -d --name db --network ci -e POSTGRES_DB=app -e POSTGRES_USER=app \
+            -e POSTGRES_PASSWORD=ci_password postgres:17
+          until docker exec db pg_isready -U app -d app >/dev/null 2>&1; do sleep 1; done
+          docker run -d --name api --network ci -e DJANGO_SECRET_KEY=ci-only-not-secret \
+            -e DJANGO_ALLOWED_HOSTS=localhost -e POSTGRES_DB=app -e POSTGRES_USER=app \
+            -e POSTGRES_PASSWORD=ci_password -e POSTGRES_HOST=db \
+            -e FIREBASE_PROJECT_ID=ci-test-project app-backend:ci
+          docker exec api python manage.py migrate --noinput
+          for _ in $(seq 1 45); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' api)" = healthy ] && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1
+
+  # Dry-run merges against the base and other open PRs' branches. Only a conflict with the
+  # base fails; others are warnings on the PR. See scripts/check-merge-conflicts.sh.
+  merge-conflicts:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The PR's own commits (not GitHub's merge commit) and every branch to compare with.
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      # Branch names reach the script through the environment, never pasted into it.
+      - run: scripts/check-merge-conflicts.sh --no-fetch --base "origin/$BASE_REF" --self "$HEAD_REF"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
