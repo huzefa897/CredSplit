@@ -145,7 +145,7 @@ const linkClass =
       id="create-menu"
       role="menu"
       aria-label="New statement from"
-      class="glass absolute bottom-full left-1/2 mb-5 w-[min(20rem,calc(100vw-2rem))] -translate-x-1/2 animate-rise-in rounded-xl border p-2 shadow-lg"
+      class="glass absolute inset-x-0 bottom-full mx-auto mb-5 w-[min(20rem,calc(100vw-2rem))] animate-rise-in rounded-xl border p-2 shadow-lg"
     >
       <p class="px-3 pt-1 pb-2 text-xs font-semibold text-muted-foreground">New statement from</p>
       <template v-for="bank in BANKS" :key="bank.id">

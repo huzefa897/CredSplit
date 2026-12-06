@@ -45,4 +45,20 @@ describe('AppLayout', () => {
     expect(bar.classes()).toEqual(expect.arrayContaining(['fixed', 'inset-x-0']))
     expect(bar.html()).toContain('safe-area-inset-bottom')
   })
+
+  it('puts a page’s own bar where the nav is when it gives one', async () => {
+    const stub = { template: '<div />' }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: stub }],
+    })
+    await router.push('/')
+    const layout = mount(AppLayout, {
+      slots: { default: '<p>Page</p>', bar: '<button>Pinned action</button>' },
+      global: { plugins: [router] },
+    })
+
+    expect(layout.get('[data-testid="bottom-nav"]').text()).toContain('Pinned action')
+    expect(layout.find('nav[aria-label="Main"]').exists()).toBe(false)
+  })
 })

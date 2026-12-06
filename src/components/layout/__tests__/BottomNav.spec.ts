@@ -101,6 +101,15 @@ describe('BottomNav create button', () => {
     for (const item of items.slice(1)) expect(item.attributes('aria-disabled')).toBe('true')
   })
 
+  it('centres the menu without a translate, which the rise-in animation would override', async () => {
+    const nav = await mountAt('/')
+    await create(nav).trigger('click')
+
+    const classes = nav.get('[role="menu"]').classes()
+    expect(classes).toEqual(expect.arrayContaining(['inset-x-0', 'mx-auto']))
+    expect(classes.some((c) => c.includes('translate-x'))).toBe(false)
+  })
+
   it('starts the journey with ANZ and closes the menu', async () => {
     const nav = await mountAt('/')
     await create(nav).trigger('click')

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhArrowsClockwise, PhFilePdf, PhTrash } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -184,6 +185,43 @@ function discard() {
 
 <template>
   <AppLayout>
+    <!-- The actions stay pinned where the nav is, so they never need a scroll to the bottom. -->
+    <template v-if="statement" #bar>
+      <div class="flex gap-1" role="toolbar" aria-label="Statement actions">
+        <Button
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+          variant="ghost"
+          title="View the PDF"
+          @click="viewPdf"
+        >
+          <PhFilePdf class="size-5" aria-hidden="true" />
+          View PDF
+        </Button>
+        <Button
+          v-if="inReview"
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+          variant="ghost"
+          title="Re-read with latest parser"
+          :disabled="busy"
+          @click="confirmingReprocess = true"
+        >
+          <PhArrowsClockwise class="size-5" aria-hidden="true" />
+          Re-read
+        </Button>
+        <Button
+          v-if="statement.status !== 'finalised'"
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs text-destructive hover:text-destructive"
+          variant="ghost"
+          title="Discard statement"
+          :disabled="busy"
+          @click="confirmingDiscard = true"
+        >
+          <PhTrash class="size-5" aria-hidden="true" />
+          Discard
+        </Button>
+      </div>
+    </template>
+
     <div
       v-if="store.currentStatus === 'error'"
       class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
@@ -360,25 +398,6 @@ function discard() {
         <CorrectionLog :corrections="statement.corrections" />
       </section>
 
-      <div class="mt-8 flex flex-wrap gap-2 border-t pt-4">
-        <Button variant="outline" @click="viewPdf">View the PDF</Button>
-        <Button
-          v-if="inReview"
-          variant="outline"
-          :disabled="busy"
-          @click="confirmingReprocess = true"
-        >
-          Re-read with latest parser
-        </Button>
-        <Button
-          v-if="statement.status !== 'finalised'"
-          variant="outline"
-          :disabled="busy"
-          @click="confirmingDiscard = true"
-        >
-          Discard statement
-        </Button>
-      </div>
       <p v-if="pdfError" class="mt-2 text-sm text-destructive" role="alert">{{ pdfError }}</p>
       <p v-if="inReview" class="mt-2 text-xs text-muted-foreground">
         Re-reading starts again from the kept PDF and drops the corrections made so far.

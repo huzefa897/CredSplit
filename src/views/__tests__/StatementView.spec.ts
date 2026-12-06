@@ -84,7 +84,7 @@ describe('StatementView', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Discard statement')!
+      .find((b) => b.text() === 'Discard')!
       .trigger('click')
     await flushPromises()
 
@@ -129,7 +129,7 @@ describe('StatementView after verification', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'View the PDF')!
+      .find((b) => b.text() === 'View PDF')!
       .trigger('click')
     await flushPromises()
 
@@ -146,7 +146,7 @@ describe('StatementView after verification', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'View the PDF')!
+      .find((b) => b.text() === 'View PDF')!
       .trigger('click')
     await flushPromises()
 
@@ -159,7 +159,7 @@ describe('StatementView after verification', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'View the PDF')!
+      .find((b) => b.text() === 'View PDF')!
       .trigger('click')
     await flushPromises()
 
@@ -171,7 +171,7 @@ describe('StatementView after verification', () => {
     const view = await mountView()
     const find = (text: string) => view.findAll('button').find((b) => b.text() === text)
 
-    await find('Re-read with latest parser')!.trigger('click')
+    await find('Re-read')!.trigger('click')
     expect(statementService.reprocess).not.toHaveBeenCalled()
     await flushPromises()
     expect(document.body.textContent).toContain('Every correction made so far is dropped')
