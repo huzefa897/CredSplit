@@ -43,7 +43,9 @@ async function send(file: File, options: { replaces?: string; confirmAccount?: b
   error.value = null
   pending.value = null
   try {
-    const detail = await createStore.upload(groupId.value, { file, ...options })
+    const read = await createStore.upload(groupId.value, { file, ...options })
+    // The people chosen in the group step are saved on a verified statement right away.
+    const detail = await createStore.shareWith(read, groupId.value)
     // A fast read still shows every step done before the page moves on.
     await finish()
     await router.push(createDoneRoute(detail.id))

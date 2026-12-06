@@ -14,6 +14,7 @@ import CorrectionLog from '@/components/statements/CorrectionLog.vue'
 import NewCardsPrompt from '@/components/statements/NewCardsPrompt.vue'
 import ReprocessConfirm from '@/components/statements/ReprocessConfirm.vue'
 import ParticipantPicker from '@/components/statements/ParticipantPicker.vue'
+import StatementStatusTag from '@/components/statements/StatementStatusTag.vue'
 import StatementSummary from '@/components/statements/StatementSummary.vue'
 import UnmatchedLines from '@/components/statements/UnmatchedLines.vue'
 import { Button } from '@/components/ui/button'
@@ -215,15 +216,7 @@ function discard() {
             {{ statement.rowCount }} transactions
           </p>
         </div>
-        <span
-          class="rounded-full border px-3 py-1 text-xs font-medium"
-          :class="inReview ? 'border-destructive/40 text-destructive' : 'text-emerald-700'"
-          data-testid="status"
-        >
-          {{
-            inReview ? 'In review' : statement.status === 'verified' ? 'Verified' : statement.status
-          }}
-        </span>
+        <StatementStatusTag :status="statement.status" data-testid="status" />
       </div>
 
       <p
@@ -253,6 +246,11 @@ function discard() {
         @confirm="reprocess"
         @cancel="confirmingReprocess = false"
       />
+
+      <section v-if="isVerified" class="mb-6" aria-labelledby="summary-heading">
+        <h2 id="summary-heading" class="mb-3 font-semibold">Summary</h2>
+        <StatementSummary :rows="store.rows" />
+      </section>
 
       <section class="mb-6 glass rounded-lg border p-4 sm:p-6" aria-labelledby="checks-heading">
         <h2 id="checks-heading" class="mb-3 font-semibold">
@@ -307,11 +305,11 @@ function discard() {
       </template>
 
       <template v-if="isVerified">
-        <section class="mb-6" aria-labelledby="summary-heading">
-          <h2 id="summary-heading" class="mb-3 font-semibold">Summary</h2>
-          <StatementSummary :rows="store.rows" />
-        </section>
-        <section class="mb-6" aria-labelledby="people-heading">
+        <section
+          v-if="!statement.participantIds.length"
+          class="mb-6"
+          aria-labelledby="people-heading"
+        >
           <h2 id="people-heading" class="mb-3 font-semibold">People</h2>
           <ParticipantPicker
             v-if="members.length"

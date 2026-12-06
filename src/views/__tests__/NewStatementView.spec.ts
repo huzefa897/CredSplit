@@ -41,13 +41,39 @@ describe('NewStatementView', () => {
     expect(view.get('[data-state="done"]').text()).toContain('ANZ')
   })
 
-  it('lists my groups and goes to the files step with the chosen group', async () => {
+  it('opens a group in place to tick who shares, then goes to the files step', async () => {
     const view = await mountView()
     await view.get('ul button').trigger('click')
+    await flushPromises()
 
+    const rows = view.findAll('ul[aria-label="Members"] button')
+    expect(rows).toHaveLength(2)
+    expect(rows.every((r) => r.attributes('aria-pressed') === 'true')).toBe(true)
+    expect(rows[0]!.classes()).toContain('bg-brand-subtle')
+    expect(rows[0]!.text()).toContain('Sharing')
+
+    await rows[1]!.trigger('click')
+    expect(rows[1]!.attributes('aria-pressed')).toBe('false')
+    expect(rows[1]!.classes()).not.toContain('bg-brand-subtle')
+
+    await view
+      .findAll('button')
+      .find((b) => b.text().startsWith('Continue with 1 person'))!
+      .trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('create-files'))
     expect(router.currentRoute.value.params.id).toBe(testGroup.id)
     expect(router.currentRoute.value.query.bank).toBe('anz')
+  })
+
+  it('will not continue with nobody chosen', async () => {
+    const view = await mountView()
+    await view.get('ul button').trigger('click')
+    await flushPromises()
+    for (const row of view.findAll('ul[aria-label="Members"] button')) await row.trigger('click')
+
+    expect(view.text()).toContain('Choose at least one person.')
+    const next = view.findAll('button').find((b) => b.text().startsWith('Continue with'))!
+    expect(next.attributes('disabled')).toBeDefined()
   })
 
   it('sends a bank that is not readable yet back to the start', async () => {

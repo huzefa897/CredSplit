@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { groupService } from '@/services/group.service'
 import { statementService } from '@/services/statement.service'
 import { useAuthStore } from '@/stores/auth'
-import type { Group } from '@/types/group'
+import type { Group, Member } from '@/types/group'
 import type { StatementDetail, UploadInput } from '@/types/statement'
 import { toUploadRefused } from '@/utils/statementErrors'
 import { apiErrorMessage } from '@/services/apiError'
@@ -18,6 +18,12 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
   const groups = ref<Group[]>([])
   const status = ref<Status>('idle')
   const error = ref<string | null>(null)
+  // The group being opened in the picker, its members once loaded, and who shares the statement.
+  const openGroupId = ref<string | null>(null)
+  const members = ref<Member[] | null>(null)
+  const membersError = ref<string | null>(null)
+  const selectedIds = ref<string[]>([])
+  const chosenGroupId = ref<string | null>(null)
   let epoch = 0
 
   async function loadGroups() {
@@ -36,6 +42,58 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
     }
   }
 
+  async function openGroup(groupId: string) {
+    if (openGroupId.value === groupId) {
+      openGroupId.value = null
+      return
+    }
+    const mine = epoch
+    openGroupId.value = groupId
+    members.value = null
+    membersError.value = null
+    selectedIds.value = []
+    try {
+      const detail = await groupService.get(groupId)
+      if (mine !== epoch || openGroupId.value !== groupId) return
+      members.value = detail.members
+      selectedIds.value = detail.members.filter((m) => m.isActive).map((m) => m.id)
+    } catch (err) {
+      if (mine !== epoch || openGroupId.value !== groupId) return
+      membersError.value = apiErrorMessage(err)
+    }
+  }
+
+  async function reloadMembers() {
+    const id = openGroupId.value
+    if (!id) return
+    openGroupId.value = null
+    await openGroup(id)
+  }
+
+  function toggleMember(memberId: string) {
+    selectedIds.value = selectedIds.value.includes(memberId)
+      ? selectedIds.value.filter((id) => id !== memberId)
+      : [...selectedIds.value, memberId]
+  }
+
+  // Keeps the people chosen for the group, to save them on the statement once it is read.
+  function confirmPeople(): string | null {
+    if (!openGroupId.value || selectedIds.value.length === 0) return null
+    chosenGroupId.value = openGroupId.value
+    return chosenGroupId.value
+  }
+
+  // A verified statement takes its people now; one in review is asked on the statement page
+  // once it is verified. A failure here is not the upload failing: the page asks again.
+  async function shareWith(detail: StatementDetail, groupId: string): Promise<StatementDetail> {
+    if (chosenGroupId.value !== groupId || detail.status !== 'verified') return detail
+    try {
+      return await statementService.setParticipants(detail.id, detail.version, selectedIds.value)
+    } catch {
+      return detail
+    }
+  }
+
   async function upload(groupId: string, input: UploadInput): Promise<StatementDetail> {
     const mine = epoch
     try {
@@ -49,6 +107,11 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
 
   function clear() {
     epoch++
+    openGroupId.value = null
+    members.value = null
+    membersError.value = null
+    selectedIds.value = []
+    chosenGroupId.value = null
     groups.value = []
     status.value = 'idle'
     error.value = null
@@ -62,5 +125,22 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
     { flush: 'sync' },
   )
 
-  return { groups, status, error, loadGroups, upload, clear }
+  return {
+    groups,
+    status,
+    error,
+    openGroupId,
+    members,
+    membersError,
+    selectedIds,
+    chosenGroupId,
+    loadGroups,
+    openGroup,
+    reloadMembers,
+    toggleMember,
+    confirmPeople,
+    shareWith,
+    upload,
+    clear,
+  }
 })

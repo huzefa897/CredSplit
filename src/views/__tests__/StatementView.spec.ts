@@ -187,3 +187,29 @@ describe('StatementView after verification', () => {
     expect(document.body.textContent).not.toContain('Every correction made so far is dropped')
   })
 })
+
+describe('StatementView layout', () => {
+  it('puts the summary above the checks', async () => {
+    const view = await mountView()
+    const headings = view.findAll('h2').map((h) => h.text())
+    expect(headings.indexOf('Summary')).toBeGreaterThanOrEqual(0)
+    expect(headings.indexOf('Summary')).toBeLessThan(headings.indexOf('All checks passed'))
+  })
+
+  it('shows the Verified badge with its glyph when the checks pass', async () => {
+    const view = await mountView()
+    const badge = view.get('[data-testid="status"]')
+    expect(badge.text()).toBe('Verified')
+    expect(badge.find('svg').exists()).toBe(true)
+  })
+
+  it('no longer asks who shares it once people were chosen', async () => {
+    vi.mocked(statementService.get).mockResolvedValue({
+      ...testStatementDetail,
+      participantIds: ['m-alex'],
+    })
+    const view = await mountView()
+    expect(view.text()).not.toContain('Who shares this statement?')
+    expect(view.text()).toContain('Summary')
+  })
+})

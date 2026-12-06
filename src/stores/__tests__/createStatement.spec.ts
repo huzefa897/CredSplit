@@ -54,3 +54,38 @@ describe('createStatement store', () => {
     expect(UploadRefused).toBeDefined()
   })
 })
+
+describe('createStatement store people', () => {
+  it('opens a group, ticks its active members and saves them on a verified statement', async () => {
+    const store = useCreateStatementStore()
+    await store.openGroup('g-1')
+    expect(store.selectedIds.length).toBe(store.members!.filter((m) => m.isActive).length)
+
+    store.toggleMember(store.selectedIds[0]!)
+    expect(store.confirmPeople()).toBe('g-1')
+    const detail = await statementService.upload('g-1', { file: new File(['x'], 'a.pdf') })
+    await store.shareWith({ ...detail, status: 'verified' }, 'g-1')
+    expect(statementService.setParticipants).toHaveBeenCalledWith(
+      detail.id,
+      detail.version,
+      store.selectedIds,
+    )
+  })
+
+  it('leaves a statement in review for the statement page to ask later', async () => {
+    const store = useCreateStatementStore()
+    await store.openGroup('g-1')
+    store.confirmPeople()
+    const detail = await statementService.upload('g-1', { file: new File(['x'], 'a.pdf') })
+    await store.shareWith({ ...detail, status: 'in_review' }, 'g-1')
+    expect(statementService.setParticipants).not.toHaveBeenCalled()
+  })
+
+  it('shows members that failed to load as an error', async () => {
+    vi.mocked(groupService.get).mockRejectedValueOnce(new ApiError('network'))
+    const store = useCreateStatementStore()
+    await store.openGroup('g-1')
+    expect(store.membersError).toContain("Couldn't reach the server")
+    expect(store.members).toBeNull()
+  })
+})

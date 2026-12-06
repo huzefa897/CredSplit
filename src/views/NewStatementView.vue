@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
-import GroupList from '@/components/groups/GroupList.vue'
+import GroupMemberPicker from '@/components/statements/GroupMemberPicker.vue'
 import JourneySteps from '@/components/statements/JourneySteps.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
@@ -34,8 +34,9 @@ onMounted(() => {
   void createStore.loadGroups()
 })
 
-function choose(id: string) {
-  void router.push(createFilesRoute(id, bank.value?.id))
+function proceed() {
+  const id = createStore.confirmPeople()
+  if (id) void router.push(createFilesRoute(id, bank.value?.id))
 }
 </script>
 
@@ -44,7 +45,7 @@ function choose(id: string) {
     <JourneySteps current="group" :bank="bank?.name" />
     <h1 class="mb-1 text-2xl font-semibold tracking-tight">Which group is this for?</h1>
     <p class="mb-6 text-sm text-muted-foreground">
-      The statement is read into the group you pick, and its members share the expenses.
+      Pick the group, then tick who shares the statement. It is read into that group.
     </p>
 
     <div
@@ -62,7 +63,18 @@ function choose(id: string) {
       <SkeletonRows :rows="3" bordered />
     </LoadingRegion>
 
-    <GroupList v-else-if="createStore.groups.length" :groups="createStore.groups" @open="choose" />
+    <GroupMemberPicker
+      v-else-if="createStore.groups.length"
+      :groups="createStore.groups"
+      :open-id="createStore.openGroupId"
+      :members="createStore.members"
+      :members-error="createStore.membersError"
+      :selected-ids="createStore.selectedIds"
+      @open="createStore.openGroup"
+      @toggle="createStore.toggleMember"
+      @continue="proceed"
+      @retry="createStore.reloadMembers"
+    />
 
     <p v-else class="glass rounded-lg border p-4 text-sm">
       You have no groups yet.
