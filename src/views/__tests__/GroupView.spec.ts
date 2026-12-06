@@ -7,10 +7,13 @@ import { ApiError } from '@/services/apiError'
 import { groupService } from '@/services/group.service'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import { resetGroupService, testGroupDetail } from '@/test/mocks/groupService'
+import { resetStatementService } from '@/test/mocks/statementService'
+import { statementService } from '@/services/statement.service'
 import GroupView from '@/views/GroupView.vue'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
+vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
 
 const mounted: { unmount(): void }[] = []
 
@@ -33,9 +36,38 @@ afterEach(() => mounted.splice(0).forEach((view) => view.unmount()))
 beforeEach(() => {
   resetAuthService()
   resetGroupService()
+  resetStatementService()
 })
 
 describe('GroupView', () => {
+  it('lists the group’s statements and opens one', async () => {
+    const view = await mountView()
+
+    expect(view.get('ul[aria-label="Statements"]').text()).toContain('transactions')
+    await view.get('ul[aria-label="Statements"] button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+  })
+
+  it('goes to the upload screen', async () => {
+    const view = await mountView()
+    await buttonByText(view, 'Upload a statement').trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement-upload'))
+  })
+
+  it('shows a failed statement load as an error with a retry', async () => {
+    vi.mocked(statementService.list).mockRejectedValueOnce(new ApiError('network'))
+    const view = await mountView()
+
+    expect(view.text()).toContain("Couldn't reach the server")
+  })
+
+  it('shows the group’s cards', async () => {
+    const view = await mountView()
+
+    expect(view.get('ul[aria-label="Cards"]').text()).toContain('••9001')
+  })
+
   it('shows a skeleton while the group loads', async () => {
     vi.mocked(groupService.get).mockReturnValue(new Promise(() => {}))
     const view = await mountView()

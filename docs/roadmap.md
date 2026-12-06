@@ -6,7 +6,7 @@ The high-level source of truth for what gets built and in what order. Each phase
 | ------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------ |
 | Spike ([statements.md](statements.md))                                               | Validate that extraction is feasible | Done                                                               |
 | [02 Groups & members](phases/02-groups-and-members.md)                               | Who shares the expenses              | In review ([PR #6](https://github.com/huzefa897/CredSplit/pull/6)) |
-| [03 Statement processing](phases/03-statement-processing.md)                         | What transactions exist              | Specified                                                          |
+| [03 Statement processing](phases/03-statement-processing.md)                         | What transactions exist              | In progress                                                        |
 | [04 Transaction assignment](phases/04-transaction-assignment.md)                     | Who owns each transaction            | Drafted                                                            |
 | [05 Expense calculation & reporting](phases/05-expense-calculation-and-reporting.md) | How much everyone owes (**MVP**)     | Drafted                                                            |
 | [06 Smart categorisation](phases/06-smart-categorisation.md)                         | Reduce manual effort                 | Drafted                                                            |

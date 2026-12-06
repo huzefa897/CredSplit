@@ -6,6 +6,7 @@ import router from '@/router'
 import { ApiError } from '@/services/apiError'
 import { statementService } from '@/services/statement.service'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
+import { resetGroupService } from '@/test/mocks/groupService'
 import {
   resetStatementService,
   testReviewDetail,
@@ -15,6 +16,7 @@ import StatementView from '@/views/StatementView.vue'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
+vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
 
 const mounted: { unmount(): void }[] = []
 
@@ -35,6 +37,7 @@ async function mountView() {
 afterEach(() => mounted.splice(0).forEach((view) => view.unmount()))
 beforeEach(() => {
   resetAuthService()
+  resetGroupService()
   resetStatementService()
 })
 
@@ -89,5 +92,54 @@ describe('StatementView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group'))
 
     expect(statementService.discard).toHaveBeenCalled()
+  })
+})
+
+describe('StatementView after verification', () => {
+  it('shows the summary, who shares it and the new cards', async () => {
+    const view = await mountView()
+
+    expect(view.text()).toContain('Summary')
+    expect(view.text()).toContain('Who shares this statement?')
+    expect(view.get('ul[aria-label="New cards"]').text()).toContain('••9001')
+  })
+
+  it('saves the people who share it', async () => {
+    const view = await mountView()
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Save people')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(statementService.setParticipants).toHaveBeenCalled()
+  })
+
+  it('opens the kept PDF from a temporary link, not a public one', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    URL.createObjectURL = vi.fn(() => 'blob:test')
+    URL.revokeObjectURL = vi.fn()
+    vi.mocked(statementService.pdf).mockResolvedValue(new Blob(['%PDF']))
+    const view = await mountView()
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'View the PDF')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(open).toHaveBeenCalledWith('blob:test', '_blank', 'noopener')
+    open.mockRestore()
+  })
+
+  it('shows a PDF that could not be fetched as an error', async () => {
+    vi.mocked(statementService.pdf).mockRejectedValue(new ApiError('network'))
+    const view = await mountView()
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'View the PDF')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(view.text()).toContain("Couldn't reach the server")
   })
 })

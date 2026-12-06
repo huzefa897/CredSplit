@@ -42,7 +42,7 @@ All under `/api/v1/`, signed in, throttled like every endpoint.
 
 - `types/group.ts`, `services/group.service.ts` (validates every response; `parseGroup`, `parseGroupDetail`; `list` reads every page of the paginated list, asking by page number), fake in `test/mocks/groupService.ts`.
 - `stores/groups.ts`: the active list, the archived list (loaded when asked), and the open group, each with a status and error. Writes call the service and change state only from its answer; a refused write throws an `Error` with a person-readable message (`groupErrorMessage` maps the 409 codes). Member writes refetch the group, since the backend owns ordering and counts. Cleared when the signed-in account changes, like the me store. `loadGroup` ignores an answer to an earlier call, and a write about a group only replaces the open group if it is still that group, so moving quickly between groups never shows the wrong one. A write that answers after the account changed changes nothing and is reported as failed.
-- Screens: `/groups` (`GroupsView`: list, create form, archived section) and `/groups/:id` (`GroupView`: rename and time zone, archive with confirmation, restore, members). Components are in `components/groups/`. An archived group is read-only. A "Groups" link sits in the header.
+- Screens: `/groups` (`GroupsView`: list, create form, archived section) and `/groups/:id` (`GroupView`: rename and time zone, archive with confirmation, restore, members). Components are in `components/groups/`. An archived group is read-only. A "Groups" link sits in the header. `GroupView` also lists the group's statements (with Upload and upload history) and its cards (`CardList`); see [statements.md](statements.md#frontend-phase-03).
 
 ## Statement participants
 

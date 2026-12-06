@@ -10,18 +10,25 @@ import DeclaredTotalsForm from '@/components/statements/DeclaredTotalsForm.vue'
 import DiscardDialog from '@/components/statements/DiscardDialog.vue'
 import KindReview from '@/components/statements/KindReview.vue'
 import RowTable from '@/components/statements/RowTable.vue'
+import CorrectionLog from '@/components/statements/CorrectionLog.vue'
+import NewCardsPrompt from '@/components/statements/NewCardsPrompt.vue'
+import ParticipantPicker from '@/components/statements/ParticipantPicker.vue'
+import StatementSummary from '@/components/statements/StatementSummary.vue'
 import UnmatchedLines from '@/components/statements/UnmatchedLines.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
 import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
+import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
 import { useStatementsStore } from '@/stores/statements'
+import type { CardDefault } from '@/types/group'
 import type { NewRow, RowChanges, TransactionKind } from '@/types/statement'
 import { formatDate } from '@/utils/dates'
 import { formatCents } from '@/utils/money'
 
 const store = useStatementsStore()
+const groupsStore = useGroupsStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
@@ -31,6 +38,12 @@ const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const id = computed(() => String(route.params.id))
 const statement = computed(() => (store.current?.id === id.value ? store.current : null))
 const inReview = computed(() => statement.value?.status === 'in_review')
+const isVerified = computed(
+  () => !!statement.value && !inReview.value && statement.value.status !== 'finalised',
+)
+const members = computed(() => groupsStore.current?.members ?? [])
+const newCards = computed(() => groupsStore.cards.filter((c) => !c.confirmed))
+const pdfError = ref<string | null>(null)
 
 const busy = ref(false)
 const actionError = ref<string | null>(null)
@@ -47,6 +60,16 @@ onMounted(() => {
   void meStore.load()
   void store.loadStatement(id.value)
 })
+
+watch(
+  () => statement.value?.groupId,
+  (groupId) => {
+    if (!groupId) return
+    if (groupsStore.current?.id !== groupId) void groupsStore.loadGroup(groupId)
+    void groupsStore.loadCards(groupId)
+  },
+  { immediate: true },
+)
 
 watch(id, (next) => {
   actionError.value = null
@@ -100,6 +123,25 @@ const changeKind = (rowId: number, kind: TransactionKind) =>
   run(() => store.editRow(id.value, rowId, { kind }).then(() => {}))
 const saveTotals = (totals: Record<string, number>) =>
   run(() => store.setDeclaredTotals(id.value, totals).then(() => {}))
+const saveParticipants = (ids: string[]) =>
+  run(() => store.setParticipants(id.value, ids).then(() => {}))
+const saveCard = (
+  cardId: string,
+  value: { default: CardDefault; defaultMemberId: string | null },
+) => run(() => groupsStore.updateCard(statement.value!.groupId, cardId, value).then(() => {}))
+
+// The PDF is fetched with the person's sign-in and shown from a temporary object URL: it is never a public link.
+async function viewPdf() {
+  pdfError.value = null
+  try {
+    const blob = await store.fetchPdf(id.value)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank', 'noopener')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (err) {
+    pdfError.value = err instanceof Error ? err.message : 'The PDF could not be opened.'
+  }
+}
 const reprocess = () => run(() => store.reprocess(id.value).then(() => {}))
 
 function discard() {
@@ -232,6 +274,38 @@ function discard() {
         </section>
       </template>
 
+      <template v-if="isVerified">
+        <section class="mb-6" aria-labelledby="summary-heading">
+          <h2 id="summary-heading" class="mb-3 font-semibold">Summary</h2>
+          <StatementSummary :rows="store.rows" />
+        </section>
+        <section class="mb-6" aria-labelledby="people-heading">
+          <h2 id="people-heading" class="mb-3 font-semibold">People</h2>
+          <ParticipantPicker
+            v-if="members.length"
+            :key="statement.version"
+            :members="members"
+            :selected-ids="statement.participantIds"
+            :busy="busy"
+            :error="actionError"
+            @save="saveParticipants"
+          />
+        </section>
+        <section v-if="newCards.length" class="mb-6" aria-labelledby="cards-heading">
+          <h2 id="cards-heading" class="mb-1 font-semibold">New cards</h2>
+          <p class="mb-3 text-sm text-muted-foreground">
+            Say what each card is usually for. It only suggests; you confirm each purchase later.
+          </p>
+          <NewCardsPrompt
+            :cards="newCards"
+            :members="members"
+            :busy="busy"
+            :error="actionError"
+            @save="saveCard"
+          />
+        </section>
+      </template>
+
       <section aria-labelledby="rows-heading">
         <h2 id="rows-heading" class="mb-3 font-semibold">Transactions</h2>
         <RowTable
@@ -250,7 +324,13 @@ function discard() {
         </p>
       </section>
 
+      <section v-if="statement.corrections.length" class="mt-6" aria-labelledby="log-heading">
+        <h2 id="log-heading" class="mb-3 font-semibold">Corrections</h2>
+        <CorrectionLog :corrections="statement.corrections" />
+      </section>
+
       <div class="mt-8 flex flex-wrap gap-2 border-t pt-4">
+        <Button variant="outline" @click="viewPdf">View the PDF</Button>
         <Button v-if="inReview" variant="outline" :disabled="busy" @click="reprocess">
           Re-read with latest parser
         </Button>
@@ -263,6 +343,7 @@ function discard() {
           Discard statement
         </Button>
       </div>
+      <p v-if="pdfError" class="mt-2 text-sm text-destructive" role="alert">{{ pdfError }}</p>
       <p v-if="inReview" class="mt-2 text-xs text-muted-foreground">
         Re-reading starts again from the kept PDF and drops the corrections made so far.
       </p>
