@@ -33,7 +33,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
 - **Fonts:** IBM Plex Sans for the interface and IBM Plex Mono (`font-mono`) for amounts, card
   digits, codes and percentages. Self-hosted from `@fontsource/*` (no font service is contacted).
   Sizes 13, 14 and 16; headings at weight 600 (`text-2xl` 24/32, `text-xl` 20/28, `text-lg`).
-- **Spacing:** 4px base (Tailwind's default scale). **Radius:** 6px (`rounded-lg`); pills are
+- **Spacing:** 4px base (Tailwind's default scale). **Radius:** rounded on purpose, softer than the Figma 6px: 14px for cards, buttons and fields (`rounded-lg`), 20px for the floating nav (`rounded-xl`), 10px inside controls (`rounded-md`); pills are
   `rounded-full`. Strokes are 1px; the focus ring is 2px.
 - **Controls:** 44px tall (`h-11`). Compact buttons (`size="sm"`) are 44px on phones and 36px from
   the `md` breakpoint. Text fields use the `field` class (44px, 16px text on phones so iOS doesn't

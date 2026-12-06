@@ -34,7 +34,7 @@ const current = computed(() => items.find((i) => i.match(route.path))?.to ?? nul
         <RouterLink
           :to="item.to"
           :aria-current="current === item.to ? 'page' : undefined"
-          class="relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          class="relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[16px] px-1 py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           :class="
             current === item.to
               ? 'bg-accent font-semibold text-primary'
