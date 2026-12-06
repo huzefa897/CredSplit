@@ -47,3 +47,6 @@ out/
 *.pdf
 *.csv
 probe-output/
+
+# Uploaded statement PDFs (PRIVATE_MEDIA_ROOT default)
+backend/private_media/

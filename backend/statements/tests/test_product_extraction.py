@@ -24,7 +24,7 @@ def header_of(stmt):
     return StatementHeader.of(stmt)
 
 
-# --- issuer identification -------------------------------------------------------------------
+# --- issuer identification ---
 
 
 def test_the_synthetic_statement_is_identified_as_anz(parsed):
@@ -51,7 +51,7 @@ def test_markers_must_be_on_the_first_page(parsed):
     assert identify_issuer(raw[:1]) is ISSUERS["ANZ"]
 
 
-# --- kind confidence ---------------------------------------------------------------------------
+# --- kind confidence ---
 
 
 @pytest.mark.parametrize(
@@ -78,7 +78,7 @@ def test_the_parser_flags_guessed_kinds(parsed):
     assert [t for t in stmt.transactions if t.kind_needs_review] == []  # default rows all match
 
 
-# --- unmatched PDF lines -----------------------------------------------------------------------
+# --- unmatched PDF lines ---
 
 
 def test_coverage_reports_the_pdf_lines_no_row_accounts_for(parsed):
@@ -103,7 +103,7 @@ def test_a_passing_report_has_no_unmatched_lines(good_report):
     assert all(c.unmatched_lines == [] for c in good_report.checks)
 
 
-# --- rebuilding from stored rows ---------------------------------------------------------------
+# --- rebuilding from stored rows ---
 
 
 def test_line_indexes_are_aligned_to_the_pdf_text(parsed):

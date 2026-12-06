@@ -121,3 +121,27 @@ STATEMENT_DIR=../private/statements pipenv run pytest statements
 Run `probe_statement` on two or three of its statements first and write the answers down (layout, wrapping, credit
 style, totals, date format). Then add a parser next to `anz.py` that returns a `Statement` and register it in `ISSUERS`
 (`extraction/issuers.py`). The checks and the services don't change; add a synthetic generator and the same golden and mutation tests for it.
+
+## The product flow (phase 03)
+
+The extraction core above is wrapped by the models and services in `statements/models.py` and `statements/services.py`. Every service is one transaction, scoped through `groups_for_user` (another person's statement is a 404), and no error or log carries statement text.
+
+### Models
+
+- **`Statement`** (UUID id): `group`, `owner` (denormalised, for the per-owner file constraint), `status` (`in_review` → `verified` → `assigning` (phase 04) → `finalised` (phase 05)), the header (issuer, `account_last4`, period, opening and closing balance, `declared_totals`, deliberately `skipped_lines`; due date and minimum payment are reference only and not read yet), `fingerprint` (SHA-256 of the file), the private `pdf`, `text_lines` (the PDF's plain text, which the checks compare rows with), `parser_version`, `checks` (the last report, each check also naming its row ids), `corrections_count`, `verified_at` and `version` (optimistic concurrency). Unique `(owner, fingerprint)` (D1) and `(group, account_last4, period_start, period_end)` (D2).
+- **`StatementRow`**: position, both dates, description, `amount_cents`, `balance_cents`, `kind`, `kind_needs_review`, `card_last4`, and where it came from (`page`, `line_index`, `source_text`, `origin` parsed or added).
+- **`Correction`**: action (`edit`, `add`, `remove`, `total`, `kind` = a confirmed guess), field, before, after, actor, time. Deleted with the statement.
+- **`UploadAttempt`**: every upload (also refused ones) and every discard or replace, with file name, size, fingerprint, result, reason code and pass/fail per check. No statement content.
+- **`StatementParticipant`**: `member` is `PROTECT`, which is what makes phase 02's `member_in_use` fire.
+
+PDFs are stored by `statements/storage.py` under `PRIVATE_MEDIA_ROOT` with a random name; they have no URL.
+
+### Services
+
+- **`ingest(group, upload, actor, replace=None, confirm_account=False)`**: size and `%PDF-` bytes, page count and encryption (`pdfinfo.check_pdf`), text layer, issuer, parse, the five checks, then duplicates (D1), same period (D2). It stores the rows and the PDF and is `verified` only if every check passes and no row has a guessed kind; otherwise `in_review`. A refused file is not kept; its attempt is logged. Refusals: 400 `not_pdf`, `too_large`, `too_many_pages`, `encrypted`, `no_text_layer`, `unsupported_format`; 409 `duplicate_file`, `same_period` (with `canReplace`), `group_archived`. `create_from_extraction` is the part after reading, which tests use to store a deliberately damaged statement.
+- **Corrections** (`edit_row`, `add_row`, `remove_row`, `set_declared_total`, `confirm_kinds`): each takes the `version` the person saw (409 `stale` otherwise), is refused once the statement is verified (409 `statement_locked`; `statement_finalised` after that), writes `Correction` rows, rebuilds the statement from the stored rows and runs all five checks again against the **stored PDF text**. An edit keeps the row's source text, so a value that disagrees with the PDF keeps failing row sanity; `add_row` can only bind a new row to one of the PDF lines coverage reported as unmatched; `set_declared_total` only fills a total the parser could not read.
+- **`reprocess`**: re-reads the kept PDF with the current parser; only while in review, and the corrections so far are dropped (the history line says how many).
+- **`set_participants`**: verified statements only, any of the group's members (inactive too), at least one, `version` checked.
+- **`discard`**: deletes the rows, corrections, participants and the file (after commit) and keeps a history line; finalised statements can't be discarded. Replacing a statement is `ingest(…, replace=old)`: the old one is discarded in the same transaction.
+
+`pdfminer` and `pdfplumber` log at WARNING (`config/settings.py`): at DEBUG they print the text of the PDF.

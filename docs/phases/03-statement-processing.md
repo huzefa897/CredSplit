@@ -1,6 +1,6 @@
 # Phase 03: Statement processing
 
-**Status:** Specified (product spec, technical design and tickets are written; not started). Starts once phase 02 (PR #6) is merged. Roadmap: [roadmap.md](../roadmap.md).
+**Status:** In progress on `feature/phase-03-statement-processing` (stacked on phase 02, PR #6). T1 extraction and T2 models and services are done. Roadmap: [roadmap.md](../roadmap.md).
 
 **Deliverable:** a complete, verified list of transactions in a group, ready for assignment.
 
