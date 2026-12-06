@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowsClockwise, PhFilePdf, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhFilePdf, PhMagnifyingGlass, PhTrash } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -81,6 +81,19 @@ watch(id, (next) => {
   confirmingReprocess.value = false
   confirmingDiscard.value = false
   void store.loadStatement(next)
+})
+
+// A long statement is searched by description, kind or amount; the table shows what matches.
+const query = ref('')
+const shownRows = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return store.rows
+  return store.rows.filter(
+    (r) =>
+      r.description.toLowerCase().includes(q) ||
+      r.kind.includes(q) ||
+      formatCents(r.amountCents).toLowerCase().includes(q),
+  )
 })
 
 const kindRows = computed(() =>
@@ -368,10 +381,35 @@ function discard() {
       </template>
 
       <section aria-labelledby="rows-heading">
-        <h2 id="rows-heading" class="mb-3 font-semibold">Transactions</h2>
+        <div class="mb-3 flex items-baseline justify-between gap-3">
+          <h2 id="rows-heading" class="font-semibold">Transactions</h2>
+          <p class="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+            {{ query.trim() ? `${shownRows.length} of ${store.rows.length}` : store.rows.length }}
+          </p>
+        </div>
+        <div class="relative mb-3">
+          <PhMagnifyingGlass
+            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            v-model="query"
+            type="search"
+            class="field w-full pl-9"
+            placeholder="Search transactions"
+            aria-label="Search transactions"
+          />
+        </div>
+        <p
+          v-if="query.trim() && !shownRows.length"
+          class="glass rounded-lg border p-4 text-sm text-muted-foreground"
+        >
+          No transactions match “{{ query.trim() }}”.
+        </p>
         <RowTable
+          v-show="shownRows.length"
           ref="rowTable"
-          :rows="store.rows"
+          :rows="shownRows"
           :checks="statement.checks"
           :editable="inReview"
           :busy="busy"

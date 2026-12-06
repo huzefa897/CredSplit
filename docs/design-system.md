@@ -73,6 +73,10 @@ colour (warning text on its own subtle fill is under 4.5:1).
 - Hard-to-undo changes (archive a group, deactivate or delete a member, discard or replace a statement, switch the account) ask first in `ConfirmDialog` (reka-ui alert dialog): show it
   a bottom sheet on phones and a centred dialog from `md` up. Row actions are icon buttons (pencil, trash) with an `aria-label` and `title`, never icon alone for the screen reader.
 
+## The transactions list
+
+On a phone each transaction is a small card under a day heading (`Tue, 11 Aug`), so the date is not repeated; the description and amount lead, a tag (a word in a pill) marks anything that is not a plain purchase (payment, refund, fee, interest), credits are green, and the running balance is left out unless the statement is in review or the row is flagged. A search box filters by description, kind or amount and says how many match. From the `md` width up it is the full table with its date, kind and balance columns.
+
 ## The statement reading card
 
 `StatementReadingCard` replaces the plain wait while a PDF is read (title "Reading your

@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import RowEditor, { type RowValues } from '@/components/statements/RowEditor.vue'
 import { Button } from '@/components/ui/button'
 import type { RowChanges, StatementCheck, StatementRow } from '@/types/statement'
-import { formatDate } from '@/utils/dates'
+import { formatDate, formatDayHeading } from '@/utils/dates'
 import { formatCents } from '@/utils/money'
 
 const props = defineProps<{
@@ -63,6 +63,13 @@ function save(row: StatementRow, values: RowValues) {
   else emit('edit', row.id, changes)
 }
 
+// A heading above the first row of each day, on a phone (the table has a date column elsewhere).
+const startsDay = (index: number) =>
+  index === 0 || props.rows[index - 1]!.date !== props.rows[index]!.date
+
+// Only the kinds worth a second look get a tag; a purchase is the usual case.
+const isUsual = (row: StatementRow) => row.kind === 'purchase'
+
 // The parent closes the editor once the backend accepted the change.
 defineExpose({ close: () => (editingId.value = null) })
 </script>
@@ -89,7 +96,15 @@ defineExpose({ close: () => (editingId.value = null) })
         </tr>
       </thead>
       <tbody class="divide-y max-md:block">
-        <template v-for="row in rows" :key="row.id">
+        <template v-for="(row, index) in rows" :key="row.id">
+          <tr v-if="startsDay(index)" class="md:hidden max-md:block" data-day>
+            <th
+              scope="rowgroup"
+              class="block bg-muted/60 px-3 py-1.5 text-left text-xs font-semibold text-muted-foreground"
+            >
+              {{ formatDayHeading(row.date) }}
+            </th>
+          </tr>
           <tr
             :class="[
               'max-md:grid max-md:grid-cols-[1fr_auto] max-md:gap-x-3 max-md:px-3 max-md:py-2.5',
@@ -98,10 +113,7 @@ defineExpose({ close: () => (editingId.value = null) })
             :data-row="row.id"
             :data-flagged="failures.has(row.id) || undefined"
           >
-            <td
-              data-label="Date"
-              class="px-3 py-2 whitespace-nowrap max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:text-muted-foreground"
-            >
+            <td data-label="Date" class="px-3 py-2 whitespace-nowrap max-md:hidden">
               {{ formatDate(row.date) }}
             </td>
             <td data-label="Description" class="px-3 py-2 max-md:col-start-1 max-md:p-0">
@@ -125,19 +137,31 @@ defineExpose({ close: () => (editingId.value = null) })
             </td>
             <td
               data-label="Kind"
-              class="px-3 py-2 max-md:col-start-1 max-md:p-0 max-md:text-xs max-md:text-muted-foreground"
+              class="px-3 py-2 max-md:col-start-1 max-md:p-0"
+              :class="isUsual(row) ? 'max-md:hidden' : ''"
             >
-              {{ row.kind }}
+              <span
+                class="inline-block rounded-full border px-2 py-0.5 text-xs capitalize max-md:mt-1"
+                :class="
+                  isUsual(row)
+                    ? 'border-transparent px-0 text-muted-foreground'
+                    : 'bg-card font-medium'
+                "
+              >
+                {{ row.kind }}
+              </span>
             </td>
             <td
               data-label="Amount"
-              class="px-3 py-2 text-right font-mono whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-span-2 max-md:row-start-1 max-md:p-0"
+              class="px-3 py-2 text-right font-mono font-medium whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:p-0"
+              :class="row.amountCents < 0 ? 'text-success' : ''"
             >
               {{ formatCents(row.amountCents) }}
             </td>
             <td
               data-label="Balance"
-              class="px-3 py-2 text-right font-mono whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-3 max-md:p-0 max-md:text-xs max-md:text-muted-foreground"
+              class="px-3 py-2 text-right font-mono whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:p-0 max-md:text-xs max-md:text-muted-foreground"
+              :class="editable || failures.has(row.id) ? '' : 'max-md:hidden'"
             >
               {{ row.balanceCents === null ? '' : formatCents(row.balanceCents) }}
             </td>

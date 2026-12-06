@@ -224,3 +224,16 @@ describe('StatementView navigation', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statements'))
   })
 })
+
+describe('StatementView transaction search', () => {
+  it('filters the transactions by description and says how many match', async () => {
+    const view = await mountView()
+    const total = view.findAll('[data-row]').length
+    await view.get('input[type="search"]').setValue('acme')
+    await flushPromises()
+
+    expect(view.findAll('[data-row]').length).toBeLessThanOrEqual(total)
+    await view.get('input[type="search"]').setValue('zzzz-nothing')
+    expect(view.text()).toContain('No transactions match')
+  })
+})

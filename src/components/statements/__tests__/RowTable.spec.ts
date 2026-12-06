@@ -100,3 +100,31 @@ describe('RowTable on a phone', () => {
     expect(wrapper.find('[data-row="2"] p svg').exists()).toBe(true)
   })
 })
+
+describe('RowTable day groups and tags', () => {
+  it('puts one day heading above each day’s rows', () => {
+    const rows = [
+      testRows[0]!,
+      { ...testRows[1]!, id: 20, date: testRows[0]!.date },
+      { ...testRows[1]!, id: 21, date: '2025-12-05' },
+    ]
+    const wrapper = mountTable({ rows })
+
+    expect(wrapper.findAll('[data-day]')).toHaveLength(2)
+  })
+
+  it('tags a payment with a word, and leaves a plain purchase untagged', () => {
+    const wrapper = mountTable({ rows: [testRows[0]!, { ...testRows[1]!, kind: 'payment' }] })
+
+    expect(wrapper.get('[data-row="2"]').text()).toContain('payment')
+    expect(wrapper.get('[data-row="2"] [data-label="Kind"]').classes()).not.toContain(
+      'max-md:hidden',
+    )
+    expect(wrapper.get('[data-row="1"] [data-label="Kind"]').classes()).toContain('max-md:hidden')
+  })
+
+  it('shows a credit in the success colour', () => {
+    const wrapper = mountTable()
+    expect(wrapper.get('[data-row="2"] [data-label="Amount"]').classes()).toContain('text-success')
+  })
+})
