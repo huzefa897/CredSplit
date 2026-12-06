@@ -148,6 +148,8 @@ describe('StatementUploadView journey', () => {
   })
 
   it('can go back to the group step', async () => {
+    // Arrived from the group step, as in the journey: Back follows the history to it.
+    await router.push({ name: 'create-group', query: { bank: 'anz' }, force: true })
     const view = await mountView()
     await view
       .findAll('button')
