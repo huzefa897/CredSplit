@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@/components/ui/button'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 
 defineProps<{ current: string; next: string; busy?: boolean }>()
 
@@ -7,14 +7,13 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
 <template>
-  <div class="rounded-lg border p-4" role="alertdialog" aria-label="Different account">
-    <p class="text-sm">
-      This group uses account <strong>••{{ current }}</strong
-      >. Use <strong>••{{ next }}</strong> from now on?
-    </p>
-    <div class="mt-3 flex gap-2">
-      <Button size="sm" :disabled="busy" @click="emit('confirm')">Use ••{{ next }}</Button>
-      <Button variant="ghost" size="sm" @click="emit('cancel')">Cancel</Button>
-    </div>
-  </div>
+  <ConfirmDialog
+    :open="true"
+    title="Use a different account?"
+    :description="`This group uses account ••${current}. Use ••${next} from now on?`"
+    :confirm-label="`Use ••${next}`"
+    :busy="busy"
+    @update:open="(open) => !open && emit('cancel')"
+    @confirm="emit('confirm')"
+  />
 </template>

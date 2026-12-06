@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -13,20 +12,24 @@ import {
 import { buttonVariants } from '@/components/ui/button'
 
 // Asks before a change that is hard to undo. A bottom sheet on a phone, a centred dialog from md
-// up; focus stays inside it and Escape or Cancel closes it.
+// up; focus stays inside it and Escape or Cancel closes it. The actions do not close it: the
+// parent does, once the change is done (so a slow request shows as busy, not as a vanished question).
 withDefaults(
   defineProps<{
     open: boolean
     title: string
     description: string
-    confirmLabel: string
+    // Left out when there is nothing to confirm (the only way on is the secondary action).
+    confirmLabel?: string
+    // A third way out, between Cancel and the confirm, e.g. "Open the existing one".
+    secondaryLabel?: string
     destructive?: boolean
     busy?: boolean
   }>(),
   { destructive: false, busy: false },
 )
 
-const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: [] }>()
+const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: []; secondary: [] }>()
 </script>
 
 <template>
@@ -46,13 +49,23 @@ const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: [] }>()
           <AlertDialogCancel :class="buttonVariants({ variant: 'outline' })">
             Cancel
           </AlertDialogCancel>
-          <AlertDialogAction
+          <button
+            type="button"
+            v-if="secondaryLabel"
+            :class="buttonVariants({ variant: 'outline' })"
+            @click="emit('secondary')"
+          >
+            {{ secondaryLabel }}
+          </button>
+          <button
+            type="button"
+            v-if="confirmLabel"
             :class="buttonVariants({ variant: destructive ? 'destructive' : 'default' })"
             :disabled="busy"
             @click="emit('confirm')"
           >
             {{ confirmLabel }}
-          </AlertDialogAction>
+          </button>
         </div>
       </AlertDialogContent>
     </AlertDialogPortal>

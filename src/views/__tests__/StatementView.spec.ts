@@ -85,10 +85,14 @@ describe('StatementView', () => {
       .findAll('button')
       .find((b) => b.text() === 'Discard statement')!
       .trigger('click')
+    await flushPromises()
 
     expect(statementService.discard).not.toHaveBeenCalled()
-    const confirm = view.findAll('button').filter((b) => b.text() === 'Discard statement')[0]
-    await confirm!.trigger('click')
+    expect(document.body.textContent).toContain('Discard this statement?')
+    const confirm = [...document.body.querySelectorAll('[role="alertdialog"] button')].find(
+      (b) => b.textContent?.trim() === 'Discard statement',
+    ) as HTMLButtonElement
+    confirm.click()
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group'))
 
     expect(statementService.discard).toHaveBeenCalled()

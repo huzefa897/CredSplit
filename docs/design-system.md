@@ -69,7 +69,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
   too, above the device's safe area. Each item is an icon plus a word, at least 44px tall.
 - Tables become stacked cards on a phone (`RowTable`: the cells keep their `data-label`, the
   header row stays for screen readers).
-- Hard-to-undo changes (archive a group, deactivate or delete a member) ask first in `ConfirmDialog` (reka-ui alert dialog): show it
+- Hard-to-undo changes (archive a group, deactivate or delete a member, discard or replace a statement, switch the account) ask first in `ConfirmDialog` (reka-ui alert dialog): show it
   a bottom sheet on phones and a centred dialog from `md` up. Row actions are icon buttons (pencil, trash) with an `aria-label` and `title`, never icon alone for the screen reader.
 
 ## The statement reading card
