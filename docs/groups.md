@@ -11,10 +11,11 @@ The `groups` app and its screens. The product rules (G1 to G5, M1 to M6, P1 to P
 ## Rules in code
 
 - **Access:** `queries.groups_for_user(user)` is the only access rule and every view starts from it, so another person's group or member is a 404 and never in a list. Phase 08 widens it for linked members.
-- **Logic:** `services.py`, one transaction per call, each writing its activity row. Views and serializers stay thin.
+- **Logic:** `services.py`, one transaction per call, each writing its activity row. Every write first row-locks the group and re-reads it (`_lock`), so its rules (archived, last active member) are checked against the stored state, never a copy loaded before a concurrent change. A member `PATCH` with both `name` and `isActive` is one transaction: if either part is refused, nothing changes. Views and serializers stay thin.
 - **Conflicts** are 409 with a `code`: `group_archived`, `name_taken` (restoring into a name an active group now uses), `owner_member`, `last_active_member`, `member_in_use`. Duplicate names on create or rename are 400 on `name`.
-- **`member_in_use`:** phase 03's participant rows will point at `Member` with `on_delete=PROTECT`; deleting such a member raises `ProtectedError`, which the service already turns into this 409.
-- The owner's member is named after the profile name, else "Me", never the email.
+- **`member_in_use`:** phase 03's participant rows will point at `Member` with `on_delete=PROTECT`; deleting such a member raises `ProtectedError`, which the service already turns into this 409. Phase 03's card defaults also point at `Member`; `delete_member` must reset those to "ask" first so only participation blocks a delete.
+- The owner's member is named after the profile name (shortened to the 60-character member limit), else "Me", never the email.
+- A member id that isn't a UUID is a 404, like an unknown one.
 
 ## API
 
@@ -35,8 +36,8 @@ All under `/api/v1/`, signed in, throttled like every endpoint.
 
 ## Frontend
 
-- `types/group.ts`, `services/group.service.ts` (validates every response; `parseGroup`, `parseGroupDetail`), fake in `test/mocks/groupService.ts`.
-- `stores/groups.ts`: the active list, the archived list (loaded when asked), and the open group, each with a status and error. Writes call the service and change state only from its answer; a refused write throws an `Error` with a person-readable message (`groupErrorMessage` maps the 409 codes). Member writes refetch the group, since the backend owns ordering and counts. Cleared when the signed-in account changes, like the me store.
+- `types/group.ts`, `services/group.service.ts` (validates every response; `parseGroup`, `parseGroupDetail`; `list` reads every page of the paginated list, asking by page number), fake in `test/mocks/groupService.ts`.
+- `stores/groups.ts`: the active list, the archived list (loaded when asked), and the open group, each with a status and error. Writes call the service and change state only from its answer; a refused write throws an `Error` with a person-readable message (`groupErrorMessage` maps the 409 codes). Member writes refetch the group, since the backend owns ordering and counts. Cleared when the signed-in account changes, like the me store. `loadGroup` ignores an answer to an earlier call, so moving quickly between groups never shows the wrong one.
 - Screens: `/groups` (`GroupsView`: list, create form, archived section) and `/groups/:id` (`GroupView`: rename and time zone, archive with confirmation, restore, members). Components are in `components/groups/`. An archived group is read-only. A "Groups" link sits in the header.
 
 ## Statement participants

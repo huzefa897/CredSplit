@@ -159,3 +159,20 @@ def test_member_in_use_by_a_statement_cannot_be_deleted(monkeypatch):
     with pytest.raises(Conflict) as exc:
         services.delete_member(alex, group.owner)
     assert code(exc) == "member_in_use"
+
+
+def test_a_long_profile_name_is_shortened_to_fit_the_owner_member():
+    owner = make_user(name="A" * 70)
+    group = services.create_group(owner, "Flat", "UTC")
+    assert group.members.get().name == "A" * 60
+
+
+def test_member_writes_check_the_group_as_stored_not_a_stale_copy():
+    group = make_group()
+    stale = type(group).objects.get(pk=group.pk)
+    services.archive_group(group, group.owner)
+
+    with pytest.raises(Conflict) as exc:
+        services.add_member(stale, group.owner, "Late")
+    assert code(exc) == "group_archived"
+    assert not Member.objects.filter(name="Late").exists()

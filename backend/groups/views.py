@@ -1,6 +1,7 @@
-from django.shortcuts import get_object_or_404
+from django.db import transaction
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 
 from . import services
@@ -80,8 +81,10 @@ class GroupViewSet(viewsets.ModelViewSet):
         serializer = MemberSerializer(member, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        if "name" in data:
-            services.rename_member(member, request.user, data["name"])
-        if "is_active" in data:
-            services.set_member_active(member, request.user, data["is_active"])
+        # One PATCH is one change: a refused part undoes the parts before it.
+        with transaction.atomic():
+            if "name" in data:
+                services.rename_member(member, request.user, data["name"])
+            if "is_active" in data:
+                services.set_member_active(member, request.user, data["is_active"])
         return Response(MemberSerializer(member).data)

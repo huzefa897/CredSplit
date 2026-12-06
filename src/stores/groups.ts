@@ -51,6 +51,8 @@ export const useGroupsStore = defineStore('groups', () => {
 
   // Bumped by clear(): a response that started before it is for a previous person.
   let epoch = 0
+  // The latest loadGroup call: an earlier one that answers late must not replace it.
+  let groupRequest = 0
 
   async function loadGroups() {
     const mine = epoch
@@ -86,17 +88,18 @@ export const useGroupsStore = defineStore('groups', () => {
 
   async function loadGroup(id: string) {
     const mine = epoch
+    const request = ++groupRequest
     // Another group's members must never show under this one's name while it loads.
     if (current.value?.id !== id) current.value = null
     currentStatus.value = 'loading'
     currentError.value = null
     try {
       const result = await groupService.get(id)
-      if (mine !== epoch) return
+      if (mine !== epoch || request !== groupRequest) return
       current.value = result
       currentStatus.value = 'ready'
     } catch (err) {
-      if (mine !== epoch) return
+      if (mine !== epoch || request !== groupRequest) return
       current.value = null
       currentError.value = groupErrorMessage(err)
       currentStatus.value = 'error'

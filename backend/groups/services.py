@@ -28,6 +28,15 @@ def _record(group, actor, action, **details):
     GroupActivity.objects.create(group=group, actor=actor, action=action, details=details)
 
 
+def _lock(group) -> ExpenseGroup:
+    """Row-lock the group until the transaction ends and refresh it from the database. Every
+    write checks its rules against the stored state, so a concurrent archive or member change
+    can't slip past them."""
+    ExpenseGroup.objects.select_for_update().only("pk").get(pk=group.pk)
+    group.refresh_from_db()
+    return group
+
+
 def _require_editable(group):
     if group.is_archived:
         raise Conflict("group_archived", "This group is archived. Restore it to change it.")
@@ -55,13 +64,16 @@ def create_group(owner, name: str, time_zone: str) -> ExpenseGroup:
     with transaction.atomic():
         group = ExpenseGroup(owner=owner, name=clean_name(name), time_zone=time_zone)
         _save_group(group)
-        Member.objects.create(group=group, name=clean_name(owner.name) or "Me", user=owner)
+        max_length = Member._meta.get_field("name").max_length
+        name = clean_name(clean_name(owner.name)[:max_length]) or "Me"
+        Member.objects.create(group=group, name=name, user=owner)
         _record(group, owner, "group_created", name=group.name)
     return group
 
 
 def update_group(group, actor, *, name=None, time_zone=None) -> ExpenseGroup:
     with transaction.atomic():
+        group = _lock(group)
         _require_editable(group)
         if name is not None and clean_name(name) != group.name:
             old, group.name = group.name, clean_name(name)
@@ -76,6 +88,7 @@ def update_group(group, actor, *, name=None, time_zone=None) -> ExpenseGroup:
 
 def archive_group(group, actor) -> ExpenseGroup:
     with transaction.atomic():
+        group = _lock(group)
         _require_editable(group)
         group.archived_at = timezone.now()
         group.save(update_fields=["archived_at", "updated_at"])
@@ -85,6 +98,7 @@ def archive_group(group, actor) -> ExpenseGroup:
 
 def restore_group(group, actor) -> ExpenseGroup:
     with transaction.atomic():
+        group = _lock(group)
         if not group.is_archived:
             return group
         group.archived_at = None
@@ -101,6 +115,7 @@ def restore_group(group, actor) -> ExpenseGroup:
 
 def add_member(group, actor, name: str) -> Member:
     with transaction.atomic():
+        group = _lock(group)
         _require_editable(group)
         member = Member(group=group, name=clean_name(name))
         _save_member(member)
@@ -121,6 +136,7 @@ def _save_member(member):
 
 def rename_member(member, actor, name: str) -> Member:
     with transaction.atomic():
+        member.group = _lock(member.group)
         _require_editable(member.group)
         name = clean_name(name)
         if name != member.name:
@@ -132,7 +148,7 @@ def rename_member(member, actor, name: str) -> Member:
 
 def set_member_active(member, actor, is_active: bool) -> Member:
     with transaction.atomic():
-        group = member.group
+        group = member.group = _lock(member.group)
         _require_editable(group)
         if is_active == member.is_active:
             return member
@@ -155,7 +171,7 @@ def set_member_active(member, actor, is_active: bool) -> Member:
 
 def delete_member(member, actor) -> None:
     with transaction.atomic():
-        group = member.group
+        group = member.group = _lock(member.group)
         _require_editable(group)
         if member.is_owner:
             raise Conflict("owner_member", "The owner's member can't be deleted.")

@@ -39,6 +39,22 @@ describe('groups store', () => {
     expect(store.groupsError).toBeNull()
   })
 
+  it('keeps the group asked for last when an earlier load answers late', async () => {
+    let answerFirst: (detail: typeof testGroupDetail) => void = () => {}
+    vi.mocked(groupService.get)
+      .mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValueOnce({ ...testGroupDetail, id: 'b' })
+    const store = useGroupsStore()
+
+    const first = store.loadGroup('a')
+    await store.loadGroup('b')
+    answerFirst({ ...testGroupDetail, id: 'a' })
+    await first
+
+    expect(store.current?.id).toBe('b')
+    expect(store.currentStatus).toBe('ready')
+  })
+
   it('loads archived groups separately', async () => {
     vi.mocked(groupService.list).mockResolvedValueOnce([{ ...testGroup, isArchived: true }])
     const store = useGroupsStore()

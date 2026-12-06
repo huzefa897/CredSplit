@@ -60,17 +60,36 @@ export function parseGroupDetail(data: unknown): GroupDetail {
   return { ...group, members: data.members.map(parseMember) }
 }
 
-function parseGroupList(data: unknown): Group[] {
-  // Paginated by the backend; a person's groups fit on the first page for now.
+interface GroupPage {
+  groups: Group[]
+  hasNext: boolean
+}
+
+function parseGroupPage(data: unknown): GroupPage {
   if (!isRecord(data) || !Array.isArray(data.results)) invalid('group list')
-  return data.results.map(parseGroup)
+  return { groups: data.results.map(parseGroup), hasNext: typeof data.next === 'string' }
+}
+
+// A safety stop: 50 pages of 20 is far more groups than anyone has.
+const MAX_PAGES = 50
+
+// The backend pages the list; read every page so no group is silently missing. Pages are asked
+// for by number rather than by following the server's `next` URL.
+async function listAll(archived: boolean): Promise<Group[]> {
+  const base = `/groups/?archived=${archived}`
+  const groups: Group[] = []
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const result = await apiGet(page === 1 ? base : `${base}&page=${page}`, parseGroupPage)
+    groups.push(...result.groups)
+    if (!result.hasNext) return groups
+  }
+  throw new ApiError('invalid-response', 'Unexpected group list response')
 }
 
 const noBody = () => undefined
 
 export const groupService = {
-  list: (archived = false): Promise<Group[]> =>
-    apiGet(`/groups/?archived=${archived}`, parseGroupList),
+  list: (archived = false): Promise<Group[]> => listAll(archived),
   get: (id: string): Promise<GroupDetail> => apiGet(`/groups/${id}/`, parseGroupDetail),
   create: (input: { name: string; timeZone: string }): Promise<GroupDetail> =>
     apiSend('post', '/groups/', input, parseGroupDetail),

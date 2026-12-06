@@ -165,3 +165,22 @@ def test_is_active_and_ids_in_the_body_are_never_trusted(signed_in_client, user)
     assert response.status_code == 201
     assert response.json()["isOwner"] is False
     assert other.members.count() == 1
+
+
+def test_a_member_id_that_is_not_a_uuid_is_404(signed_in_client, user):
+    group = make_group(owner=user)
+    url = f"{URL}{group.id}/members/abc/"
+    assert signed_in_client.patch(url, {"name": "X"}, format="json").status_code == 404
+    assert signed_in_client.delete(url).status_code == 404
+
+
+def test_a_refused_member_patch_changes_nothing(signed_in_client, user):
+    group = make_group(owner=user)
+    owner_member = group.members.get()
+    response = signed_in_client.patch(
+        member_url(group, owner_member), {"name": "Renamed", "isActive": False}, format="json"
+    )
+
+    assert response.status_code == 409
+    owner_member.refresh_from_db()
+    assert owner_member.name != "Renamed"

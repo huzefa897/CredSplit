@@ -50,6 +50,17 @@ describe('groupService', () => {
     expect(get).toHaveBeenCalledWith('/groups/?archived=false')
   })
 
+  it('lists every page, not only the first', async () => {
+    const second = { ...testGroup, id: 'g2', name: 'Second' }
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce({ data: { results: [testGroup], next: 'http://x/?page=2' } })
+      .mockResolvedValueOnce({ data: { results: [second], next: null } })
+
+    await expect(groupService.list()).resolves.toEqual([testGroup, second])
+    expect(get).toHaveBeenNthCalledWith(2, '/groups/?archived=false&page=2')
+  })
+
   it('lists archived groups', async () => {
     const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { results: [] } })
 
