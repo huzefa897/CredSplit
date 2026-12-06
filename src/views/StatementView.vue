@@ -1,0 +1,279 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import LoadingRegion from '@/components/common/LoadingRegion.vue'
+import SkeletonLines from '@/components/common/SkeletonLines.vue'
+import SkeletonRows from '@/components/common/SkeletonRows.vue'
+import CheckList from '@/components/statements/CheckList.vue'
+import DeclaredTotalsForm from '@/components/statements/DeclaredTotalsForm.vue'
+import DiscardDialog from '@/components/statements/DiscardDialog.vue'
+import KindReview from '@/components/statements/KindReview.vue'
+import RowTable from '@/components/statements/RowTable.vue'
+import UnmatchedLines from '@/components/statements/UnmatchedLines.vue'
+import { Button } from '@/components/ui/button'
+import { useAutoRetry } from '@/composables/useAutoRetry'
+import { useLogout } from '@/composables/useLogout'
+import AppLayout from '@/layouts/AppLayout.vue'
+import { useMeStore } from '@/stores/me'
+import { useStatementsStore } from '@/stores/statements'
+import type { NewRow, RowChanges, TransactionKind } from '@/types/statement'
+import { formatDate } from '@/utils/dates'
+import { formatCents } from '@/utils/money'
+
+const store = useStatementsStore()
+const meStore = useMeStore()
+const route = useRoute()
+const router = useRouter()
+const logout = useLogout()
+
+const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
+const id = computed(() => String(route.params.id))
+const statement = computed(() => (store.current?.id === id.value ? store.current : null))
+const inReview = computed(() => statement.value?.status === 'in_review')
+
+const busy = ref(false)
+const actionError = ref<string | null>(null)
+const confirmingDiscard = ref(false)
+const rowTable = ref<InstanceType<typeof RowTable> | null>(null)
+const unmatched = ref<InstanceType<typeof UnmatchedLines> | null>(null)
+
+useAutoRetry(
+  () => store.currentStatus,
+  () => void store.loadStatement(id.value),
+)
+
+onMounted(() => {
+  void meStore.load()
+  void store.loadStatement(id.value)
+})
+
+watch(id, (next) => {
+  actionError.value = null
+  confirmingDiscard.value = false
+  void store.loadStatement(next)
+})
+
+const kindRows = computed(() =>
+  store.rows.filter((r) => statement.value?.kindReviewRowIds.includes(r.id)),
+)
+
+// Totals the parser couldn't read are typed in, but only while the check that needs them fails.
+const missingTotals = computed(() => {
+  const check = statement.value?.checks.find((c) => c.name === 'declared_totals')
+  if (!check || check.passed) return []
+  return ['debits', 'interest', 'credits'].filter((k) => !(k in statement.value!.declaredTotals))
+})
+
+const failedCount = computed(() => statement.value?.checks.filter((c) => !c.passed).length ?? 0)
+
+async function run(action: () => Promise<void>) {
+  busy.value = true
+  actionError.value = null
+  try {
+    await action()
+  } catch (err) {
+    actionError.value = err instanceof Error ? err.message : 'Something went wrong.'
+  } finally {
+    busy.value = false
+  }
+}
+
+const editRow = (rowId: number, changes: RowChanges) =>
+  run(async () => {
+    await store.editRow(id.value, rowId, changes)
+    rowTable.value?.close()
+  })
+const removeRow = (rowId: number) =>
+  run(async () => {
+    await store.removeRow(id.value, rowId)
+    rowTable.value?.close()
+  })
+const addRow = (row: NewRow) =>
+  run(async () => {
+    await store.addRow(id.value, row)
+    unmatched.value?.close()
+  })
+const confirmKinds = (rowIds: number[]) =>
+  run(() => store.confirmKinds(id.value, rowIds).then(() => {}))
+const changeKind = (rowId: number, kind: TransactionKind) =>
+  run(() => store.editRow(id.value, rowId, { kind }).then(() => {}))
+const saveTotals = (totals: Record<string, number>) =>
+  run(() => store.setDeclaredTotals(id.value, totals).then(() => {}))
+const reprocess = () => run(() => store.reprocess(id.value).then(() => {}))
+
+function discard() {
+  const groupId = statement.value!.groupId
+  return run(async () => {
+    try {
+      await store.discard(id.value, groupId)
+    } finally {
+      confirmingDiscard.value = false
+    }
+    await router.push({ name: 'group', params: { id: groupId } })
+  })
+}
+</script>
+
+<template>
+  <AppLayout :person-label="personLabel" @logout="logout">
+    <div
+      v-if="store.currentStatus === 'error'"
+      class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+      role="alert"
+    >
+      <p class="text-sm text-destructive">{{ store.currentError }}</p>
+      <Button class="mt-3" variant="outline" size="sm" @click="store.loadStatement(id)">
+        Try again
+      </Button>
+    </div>
+
+    <template v-else-if="statement">
+      <Button
+        class="mb-4"
+        variant="ghost"
+        size="sm"
+        @click="router.push({ name: 'group', params: { id: statement.groupId } })"
+      >
+        Back to group
+      </Button>
+
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="text-2xl font-bold tracking-tight">
+            Statement
+            <span v-if="statement.accountLast4">••{{ statement.accountLast4 }}</span>
+          </h1>
+          <p class="text-sm text-muted-foreground">
+            {{ formatDate(statement.periodStart) }} to {{ formatDate(statement.periodEnd) }} ·
+            {{ statement.rowCount }} transactions
+          </p>
+        </div>
+        <span
+          class="rounded-full border px-3 py-1 text-xs font-medium"
+          :class="inReview ? 'border-destructive/40 text-destructive' : 'text-emerald-700'"
+          data-testid="status"
+        >
+          {{
+            inReview ? 'In review' : statement.status === 'verified' ? 'Verified' : statement.status
+          }}
+        </span>
+      </div>
+
+      <p
+        v-for="warning in statement.warnings"
+        :key="warning.statementId"
+        class="mb-3 text-sm text-muted-foreground"
+        data-testid="warning"
+      >
+        This period overlaps another statement’s ({{ formatDate(warning.periodStart) }} to
+        {{ formatDate(warning.periodEnd) }}).
+      </p>
+
+      <p v-if="actionError" class="mb-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
+
+      <DiscardDialog
+        v-if="confirmingDiscard"
+        class="mb-6"
+        :busy="busy"
+        @confirm="discard"
+        @cancel="confirmingDiscard = false"
+      />
+
+      <section class="mb-6 rounded-xl border p-4 sm:p-6" aria-labelledby="checks-heading">
+        <h2 id="checks-heading" class="mb-3 font-semibold">
+          {{
+            inReview
+              ? `${failedCount} of ${statement.checks.length} checks failed`
+              : 'All checks passed'
+          }}
+        </h2>
+        <p v-if="inReview" class="mb-3 text-sm text-muted-foreground">
+          A statement is verified only when every check passes. Correct the rows below so they agree
+          with the PDF; the checks run again after every change.
+        </p>
+        <CheckList :checks="statement.checks" />
+      </section>
+
+      <template v-if="inReview">
+        <DeclaredTotalsForm
+          v-if="missingTotals.length"
+          class="mb-6"
+          :missing="missingTotals"
+          :busy="busy"
+          @save="saveTotals"
+        />
+
+        <section v-if="kindRows.length" class="mb-6" aria-labelledby="kinds-heading">
+          <h2 id="kinds-heading" class="mb-1 font-semibold">Confirm these kinds</h2>
+          <p class="mb-3 text-sm text-muted-foreground">
+            The kind of these credits couldn’t be told from the description. It matters later, for
+            refunds and payments.
+          </p>
+          <KindReview :rows="kindRows" :busy="busy" @confirm="confirmKinds" @change="changeKind" />
+        </section>
+
+        <section
+          v-if="statement.unmatchedLines.length"
+          class="mb-6"
+          aria-labelledby="lines-heading"
+        >
+          <h2 id="lines-heading" class="mb-1 font-semibold">Lines in the PDF with no row</h2>
+          <p class="mb-3 text-sm text-muted-foreground">
+            Add each as a row, checked against the PDF’s own text.
+          </p>
+          <UnmatchedLines
+            ref="unmatched"
+            :lines="statement.unmatchedLines"
+            :busy="busy"
+            :error="actionError"
+            @add="addRow"
+          />
+        </section>
+      </template>
+
+      <section aria-labelledby="rows-heading">
+        <h2 id="rows-heading" class="mb-3 font-semibold">Transactions</h2>
+        <RowTable
+          ref="rowTable"
+          :rows="store.rows"
+          :checks="statement.checks"
+          :editable="inReview"
+          :busy="busy"
+          :error="actionError"
+          @edit="editRow"
+          @remove="removeRow"
+        />
+        <p class="mt-2 text-xs text-muted-foreground tabular-nums">
+          Opening {{ formatCents(statement.openingBalanceCents) }} · closing
+          {{ formatCents(statement.closingBalanceCents) }}
+        </p>
+      </section>
+
+      <div class="mt-8 flex flex-wrap gap-2 border-t pt-4">
+        <Button v-if="inReview" variant="outline" :disabled="busy" @click="reprocess">
+          Re-read with latest parser
+        </Button>
+        <Button
+          v-if="statement.status !== 'finalised'"
+          variant="outline"
+          :disabled="busy"
+          @click="confirmingDiscard = true"
+        >
+          Discard statement
+        </Button>
+      </div>
+      <p v-if="inReview" class="mt-2 text-xs text-muted-foreground">
+        Re-reading starts again from the kept PDF and drops the corrections made so far.
+      </p>
+    </template>
+
+    <LoadingRegion v-else label="Loading the statement…">
+      <SkeletonLines :lines="1" heading />
+      <div class="mt-6 space-y-6">
+        <SkeletonLines :lines="5" card />
+        <SkeletonRows :rows="6" bordered />
+      </div>
+    </LoadingRegion>
+  </AppLayout>
+</template>

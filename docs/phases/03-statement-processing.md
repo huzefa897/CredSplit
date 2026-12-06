@@ -1,6 +1,6 @@
 # Phase 03: Statement processing
 
-**Status:** In progress on `feature/phase-03-statement-processing` (stacked on phase 02, PR #6). T1 extraction, T2 models and services and T3 groups cards and T4 statements API and T5 frontend data are done. Roadmap: [roadmap.md](../roadmap.md).
+**Status:** In progress on `feature/phase-03-statement-processing` (stacked on phase 02, PR #6). T1 extraction, T2 models and services and T3 groups cards and T4 statements API, T5 frontend data and T6 upload and review screens are done. Roadmap: [roadmap.md](../roadmap.md).
 
 **Deliverable:** a complete, verified list of transactions in a group, ready for assignment.
 

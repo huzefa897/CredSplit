@@ -38,6 +38,18 @@ const router = createRouter({
       component: () => import('@/views/GroupView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/groups/:id/statements/new',
+      name: 'statement-upload',
+      component: () => import('@/views/StatementUploadView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/statements/:id',
+      name: 'statement',
+      component: () => import('@/views/StatementView.vue'),
+      meta: { requiresAuth: true },
+    },
     // Add routes here. Lazy-load screens other than the first ones people see:
     //   { path: '/things', name: 'things', component: () => import('@/views/ThingsView.vue'),
     //     meta: { requiresAuth: true } },
