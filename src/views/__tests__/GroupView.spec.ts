@@ -57,7 +57,7 @@ describe('GroupView', () => {
     const view = await mountView()
     await buttonByText(view, 'Upload a statement').trigger('click')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement-upload'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('create-files'))
   })
 
   it('shows a failed statement load as an error with a retry', async () => {

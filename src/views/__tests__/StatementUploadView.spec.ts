@@ -18,7 +18,7 @@ async function mountView() {
   signInAs()
   const pinia = createPinia()
   setActivePinia(pinia)
-  await router.push({ name: 'statement-upload', params: { id: 'g-1' }, force: true })
+  await router.push({ name: 'create-files', params: { id: 'g-1' }, force: true })
   const view = mount(StatementUploadView, {
     global: { plugins: [pinia, router] },
     attachTo: document.body,
@@ -47,7 +47,9 @@ describe('StatementUploadView', () => {
   it('uploads the chosen file and opens the statement', async () => {
     const view = await mountView()
     await choose(view)
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'), {
+      timeout: 4000,
+    })
 
     expect(statementService.upload).toHaveBeenCalledTimes(1)
     expect(vi.mocked(statementService.upload).mock.calls[0]?.[0]).toBe('g-1')
@@ -62,7 +64,7 @@ describe('StatementUploadView', () => {
     await choose(view)
 
     expect(view.get('[role="alert"]').text()).toMatch(/PDF/i)
-    expect(router.currentRoute.value.name).toBe('statement-upload')
+    expect(router.currentRoute.value.name).toBe('create-files')
   })
 
   it('offers the existing statement when the file was uploaded before', async () => {
@@ -85,10 +87,10 @@ describe('StatementUploadView reading card', () => {
     const view = await mountView()
     await choose(view)
 
-    const card = view.get('[role="status"]')
-    expect(card.text()).toContain('Reading your statement')
-    expect(card.text()).toContain('This takes a few seconds.')
-    expect(card.get('[data-state="current"]').text()).toContain('Uploading')
+    const card = document.body.querySelector('[role="status"]')!
+    expect(card.textContent).toContain('Reading your statement')
+    expect(card.textContent).toContain('This takes a few seconds.')
+    expect(card.querySelector('[data-state="current"]')!.textContent).toContain('Uploading')
     expect(view.get('input[type="file"]').attributes('disabled')).toBeDefined()
   })
 
@@ -101,7 +103,9 @@ describe('StatementUploadView reading card', () => {
     expect(alert.text()).toContain("Couldn't reach the server")
 
     await alert.get('button').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'), {
+      timeout: 4000,
+    })
     expect(statementService.upload).toHaveBeenCalledTimes(2)
     expect(vi.mocked(statementService.upload).mock.calls[1]?.[1].file).toBe(
       vi.mocked(statementService.upload).mock.calls[0]?.[1].file,
@@ -135,8 +139,12 @@ describe('StatementUploadView journey', () => {
     const view = await mountView()
     await choose(view)
 
-    const overlay = view.get('.fixed')
-    expect(overlay.get('[role="status"]').text()).toContain('Reading your statement')
+    const overlay = document.body.querySelector('[data-testid="reading-modal"]')!
+    expect(overlay.className).toContain('inset-0')
+    expect(overlay.querySelector('[role="status"]')!.textContent).toContain(
+      'Reading your statement',
+    )
+    expect(view.find('[data-testid="reading-modal"]').exists()).toBe(false)
   })
 
   it('can go back to choose another group', async () => {
@@ -145,6 +153,21 @@ describe('StatementUploadView journey', () => {
       .findAll('button')
       .find((b) => b.text() === 'Change group')!
       .trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('new-statement'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('create-group'))
+  })
+})
+
+describe('StatementUploadView fast read', () => {
+  it('shows every step done before it opens the statement, even when the answer is instant', async () => {
+    const view = await mountView()
+    await choose(view)
+
+    // The answer is already in, but the card is still up while the steps finish.
+    expect(router.currentRoute.value.name).toBe('create-files')
+    expect(document.body.querySelector('[data-testid="reading-modal"]')).not.toBeNull()
+
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'), {
+      timeout: 4000,
+    })
   })
 })

@@ -73,7 +73,7 @@ const WORDS = { done: 'done', current: 'in progress', pending: 'waiting' } as co
           fill="none"
           stroke-width="8"
           stroke-linecap="round"
-          class="reading-ring stroke-primary"
+          class="reading-ring stroke-brand"
           :stroke-dasharray="CIRCUMFERENCE"
           :stroke-dashoffset="offset"
         />
@@ -102,7 +102,7 @@ const WORDS = { done: 'done', current: 'in progress', pending: 'waiting' } as co
         />
         <PhCircleNotch
           v-else-if="stateOf(index) === 'current'"
-          class="size-5 shrink-0 animate-spin text-primary motion-reduce:animate-none"
+          class="size-5 shrink-0 animate-spin text-brand motion-reduce:animate-none"
           weight="bold"
           aria-hidden="true"
         />

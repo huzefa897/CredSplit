@@ -9,16 +9,21 @@ afterEach(() => vi.useRealTimers())
 
 function setup() {
   const active = ref(false)
-  const read: { stage: Ref<number> } = { stage: ref(0) }
+  const read: { stage: Ref<number>; finish: () => Promise<void> } = {
+    stage: ref(0),
+    finish: async () => {},
+  }
   const wrapper = mount(
     defineComponent({
       setup() {
-        read.stage = useReadingStages(active, 1000).stage
+        const reading = useReadingStages(active, 1000)
+        read.stage = reading.stage
+        read.finish = reading.finish
         return () => null
       },
     }),
   )
-  return { active, stage: () => read.stage.value, wrapper }
+  return { active, stage: () => read.stage.value, finish: () => read.finish(), wrapper }
 }
 
 describe('useReadingStages', () => {
@@ -71,5 +76,40 @@ describe('useReadingStages', () => {
 
     wrapper.unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('useReadingStages finish', () => {
+  it('runs the rest of the stages to the end when the answer comes early', async () => {
+    const { active, stage, finish } = setup()
+    active.value = true
+    await vi.advanceTimersByTimeAsync(0)
+    expect(stage()).toBe(0)
+
+    let done = false
+    void finish().then(() => (done = true))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(stage()).toBe(READING_STAGES.length)
+    expect(done).toBe(true)
+  })
+
+  it('needs only the last step when the read was already on the last stage, and is safe to repeat', async () => {
+    const { active, stage, finish } = setup()
+    active.value = true
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(stage()).toBe(READING_STAGES.length - 1)
+
+    const first = finish()
+    await vi.advanceTimersByTimeAsync(1000)
+    await first
+    expect(stage()).toBe(READING_STAGES.length)
+
+    const again = finish()
+    await vi.advanceTimersByTimeAsync(10)
+    await again
+    expect(stage()).toBe(READING_STAGES.length)
   })
 })

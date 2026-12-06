@@ -212,7 +212,9 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
           <Button
             v-if="!group.isArchived"
             size="sm"
-            @click="router.push({ name: 'statement-upload', params: { id: groupId } })"
+            @click="
+              router.push({ name: 'create-files', params: { id: groupId }, query: { bank: 'anz' } })
+            "
           >
             Upload a statement
           </Button>

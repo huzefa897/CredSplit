@@ -18,7 +18,7 @@ async function mountView(query: Record<string, string> = { bank: 'anz' }) {
   signInAs()
   const pinia = createPinia()
   setActivePinia(pinia)
-  await router.push({ name: 'new-statement', query, force: true })
+  await router.push({ name: 'create-group', query, force: true })
   const view = mount(NewStatementView, { global: { plugins: [pinia, router] } })
   mounted.push(view)
   await flushPromises()
@@ -45,7 +45,7 @@ describe('NewStatementView', () => {
     const view = await mountView()
     await view.get('ul button').trigger('click')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement-upload'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('create-files'))
     expect(router.currentRoute.value.params.id).toBe(testGroup.id)
     expect(router.currentRoute.value.query.bank).toBe('anz')
   })

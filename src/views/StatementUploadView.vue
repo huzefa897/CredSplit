@@ -11,11 +11,13 @@ import UploadDropzone from '@/components/statements/UploadDropzone.vue'
 import { Button } from '@/components/ui/button'
 import { useReadingStages } from '@/composables/useReadingStages'
 import AppLayout from '@/layouts/AppLayout.vue'
-import { UploadRefused, useStatementsStore } from '@/stores/statements'
+import { useCreateStatementStore } from '@/stores/createStatement'
 import { useMeStore } from '@/stores/me'
 import { bankById } from '@/utils/banks'
+import { createDoneRoute, createGroupRoute } from '@/utils/createFlow'
+import { UploadRefused } from '@/utils/statementErrors'
 
-const statementsStore = useStatementsStore()
+const createStore = useCreateStatementStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +26,7 @@ const bank = computed(() => bankById(route.query.bank) ?? bankById('anz'))
 const groupId = computed(() => String(route.params.id))
 
 const busy = ref(false)
-const { stage } = useReadingStages(busy)
+const { stage, finish } = useReadingStages(busy)
 // The file of the last attempt, so Retry sends it again.
 const lastFile = ref<File | null>(null)
 const retryable = ref(true)
@@ -41,8 +43,10 @@ async function send(file: File, options: { replaces?: string; confirmAccount?: b
   error.value = null
   pending.value = null
   try {
-    const detail = await statementsStore.upload(groupId.value, { file, ...options })
-    await router.push({ name: 'statement', params: { id: detail.id } })
+    const detail = await createStore.upload(groupId.value, { file, ...options })
+    // A fast read still shows every step done before the page moves on.
+    await finish()
+    await router.push(createDoneRoute(detail.id))
   } catch (err) {
     if (err instanceof UploadRefused) {
       // A refusal with a code would come again for the same file: the person needs another one.
@@ -75,7 +79,7 @@ const openExisting = () => {
       class="mb-4"
       variant="ghost"
       size="sm"
-      @click="router.push({ name: 'new-statement', query: { bank: bank?.id } })"
+      @click="router.push(createGroupRoute(bank?.id ?? 'anz'))"
     >
       Change group
     </Button>
@@ -84,12 +88,17 @@ const openExisting = () => {
       Attach this month’s credit card statement. It is read and checked in a few seconds.
     </p>
 
-    <div
-      v-if="busy"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
-    >
-      <StatementReadingCard class="w-full max-w-sm" :stage="stage" />
-    </div>
+    <!-- Teleported to the body: the page is animated, and a transformed parent would make a
+         fixed overlay cover only the page instead of the whole screen. -->
+    <Teleport to="body">
+      <div
+        v-if="busy"
+        class="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-background/70 p-4 backdrop-blur-md"
+        data-testid="reading-modal"
+      >
+        <StatementReadingCard class="w-full max-w-sm" :stage="stage" />
+      </div>
+    </Teleport>
 
     <div>
       <ReplaceDialog

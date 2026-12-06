@@ -152,7 +152,7 @@ const linkClass =
         <RouterLink
           v-if="bank.available"
           role="menuitem"
-          :to="{ name: 'new-statement', query: { bank: bank.id } }"
+          :to="{ name: 'create-group', query: { bank: bank.id } }"
           class="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           @click="open = false"
         >

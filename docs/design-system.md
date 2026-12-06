@@ -10,21 +10,21 @@ in `src/style.css`; this page is the rules and how to use them.
 shadcn-vue's components already use, so `bg-card`, `text-muted-foreground`, `border-border` and
 the rest of the Tailwind theme just work. **Use these names, never raw colours.**
 
-| Design token (light / dark)                | Variable and Tailwind name                                   |
-| ------------------------------------------ | ------------------------------------------------------------ |
-| bg `#F6F7F9` / `#0E1116`                   | `--background` (`bg-background`)                             |
-| surface `#FFFFFF` / `#151A21`              | `--card`, `--popover` (`bg-card`)                            |
-| surface-2 `#EEF1F4` / `#1C232C`            | `--muted`, `--secondary` (`bg-muted`)                        |
-| border `#DCE1E7` / `#2A333E`               | `--border` (`border-border`)                                 |
-| border-strong `#C3CAD3` / `#3A4552`        | `--border-strong` (`border-border-strong`)                   |
-| border-input `#7D8797` / `#6B7685`         | `--input` (`border-input`; 3:1 against the surface)          |
-| text `#131820` / `#E8ECF1`                 | `--foreground` (`text-foreground`)                           |
-| text-2 `#4A5563` / `#A9B3BF`               | `--muted-foreground` (`text-muted-foreground`)               |
-| text-3 `#5F6977` / `#8692A0`               | `--text-subtle` (`text-subtle`)                              |
-| primary `#2350C8` / `#6E93F5`              | `--primary`, `--ring`; `-hover`, `-subtle`, `-border`        |
-| success `#1E7A46` / `#86D7A6`              | `--success` (`text-success`), `--success-subtle`             |
-| warning `#B25E09` / `#F5C470`              | `--warning` (`text-warning`), `--warning-subtle`             |
-| danger `#B42318` / `#FF8A80`               | `--destructive`; `-hover`, `-subtle`, `-foreground`          |
+| Design token (light / dark)         | Variable and Tailwind name                            |
+| ----------------------------------- | ----------------------------------------------------- |
+| bg `#F6F7F9` / `#0E1116`            | `--background` (`bg-background`)                      |
+| surface `#FFFFFF` / `#151A21`       | `--card`, `--popover` (`bg-card`)                     |
+| surface-2 `#EEF1F4` / `#1C232C`     | `--muted`, `--secondary` (`bg-muted`)                 |
+| border `#DCE1E7` / `#2A333E`        | `--border` (`border-border`)                          |
+| border-strong `#C3CAD3` / `#3A4552` | `--border-strong` (`border-border-strong`)            |
+| border-input `#7D8797` / `#6B7685`  | `--input` (`border-input`; 3:1 against the surface)   |
+| text `#131820` / `#E8ECF1`          | `--foreground` (`text-foreground`)                    |
+| text-2 `#4A5563` / `#A9B3BF`        | `--muted-foreground` (`text-muted-foreground`)        |
+| text-3 `#5F6977` / `#8692A0`        | `--text-subtle` (`text-subtle`)                       |
+| primary `#2350C8` / `#6E93F5`       | `--primary`, `--ring`; `-hover`, `-subtle`, `-border` |
+| success `#1E7A46` / `#86D7A6`       | `--success` (`text-success`), `--success-subtle`      |
+| warning `#B25E09` / `#F5C470`       | `--warning` (`text-warning`), `--warning-subtle`      |
+| danger `#B42318` / `#FF8A80`        | `--destructive`; `-hover`, `-subtle`, `-foreground`   |
 
 The design system gives subtle fills for primary and danger only; the success and warning ones
 (and the dark `-subtle` fills) are derived. Text on a fill uses `foreground`, never the status
@@ -65,7 +65,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
 - Single column, centred in `max-w-2xl` on every screen size. `AppLayout` pads the page so
   nothing sits behind the floating nav (`pb-[calc(6.5rem+env(safe-area-inset-bottom))]`).
 - **The floating bottom nav** (`components/layout/BottomNav.vue`, placed by `AppLayout`): Home,
-- **The create button** sits raised in the middle of the nav, in the one purple of the app (`--brand`, `brand-shine`: a slow shine that stops under reduced motion). It opens a row of banks (`utils/banks.ts`: ANZ now, the rest greyed out as "coming soon"). Choosing one starts the **new-statement journey**: Bank (the menu), Group (`NewStatementView`, `/new?bank=anz`), Files (`StatementUploadView`: a PDF box and a CSV box side by side; CSV is "coming soon" because only PDFs are read) and Members (next phase; for now the journey ends on the statement page). `JourneySteps` shows the four steps with a glyph and a word each. The statement read shows its reading card in a modal over the page.
+- **The create button** sits raised in the middle of the nav, in the one purple of the app (`--brand`, `brand-shine`: a slow shine that stops under reduced motion). It opens a row of banks (`utils/banks.ts`: ANZ now, the rest greyed out as "coming soon"). Choosing one starts the **new-statement journey**: Bank (the menu), Group (`NewStatementView`, `/create?bank=anz`), Files (`StatementUploadView`, `/create/:groupId/files`: a PDF box and a CSV box side by side; CSV is "coming soon" because only PDFs are read) and Members (next phase; for now the journey ends on the statement page). `JourneySteps` shows the four steps with a glyph and a word each. The statement read shows its reading card in a modal over the page. The journey is its own workflow: routes `create-group` and `create-files` under `/create`, its own store (`stores/createStatement.ts`, which loads the groups it offers and sends the file) and path helpers in `utils/createFlow.ts`; it never uses the Groups or Statements screens' routes or stores. The group page's "Upload a statement" button enters it at the Files step. Refusal handling is shared through `utils/statementErrors.ts`.
   Groups, Statements, Account. A rounded bar inset from the edges, centred and floating on desktop
   too, above the device's safe area. Each item is an icon plus a word, at least 44px tall.
 - Tables become stacked cards on a phone (`RowTable`: the cells keep their `data-label`, the
@@ -78,8 +78,11 @@ colour (warning text on its own subtle fill is under 4.5:1).
 `StatementReadingCard` replaces the plain wait while a PDF is read (title "Reading your
 statement", the ring, and the stages Uploading, Reading pages, Checking totals, Verifying rows).
 Reading is one request, so progress is **stage-based**: 25% per finished stage, stepped on a
-timer by `useReadingStages` and held on the last stage until the answer arrives. It never shows
-100%. It is `role="status"` with `aria-live="polite"`; a failed read replaces it with a
+timer by `useReadingStages` and held on the last stage until the answer arrives. Once it
+arrives, `finish()` completes the remaining stages (about 0.2s each) so every step shows done at
+100% before the page moves on, even for an instant answer. The ring and the current step use the
+brand purple. The page shows the card in a modal teleported to `body`, so the dimmed, blurred
+backdrop covers the whole screen (a fixed overlay inside the animated page would not). It is `role="status"` with `aria-live="polite"`; a failed read replaces it with a
 `role="alert"` message and Retry (no Retry when the backend refused the file itself).
 
 ## Adding a component

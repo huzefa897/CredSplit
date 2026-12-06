@@ -14,7 +14,7 @@ async function mountAt(path: string) {
     routes: [
       { path: '/', name: 'home', component: stub },
       { path: '/groups', name: 'groups', component: stub },
-      { path: '/new', name: 'new-statement', component: stub },
+      { path: '/create', name: 'create-group', component: stub },
       { path: '/groups/:id', name: 'group', component: stub },
       { path: '/statements', name: 'statements', component: stub },
       { path: '/statements/:id', name: 'statement', component: stub },
@@ -107,7 +107,7 @@ describe('BottomNav create button', () => {
     await nav.get('[role="menuitem"]').trigger('click')
     await flushPromises()
 
-    expect(nav.router.currentRoute.value.name).toBe('new-statement')
+    expect(nav.router.currentRoute.value.name).toBe('create-group')
     expect(nav.router.currentRoute.value.query.bank).toBe('anz')
     expect(nav.find('[role="menu"]').exists()).toBe(false)
   })

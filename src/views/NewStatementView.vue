@@ -9,19 +9,20 @@ import JourneySteps from '@/components/statements/JourneySteps.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
 import AppLayout from '@/layouts/AppLayout.vue'
-import { useGroupsStore } from '@/stores/groups'
+import { useCreateStatementStore } from '@/stores/createStatement'
 import { bankById } from '@/utils/banks'
+import { createFilesRoute } from '@/utils/createFlow'
 
 // Step 2 of the new-statement journey (bank, group, files, members): which group is it for?
-const groupsStore = useGroupsStore()
+const createStore = useCreateStatementStore()
 const route = useRoute()
 const router = useRouter()
 
 const bank = computed(() => bankById(route.query.bank))
 
 useAutoRetry(
-  () => groupsStore.groupsStatus,
-  () => void groupsStore.loadGroups(),
+  () => createStore.status,
+  () => void createStore.loadGroups(),
 )
 
 onMounted(() => {
@@ -30,15 +31,11 @@ onMounted(() => {
     void router.replace({ name: 'home' })
     return
   }
-  void groupsStore.loadGroups()
+  void createStore.loadGroups()
 })
 
 function choose(id: string) {
-  void router.push({
-    name: 'statement-upload',
-    params: { id },
-    query: { bank: bank.value?.id },
-  })
+  void router.push(createFilesRoute(id, bank.value?.id))
 }
 </script>
 
@@ -51,21 +48,21 @@ function choose(id: string) {
     </p>
 
     <div
-      v-if="groupsStore.groupsStatus === 'error'"
+      v-if="createStore.status === 'error'"
       class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
       role="alert"
     >
-      <p class="text-sm text-destructive">{{ groupsStore.groupsError }}</p>
-      <Button class="mt-3" variant="outline" size="sm" @click="groupsStore.loadGroups()">
+      <p class="text-sm text-destructive">{{ createStore.error }}</p>
+      <Button class="mt-3" variant="outline" size="sm" @click="createStore.loadGroups()">
         Try again
       </Button>
     </div>
 
-    <LoadingRegion v-else-if="groupsStore.groupsStatus !== 'ready'" label="Loading your groups…">
+    <LoadingRegion v-else-if="createStore.status !== 'ready'" label="Loading your groups…">
       <SkeletonRows :rows="3" bordered />
     </LoadingRegion>
 
-    <GroupList v-else-if="groupsStore.groups.length" :groups="groupsStore.groups" @open="choose" />
+    <GroupList v-else-if="createStore.groups.length" :groups="createStore.groups" @open="choose" />
 
     <p v-else class="glass rounded-lg border p-4 text-sm">
       You have no groups yet.

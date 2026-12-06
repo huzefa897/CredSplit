@@ -42,6 +42,7 @@ describe('StatementReadingCard', () => {
     [1, '25%'],
     [2, '50%'],
     [3, '75%'],
+    [4, '100%'],
   ])('shows stage %i as %s, a quarter for each finished stage', (stage, text) => {
     const card = mount(StatementReadingCard, { props: { stage } })
     expect(card.get('[data-percent]').text()).toBe(text)
@@ -53,7 +54,7 @@ describe('StatementReadingCard', () => {
     const [track, arc] = card.findAll('circle')
 
     expect(track!.classes()).toContain('stroke-border')
-    expect(arc!.classes()).toContain('stroke-primary')
+    expect(arc!.classes()).toContain('stroke-brand')
     expect(arc!.classes()).toContain('reading-ring')
   })
 
@@ -74,5 +75,18 @@ describe('StatementReadingCard', () => {
       props: { stage: 0, error: 'Too big.', retryable: false },
     })
     expect(card.find('[role="alert"] button').exists()).toBe(false)
+  })
+})
+
+describe('StatementReadingCard when the read is complete', () => {
+  it('shows every stage done and none in progress', () => {
+    const card = mount(StatementReadingCard, { props: { stage: 4 } })
+
+    expect(card.findAll('li').map((s) => s.attributes('data-state'))).toEqual([
+      'done',
+      'done',
+      'done',
+      'done',
+    ])
   })
 })
