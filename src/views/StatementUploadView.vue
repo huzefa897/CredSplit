@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import BackBar from '@/components/layout/BackBar.vue'
 import AccountSwitchConfirm from '@/components/statements/AccountSwitchConfirm.vue'
 import CsvUploadBox from '@/components/statements/CsvUploadBox.vue'
 import JourneySteps from '@/components/statements/JourneySteps.vue'
@@ -77,14 +78,12 @@ const openExisting = () => {
 <template>
   <AppLayout>
     <JourneySteps current="files" :bank="bank?.name" />
-    <Button
-      class="mb-4"
-      variant="ghost"
-      size="sm"
-      @click="router.push(createGroupRoute(bank?.id ?? 'anz'))"
-    >
-      Change group
-    </Button>
+    <template #bar>
+      <BackBar
+        label="Back to the group step"
+        @back="router.push(createGroupRoute(bank?.id ?? 'anz'))"
+      />
+    </template>
     <h1 class="mb-1 text-2xl font-semibold tracking-tight">Attach the statement</h1>
     <p class="mb-6 text-sm text-muted-foreground">
       Attach this month’s credit card statement. It is read and checked in a few seconds.

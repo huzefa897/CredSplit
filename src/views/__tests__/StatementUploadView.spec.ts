@@ -147,11 +147,11 @@ describe('StatementUploadView journey', () => {
     expect(view.find('[data-testid="reading-modal"]').exists()).toBe(false)
   })
 
-  it('can go back to choose another group', async () => {
+  it('can go back to the group step', async () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Change group')!
+      .find((b) => b.text() === 'Back')!
       .trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('create-group'))
   })

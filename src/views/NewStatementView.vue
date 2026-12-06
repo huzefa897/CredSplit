@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import BackBar from '@/components/layout/BackBar.vue'
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
 import GroupMemberPicker from '@/components/statements/GroupMemberPicker.vue'
@@ -34,6 +35,12 @@ onMounted(() => {
   void createStore.loadGroups()
 })
 
+// Back goes to where the journey started; with no history (a direct link) it goes home.
+function back() {
+  if (window.history.state?.back) router.back()
+  else void router.push({ name: 'home' })
+}
+
 function proceed() {
   const id = createStore.confirmPeople()
   if (id) void router.push(createFilesRoute(id, bank.value?.id))
@@ -42,6 +49,9 @@ function proceed() {
 
 <template>
   <AppLayout>
+    <template #bar>
+      <BackBar label="Back" @back="back" />
+    </template>
     <JourneySteps current="group" :bank="bank?.name" />
     <h1 class="mb-1 text-2xl font-semibold tracking-tight">Which group is this for?</h1>
     <p class="mb-6 text-sm text-muted-foreground">

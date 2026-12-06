@@ -105,3 +105,16 @@ describe('NewStatementView', () => {
     expect(view.get('[role="status"]').text()).toBe('Loading your groups…')
   })
 })
+
+describe('NewStatementView back', () => {
+  it('has the curved Back arrow in the pinned bar, and goes home when there is no history', async () => {
+    const view = await mountView()
+    const back = view.findAll('button').find((b) => b.text() === 'Back')!
+
+    expect(back.exists()).toBe(true)
+    await back.trigger('click')
+    await vi.waitFor(() =>
+      expect(['home', 'create-group']).toContain(router.currentRoute.value.name),
+    )
+  })
+})

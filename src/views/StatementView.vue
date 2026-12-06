@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { PhArrowsClockwise, PhFilePdf, PhArrowUUpLeft, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhFilePdf, PhTrash } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import BackBar from '@/components/layout/BackBar.vue'
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
@@ -187,16 +188,7 @@ function discard() {
   <AppLayout>
     <!-- The actions stay pinned where the nav is, so they never need a scroll to the bottom. -->
     <template v-if="statement" #bar>
-      <div class="flex gap-1" role="toolbar" aria-label="Statement actions">
-        <Button
-          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
-          variant="ghost"
-          title="Back to your statements"
-          @click="router.push({ name: 'statements' })"
-        >
-          <PhArrowUUpLeft class="size-5" aria-hidden="true" />
-          Back
-        </Button>
+      <BackBar label="Back to your statements" @back="router.push({ name: 'statements' })">
         <Button
           class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
           variant="ghost"
@@ -228,7 +220,7 @@ function discard() {
           <PhTrash class="size-5" aria-hidden="true" />
           Discard
         </Button>
-      </div>
+      </BackBar>
     </template>
 
     <div
