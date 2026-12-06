@@ -36,7 +36,7 @@ function saveEdit(member: Member) {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border">
+  <ul class="divide-y rounded-lg border">
     <li
       v-for="member in members"
       :key="member.id"
@@ -49,7 +49,7 @@ function saveEdit(member: Member) {
             :id="`rename-${member.id}`"
             v-model="draft"
             :aria-label="`Name for ${member.name}`"
-            class="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            class="field min-w-0 flex-1"
             maxlength="60"
           />
           <Button type="submit" size="sm">Save</Button>

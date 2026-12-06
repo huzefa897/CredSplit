@@ -16,7 +16,7 @@ import BottomNav from '@/components/layout/BottomNav.vue'
       class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
       <div
-        class="pointer-events-auto w-full max-w-md rounded-xl border border-border bg-card p-1 shadow-lg"
+        class="pointer-events-auto w-full max-w-md rounded-lg border border-border bg-card p-1 shadow-lg"
       >
         <BottomNav />
       </div>

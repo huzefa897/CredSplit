@@ -42,13 +42,13 @@ async function handleDevSignIn() {
 <template>
   <AuthLayout>
     <header class="mb-8 text-center">
-      <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Welcome back</h1>
+      <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back</h1>
       <p class="mt-2 text-muted-foreground">Sign in to continue</p>
     </header>
 
     <p
       v-if="authStore.loginNotice"
-      class="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+      class="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
       role="alert"
     >
       {{ authStore.loginNotice }}

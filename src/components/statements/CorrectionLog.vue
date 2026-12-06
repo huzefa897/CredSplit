@@ -14,7 +14,7 @@ const ACTION: Record<Correction['action'], string> = {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border text-sm" aria-label="Corrections">
+  <ul class="divide-y rounded-lg border text-sm" aria-label="Corrections">
     <li v-for="c in corrections" :key="c.id" class="flex flex-wrap gap-x-3 px-4 py-2">
       <span class="flex-1">
         {{ ACTION[c.action] }}<template v-if="c.field"> ({{ c.field }})</template>

@@ -7,7 +7,7 @@ const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf8')
 const reducedMotion = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
 
 describe('style.css', () => {
-  it.each(['.animate-page-in', '.animate-rise-in', "[data-slot='skeleton']"])(
+  it.each(['.animate-page-in', '.animate-rise-in', "[data-slot='skeleton']", '.reading-ring'])(
     'turns %s off for people who prefer reduced motion',
     (selector) => {
       expect(reducedMotion).toContain(selector)

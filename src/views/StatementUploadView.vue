@@ -2,12 +2,12 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import LoadingRegion from '@/components/common/LoadingRegion.vue'
-import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import AccountSwitchConfirm from '@/components/statements/AccountSwitchConfirm.vue'
 import ReplaceDialog from '@/components/statements/ReplaceDialog.vue'
+import StatementReadingCard from '@/components/statements/StatementReadingCard.vue'
 import UploadDropzone from '@/components/statements/UploadDropzone.vue'
 import { Button } from '@/components/ui/button'
+import { useReadingStages } from '@/composables/useReadingStages'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { UploadRefused, useStatementsStore } from '@/stores/statements'
 import { useMeStore } from '@/stores/me'
@@ -20,6 +20,10 @@ const router = useRouter()
 const groupId = computed(() => String(route.params.id))
 
 const busy = ref(false)
+const { stage } = useReadingStages(busy)
+// The file of the last attempt, so Retry sends it again.
+const lastFile = ref<File | null>(null)
+const retryable = ref(true)
 const error = ref<string | null>(null)
 // The file that was refused with a question: asking again sends the same file with the answer.
 const pending = ref<{ file: File; refusal: UploadRefused } | null>(null)
@@ -27,6 +31,8 @@ const pending = ref<{ file: File; refusal: UploadRefused } | null>(null)
 onMounted(() => void meStore.load())
 
 async function send(file: File, options: { replaces?: string; confirmAccount?: boolean } = {}) {
+  lastFile.value = file
+  retryable.value = true
   busy.value = true
   error.value = null
   pending.value = null
@@ -35,6 +41,9 @@ async function send(file: File, options: { replaces?: string; confirmAccount?: b
     await router.push({ name: 'statement', params: { id: detail.id } })
   } catch (err) {
     if (err instanceof UploadRefused) {
+      // A refusal with a code would come again for the same file: the person needs another one.
+      // Without a code the failure was the connection or the server, which can pass.
+      retryable.value = err.code === null
       if (err.code === 'same_period' || err.code === 'account_changed') {
         pending.value = { file, refusal: err }
       } else {
@@ -65,14 +74,12 @@ const openExisting = () => {
     >
       Back to group
     </Button>
-    <h1 class="mb-1 text-2xl font-bold tracking-tight">Upload a statement</h1>
+    <h1 class="mb-1 text-2xl font-semibold tracking-tight">Upload a statement</h1>
     <p class="mb-6 text-sm text-muted-foreground">
       Upload this month’s credit card statement as a PDF. It is read and checked in a few seconds.
     </p>
 
-    <LoadingRegion v-if="busy" label="Reading your statement…">
-      <SkeletonLines :lines="5" card heading />
-    </LoadingRegion>
+    <StatementReadingCard v-if="busy" :stage="stage" />
 
     <template v-else>
       <ReplaceDialog
@@ -96,7 +103,15 @@ const openExisting = () => {
           >Open the existing statement</Button
         >
       </div>
-      <UploadDropzone :error="error" @select="(file) => send(file)" />
+      <StatementReadingCard
+        v-if="error"
+        class="mb-4"
+        :stage="stage"
+        :error="error"
+        :retryable="retryable && lastFile !== null"
+        @retry="lastFile && send(lastFile)"
+      />
+      <UploadDropzone :error="null" @select="(file) => send(file)" />
     </template>
   </AppLayout>
 </template>

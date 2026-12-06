@@ -147,7 +147,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
 
     <div
       v-if="groupsStore.currentStatus === 'error'"
-      class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+      class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
       role="alert"
     >
       <p class="text-sm text-destructive">{{ groupsStore.currentError }}</p>
@@ -159,7 +159,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
     <template v-else-if="group && group.id === groupId">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="truncate text-2xl font-bold tracking-tight">{{ group.name }}</h1>
+          <h1 class="truncate text-2xl font-semibold tracking-tight">{{ group.name }}</h1>
           <p class="text-sm text-muted-foreground">
             Time zone: {{ group.timeZone }}
             <span v-if="group.isArchived"> · Archived</span>
@@ -178,7 +178,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
         {{ groupError }}
       </p>
 
-      <section v-if="editing" class="mb-6 animate-rise-in rounded-xl border p-4 sm:p-6">
+      <section v-if="editing" class="mb-6 animate-rise-in rounded-lg border p-4 sm:p-6">
         <GroupForm
           submit-label="Save changes"
           :initial-name="group.name"

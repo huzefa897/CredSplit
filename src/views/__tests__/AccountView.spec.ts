@@ -75,3 +75,24 @@ describe('AccountView', () => {
     expect(router.currentRoute.value.name).toBe('login')
   })
 })
+
+describe('AccountView theme', () => {
+  it('lets me choose light, dark or the system theme', async () => {
+    const view = await mountView()
+    await flushPromises()
+
+    const group = view.get('[role="radiogroup"]')
+    expect(group.findAll('[role="radio"]').map((r) => r.text())).toEqual([
+      'System',
+      'Light',
+      'Dark',
+    ])
+
+    await group.findAll('[role="radio"]')[2]!.trigger('click')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(group.findAll('[role="radio"]')[2]!.attributes('aria-checked')).toBe('true')
+
+    await group.findAll('[role="radio"]')[1]!.trigger('click')
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+  })
+})

@@ -36,7 +36,7 @@ function onDrop(event: DragEvent) {
 <template>
   <div>
     <div
-      class="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors"
+      class="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors"
       :class="dragging ? 'border-ring bg-muted/50' : 'border-border'"
       data-testid="dropzone"
       @dragover.prevent="dragging = true"

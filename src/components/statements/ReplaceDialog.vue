@@ -11,7 +11,7 @@ const emit = defineEmits<{ replace: []; open: []; cancel: [] }>()
 </script>
 
 <template>
-  <div class="rounded-xl border p-4" role="alertdialog" aria-label="Statement already exists">
+  <div class="rounded-lg border p-4" role="alertdialog" aria-label="Statement already exists">
     <p class="text-sm">
       There is already a statement for this account and period.
       <template v-if="canReplace">

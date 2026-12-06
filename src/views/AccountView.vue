@@ -1,17 +1,25 @@
 <script setup lang="ts">
-import { PhSignOut } from '@phosphor-icons/vue'
+import { PhCheck, PhSignOut } from '@phosphor-icons/vue'
 import { onMounted } from 'vue'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
+import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useMeStore } from '@/stores/me'
 
 const meStore = useMeStore()
 const logout = useLogout()
+const { preference, setPreference } = useTheme()
+
+const THEMES: { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
 
 useAutoRetry(
   () => meStore.status,
@@ -55,6 +63,34 @@ onMounted(() => void meStore.load())
     <LoadingRegion v-else label="Loading your account…">
       <SkeletonLines :lines="2" heading card />
     </LoadingRegion>
+
+    <section class="mt-6" aria-labelledby="theme-label">
+      <h2 id="theme-label" class="mb-2 text-sm font-semibold">Appearance</h2>
+      <div role="radiogroup" aria-labelledby="theme-label" class="grid grid-cols-3 gap-2">
+        <button
+          v-for="theme in THEMES"
+          :key="theme.value"
+          type="button"
+          role="radio"
+          :aria-checked="preference === theme.value"
+          class="flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
+          :class="
+            preference === theme.value
+              ? 'border-primary bg-accent text-accent-foreground'
+              : 'border-border-strong bg-card hover:bg-muted'
+          "
+          @click="setPreference(theme.value)"
+        >
+          <PhCheck
+            v-if="preference === theme.value"
+            class="size-4"
+            weight="bold"
+            aria-hidden="true"
+          />
+          {{ theme.label }}
+        </button>
+      </div>
+    </section>
 
     <Button class="mt-6 w-full sm:w-auto" variant="outline" @click="logout">
       <PhSignOut class="size-4" weight="bold" />

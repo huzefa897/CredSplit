@@ -78,3 +78,44 @@ describe('StatementUploadView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.params.id).toBe('s-9'))
   })
 })
+
+describe('StatementUploadView reading card', () => {
+  it('shows the reading card, not a skeleton, while the statement is read', async () => {
+    vi.mocked(statementService.upload).mockReturnValue(new Promise(() => {}))
+    const view = await mountView()
+    await choose(view)
+
+    const card = view.get('[role="status"]')
+    expect(card.text()).toContain('Reading your statement')
+    expect(card.text()).toContain('This takes a few seconds.')
+    expect(card.get('[data-state="current"]').text()).toContain('Uploading')
+    expect(view.find('input[type="file"]').exists()).toBe(false)
+  })
+
+  it('turns a failed read into an alert with Retry that sends the same file again', async () => {
+    vi.mocked(statementService.upload).mockRejectedValueOnce(new ApiError('network'))
+    const view = await mountView()
+    await choose(view)
+
+    const alert = view.get('[role="alert"]')
+    expect(alert.text()).toContain("Couldn't reach the server")
+
+    await alert.get('button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+    expect(statementService.upload).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(statementService.upload).mock.calls[1]?.[1].file).toBe(
+      vi.mocked(statementService.upload).mock.calls[0]?.[1].file,
+    )
+  })
+
+  it('offers no Retry for a file that was refused, only another file', async () => {
+    vi.mocked(statementService.upload).mockRejectedValueOnce(
+      new ApiError('invalid-request', 'x', 'not_pdf'),
+    )
+    const view = await mountView()
+    await choose(view)
+
+    expect(view.get('[role="alert"]').find('button').exists()).toBe(false)
+    expect(view.find('input[type="file"]').exists()).toBe(true)
+  })
+})

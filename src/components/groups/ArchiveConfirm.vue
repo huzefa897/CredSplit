@@ -7,7 +7,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
 <template>
-  <div class="rounded-xl border border-destructive/30 bg-destructive/5 p-4" role="alertdialog">
+  <div class="rounded-lg border border-destructive/30 bg-destructive/5 p-4" role="alertdialog">
     <p class="text-sm">
       Archive <strong>{{ groupName }}</strong>? It becomes read-only and leaves your active list.
       You can restore it later.

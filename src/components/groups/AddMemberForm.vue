@@ -25,7 +25,7 @@ defineExpose({ reset: () => (name.value = '') })
       <input
         id="new-member-name"
         v-model="name"
-        class="h-9 min-w-0 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="field min-w-0 flex-1"
         maxlength="60"
         autocomplete="off"
         placeholder="Name"

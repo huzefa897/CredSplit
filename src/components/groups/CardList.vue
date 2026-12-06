@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCreditCard } from '@phosphor-icons/vue'
+import { PhCreditCard, PhQuestion } from '@phosphor-icons/vue'
 
 import type { GroupCard, Member } from '@/types/group'
 
@@ -16,10 +16,18 @@ function words(card: GroupCard): string {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border" aria-label="Cards">
-    <li v-for="card in cards" :key="card.id" class="flex items-center gap-3 px-4 py-3">
-      <PhCreditCard class="size-5 text-muted-foreground" aria-hidden="true" />
-      <span class="font-medium tabular-nums">••{{ card.last4 }}</span>
+  <ul class="space-y-2" aria-label="Cards">
+    <li
+      v-for="card in cards"
+      :key="card.id"
+      class="flex items-center gap-3 rounded-lg border px-4 py-3"
+      :class="card.confirmed ? 'bg-card' : 'border-dashed border-warning bg-warning-subtle'"
+      :data-unconfirmed="card.confirmed ? undefined : true"
+    >
+      <PhCreditCard v-if="card.confirmed" class="size-5 text-muted-foreground" aria-hidden="true" />
+      <PhQuestion v-else class="size-5 text-warning" weight="bold" aria-hidden="true" />
+      <span class="font-mono font-medium tabular-nums">••{{ card.last4 }}</span>
+      <span v-if="!card.confirmed" class="text-xs font-medium text-warning">Not confirmed</span>
       <span v-if="card.label" class="text-sm">{{ card.label }}</span>
       <span class="ml-auto text-sm text-muted-foreground">{{ words(card) }}</span>
     </li>

@@ -158,7 +158,7 @@ function discard() {
   <AppLayout>
     <div
       v-if="store.currentStatus === 'error'"
-      class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+      class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
       role="alert"
     >
       <p class="text-sm text-destructive">{{ store.currentError }}</p>
@@ -179,7 +179,7 @@ function discard() {
 
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="text-2xl font-bold tracking-tight">
+          <h1 class="text-2xl font-semibold tracking-tight">
             Statement
             <span v-if="statement.accountLast4">••{{ statement.accountLast4 }}</span>
           </h1>
@@ -219,7 +219,7 @@ function discard() {
         @cancel="confirmingDiscard = false"
       />
 
-      <section class="mb-6 rounded-xl border p-4 sm:p-6" aria-labelledby="checks-heading">
+      <section class="mb-6 rounded-lg border p-4 sm:p-6" aria-labelledby="checks-heading">
         <h2 id="checks-heading" class="mb-3 font-semibold">
           {{
             inReview

@@ -27,7 +27,7 @@ defineExpose({ close: () => (openKey.value = null) })
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border" aria-label="PDF lines no row accounts for">
+  <ul class="divide-y rounded-lg border" aria-label="PDF lines no row accounts for">
     <li
       v-for="line in lines"
       :key="keyOf(line)"

@@ -37,7 +37,7 @@ function submit() {
       <input
         id="group-name"
         v-model="name"
-        class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="field w-full"
         maxlength="80"
         required
         autocomplete="off"
@@ -47,11 +47,7 @@ function submit() {
 
     <div class="space-y-1.5">
       <label class="text-sm font-medium" for="group-time-zone">Time zone</label>
-      <select
-        id="group-time-zone"
-        v-model="timeZone"
-        class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
+      <select id="group-time-zone" v-model="timeZone" class="field w-full">
         <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
       </select>
     </div>

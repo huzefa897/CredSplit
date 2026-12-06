@@ -7,7 +7,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
 <template>
-  <div class="rounded-xl border p-4" role="alertdialog" aria-label="Different account">
+  <div class="rounded-lg border p-4" role="alertdialog" aria-label="Different account">
     <p class="text-sm">
       This group uses account <strong>••{{ current }}</strong
       >. Use <strong>••{{ next }}</strong> from now on?

@@ -7,7 +7,7 @@ const emit = defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
 <template>
-  <div class="rounded-xl border border-destructive/30 bg-destructive/5 p-4" role="alertdialog">
+  <div class="rounded-lg border border-destructive/30 bg-destructive/5 p-4" role="alertdialog">
     <p class="text-sm">
       Discard this statement? Its rows, corrections and the kept PDF are deleted for good. The
       history keeps a line saying it was discarded.
