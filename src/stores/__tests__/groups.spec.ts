@@ -105,6 +105,7 @@ describe('groups store', () => {
   it('moves a group between the active and archived lists', async () => {
     const store = useGroupsStore()
     await store.loadGroups()
+    await store.loadGroup('g-1')
     await store.archiveGroup('g-1')
 
     expect(store.groups).toEqual([])
@@ -158,6 +159,36 @@ describe('groups store', () => {
     expect(store.groups).toEqual([])
     expect(store.current).toBeNull()
     expect(store.groupsStatus).toBe('idle')
+  })
+
+  it('keeps the group on screen when a write to another group answers late', async () => {
+    let answer: (detail: typeof testGroupDetail) => void = () => {}
+    vi.mocked(groupService.archive).mockReturnValueOnce(new Promise((r) => (answer = r)))
+    vi.mocked(groupService.get).mockResolvedValueOnce({ ...testGroupDetail, id: 'b' })
+    const store = useGroupsStore()
+
+    const archiving = store.archiveGroup('a')
+    await store.loadGroup('b')
+    answer({ ...testGroupDetail, id: 'a', isArchived: true })
+    await archiving
+
+    expect(store.current?.id).toBe('b')
+  })
+
+  it('ignores a write that answers after the account changed', async () => {
+    signInAs()
+    await useAuthStore().init()
+    const store = useGroupsStore()
+    let answer: (detail: typeof testGroupDetail) => void = () => {}
+    vi.mocked(groupService.create).mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const creating = store.createGroup({ name: 'Flat 12', timeZone: 'UTC' })
+
+    await useAuthStore().logout()
+    answer(testGroupDetail)
+    await creating.catch(() => undefined)
+
+    expect(store.groups).toEqual([])
+    expect(store.current).toBeNull()
   })
 
   it('ignores a response that arrives after the account changed', async () => {

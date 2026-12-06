@@ -176,3 +176,39 @@ def test_member_writes_check_the_group_as_stored_not_a_stale_copy():
         services.add_member(stale, group.owner, "Late")
     assert code(exc) == "group_archived"
     assert not Member.objects.filter(name="Late").exists()
+
+
+def test_renaming_a_member_deleted_meanwhile_is_not_found_and_never_brings_it_back():
+    from rest_framework.exceptions import NotFound
+
+    group = make_group()
+    stale = make_member(group, name="Alex")
+    Member.objects.filter(pk=stale.pk).delete()
+
+    with pytest.raises(NotFound):
+        services.rename_member(stale, group.owner, "Alexis")
+    assert not Member.objects.filter(pk=stale.pk).exists()
+
+
+def test_deactivating_a_member_deleted_meanwhile_is_not_found():
+    from rest_framework.exceptions import NotFound
+
+    group = make_group()
+    make_member(group)
+    stale = make_member(group)
+    Member.objects.filter(pk=stale.pk).delete()
+
+    with pytest.raises(NotFound):
+        services.set_member_active(stale, group.owner, False)
+
+
+def test_a_stale_copy_of_an_already_inactive_member_records_nothing():
+    group = make_group()
+    member = make_member(group)
+    stale = Member.objects.get(pk=member.pk)
+    services.set_member_active(member, group.owner, False)
+
+    services.set_member_active(stale, group.owner, False)
+
+    actions = list(GroupActivity.objects.values_list("action", flat=True))
+    assert actions.count("member_deactivated") == 1

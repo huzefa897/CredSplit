@@ -107,18 +107,28 @@ export const useGroupsStore = defineStore('groups', () => {
   }
 
   // The writes below throw the backend's refusal as an Error carrying a person-readable message,
-  // so the form that made the request can show it inline and keep what was typed.
+  // so the form that made the request can show it inline and keep what was typed. An answer
+  // that arrives after the account changed belongs to the previous person: it changes nothing.
   async function write<T>(action: () => Promise<T>): Promise<T> {
+    const mine = epoch
+    let result: T
     try {
-      return await action()
+      result = await action()
     } catch (err) {
       throw new Error(groupErrorMessage(err))
     }
+    if (mine !== epoch) throw new Error('You signed out before this change finished.')
+    return result
   }
 
   function setCurrent(detail: GroupDetail) {
     current.value = detail
     currentStatus.value = 'ready'
+  }
+
+  // An answer about a group that is no longer the one shown must not replace it.
+  function updateCurrent(detail: GroupDetail) {
+    if (current.value?.id === detail.id) setCurrent(detail)
   }
 
   // A changed group's row in the lists follows the answer, and a new or restored one joins.
@@ -143,26 +153,28 @@ export const useGroupsStore = defineStore('groups', () => {
 
   async function updateGroup(id: string, input: { name?: string; timeZone?: string }) {
     const detail = await write(() => groupService.update(id, input))
-    setCurrent(detail)
+    updateCurrent(detail)
     syncLists(detail)
   }
 
   async function archiveGroup(id: string) {
     const detail = await write(() => groupService.archive(id))
-    setCurrent(detail)
+    updateCurrent(detail)
     syncLists(detail)
   }
 
   async function restoreGroup(id: string) {
     const detail = await write(() => groupService.restore(id))
-    setCurrent(detail)
+    updateCurrent(detail)
     syncLists(detail)
   }
 
   // Member writes refetch the group: the backend decides the order and the active count.
   async function refreshCurrent(id: string) {
+    const mine = epoch
     const detail = await groupService.get(id)
-    if (current.value?.id === id) setCurrent(detail)
+    if (mine !== epoch) return
+    updateCurrent(detail)
     syncLists(detail)
   }
 

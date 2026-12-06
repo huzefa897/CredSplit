@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.utils import timezone
-from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.exceptions import APIException, NotFound, ValidationError
 
 from .models import ExpenseGroup, GroupActivity, Member
 
@@ -35,6 +35,18 @@ def _lock(group) -> ExpenseGroup:
     ExpenseGroup.objects.select_for_update().only("pk").get(pk=group.pk)
     group.refresh_from_db()
     return group
+
+
+def _lock_member(member) -> Member:
+    """Lock the member's group, then re-read the member: a copy loaded before a concurrent
+    change must not decide anything, and a member deleted meanwhile is a 404, never re-created
+    by saving the copy."""
+    member.group = _lock(member.group)
+    try:
+        member.refresh_from_db(fields=["name", "is_active", "user"])
+    except Member.DoesNotExist:
+        raise NotFound() from None
+    return member
 
 
 def _require_editable(group):
@@ -136,7 +148,7 @@ def _save_member(member):
 
 def rename_member(member, actor, name: str) -> Member:
     with transaction.atomic():
-        member.group = _lock(member.group)
+        member = _lock_member(member)
         _require_editable(member.group)
         name = clean_name(name)
         if name != member.name:
@@ -148,7 +160,8 @@ def rename_member(member, actor, name: str) -> Member:
 
 def set_member_active(member, actor, is_active: bool) -> Member:
     with transaction.atomic():
-        group = member.group = _lock(member.group)
+        member = _lock_member(member)
+        group = member.group
         _require_editable(group)
         if is_active == member.is_active:
             return member
@@ -171,7 +184,8 @@ def set_member_active(member, actor, is_active: bool) -> Member:
 
 def delete_member(member, actor) -> None:
     with transaction.atomic():
-        group = member.group = _lock(member.group)
+        member = _lock_member(member)
+        group = member.group
         _require_editable(group)
         if member.is_owner:
             raise Conflict("owner_member", "The owner's member can't be deleted.")
