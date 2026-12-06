@@ -4,11 +4,13 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from accounts.views import me
+from groups.views import GroupViewSet
 
 from .views import health_check, readiness_check
 
 # Register viewsets here: router.register("things", ThingViewSet, basename="thing").
 router = SimpleRouter()
+router.register("groups", GroupViewSet, basename="group")
 
 urlpatterns = [
     path(settings.ADMIN_PATH, admin.site.urls),

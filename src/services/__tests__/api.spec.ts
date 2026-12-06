@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, apiGet, toApiError } from '@/services/api'
+import { api, apiGet, apiSend, toApiError } from '@/services/api'
 import { ApiError } from '@/services/apiError'
 import { authService } from '@/services/auth.service'
 import { AuthError } from '@/services/authErrors'
@@ -170,5 +170,24 @@ describe('apiGet', () => {
         throw new ApiError('invalid-response')
       }),
     ).rejects.toMatchObject({ kind: 'invalid-response' })
+  })
+})
+
+describe('apiSend', () => {
+  it('sends the body with the method and returns what the parser makes of the answer', async () => {
+    const request = vi.spyOn(api, 'request').mockResolvedValue({ data: { n: 2 } })
+
+    await expect(
+      apiSend('post', '/things/', { a: 1 }, (data) => (data as { n: number }).n * 2),
+    ).resolves.toBe(4)
+    expect(request).toHaveBeenCalledWith({ method: 'post', url: '/things/', data: { a: 1 } })
+  })
+
+  it('turns a conflict into an API error that keeps its code', async () => {
+    vi.spyOn(api, 'request').mockRejectedValue(axiosError(409, { detail: 'No.', code: 'taken' }))
+
+    await expect(apiSend('delete', '/things/1/', undefined, () => undefined)).rejects.toMatchObject(
+      { kind: 'conflict', code: 'taken' },
+    )
   })
 })

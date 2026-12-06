@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { PhSignOut } from '@phosphor-icons/vue'
+import { RouterLink } from 'vue-router'
 
 import { Button } from '@/components/ui/button'
 
@@ -17,7 +18,16 @@ const appName = import.meta.env.VITE_APP_NAME || 'App'
   <div class="min-h-screen bg-background">
     <header class="border-b">
       <div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
-        <span class="font-semibold">{{ appName }}</span>
+        <nav class="flex items-center gap-4">
+          <RouterLink to="/" class="font-semibold">{{ appName }}</RouterLink>
+          <RouterLink
+            to="/groups"
+            class="text-sm text-muted-foreground hover:text-foreground"
+            active-class="text-foreground"
+          >
+            Groups
+          </RouterLink>
+        </nav>
 
         <div class="flex items-center gap-3">
           <span v-if="personLabel" class="truncate text-sm text-muted-foreground">

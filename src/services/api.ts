@@ -59,6 +59,25 @@ export async function apiGet<T>(path: string, parse: (data: unknown) => T): Prom
   return parse(data)
 }
 
+// POST, PATCH or DELETE a path and validate the answer like apiGet does. A 204 has no body:
+// pass a `parse` that ignores it.
+export async function apiSend<T>(
+  method: 'post' | 'patch' | 'delete',
+  path: string,
+  body: unknown,
+  parse: (data: unknown) => T,
+): Promise<T> {
+  let data: unknown
+
+  try {
+    data = (await api.request({ method, url: path, data: body })).data
+  } catch (error) {
+    throw toApiError(error)
+  }
+
+  return parse(data)
+}
+
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
   if (error instanceof AuthError && error.code === 'network') {
