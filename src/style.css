@@ -111,8 +111,8 @@
   --chart-5: #4a5563;
   --brand: #8c56d4;
   --brand-to: #6b3bb8;
-  --brand-from: #dc95ff;
-  --wash-1: #ffbefb;
+  --brand-from: #b9a2f7;
+  --wash-1: #c7d4ff;
   --wash-2: #fff4bf;
   --brand-foreground: #ffffff;
   --brand-subtle: #c9b5e0;
@@ -132,7 +132,7 @@
 .dark {
   --brand: #b79cff;
   --brand-to: #9d7bf5;
-  --brand-from: #dc95ff;
+  --brand-from: #b9a2f7;
   --wash-1: #8c56d4;
   --wash-2: #5a4a10;
   --brand-foreground: #0e1116;
@@ -318,7 +318,7 @@ body {
   background-attachment: fixed;
 }
 
-/* The create button: a pink-to-purple gradient (--brand-from to --brand-to) with a soft pink halo, so it stands out from the plain purple of the rest of the app, with a slow shine that sweeps across
+/* The create button: a lavender-to-violet gradient (--brand-from to --brand-to) with a soft periwinkle halo, so it stands out from the plain purple of the rest of the app, with a slow shine that sweeps across
    it. The sweep stops for people who prefer reduced motion. */
 @utility brand-shine {
   position: relative;
