@@ -23,6 +23,7 @@ from django.db.models import F
 from django.utils import timezone
 from rest_framework.exceptions import NotFound, ValidationError
 
+from groups import services as group_services
 from groups.models import ExpenseGroup, Member
 from groups.queries import groups_for_user
 
@@ -154,7 +155,14 @@ def _recheck(statement: Statement, *, bump: bool = True) -> Statement:
 
 
 def _adopt_account(statement: Statement) -> None:
-    """Hook for the group's account (S2); groups own that rule (see groups.services)."""
+    """A verified statement sets the group's account and introduces its cards (S2, K2); the
+    rules are the groups app's."""
+    group_services.record_verified_statement(
+        statement.group,
+        statement.owner,
+        account_last4=statement.account_last4,
+        card_last4s=set(statement.rows.values_list("card_last4", flat=True)),
+    )
 
 
 def _checks_summary(checks: dict) -> dict:
@@ -298,6 +306,15 @@ def create_from_extraction(
         replaced_name = _discard(same_period, actor, UploadAttempt.Result.REPLACED)
     elif replace is not None:
         raise conflict("same_period", "That statement isn't for the same account and period.")
+
+    current = group.account_last4
+    if current and parsed.card_last4 and parsed.card_last4 != current and not confirm_account:
+        raise conflict(
+            "account_changed",
+            f"This group uses account ••{current}. Use ••{parsed.card_last4} from now on?",
+            current=current,
+            new=parsed.card_last4,
+        )
 
     rows = list(parsed.transactions)
     statement = Statement(

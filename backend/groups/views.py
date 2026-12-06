@@ -5,9 +5,14 @@ from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
 
 from . import services
-from .models import Member
+from .models import GroupCard, Member
 from .queries import groups_for_user
-from .serializers import GroupDetailSerializer, GroupSerializer, MemberSerializer
+from .serializers import (
+    GroupCardSerializer,
+    GroupDetailSerializer,
+    GroupSerializer,
+    MemberSerializer,
+)
 
 
 class GroupViewSet(viewsets.ModelViewSet):
@@ -88,3 +93,30 @@ class GroupViewSet(viewsets.ModelViewSet):
             if "is_active" in data:
                 services.set_member_active(member, request.user, data["is_active"])
         return Response(MemberSerializer(member).data)
+
+    @action(detail=True, methods=["get"], url_path="cards")
+    def cards(self, request, pk=None):
+        group = self.get_object()
+        page = self.paginate_queryset(group.cards.all())
+        return self.get_paginated_response(GroupCardSerializer(page, many=True).data)
+
+    @action(detail=True, methods=["patch"], url_path=r"cards/(?P<card_id>[0-9a-f-]+)")
+    def card(self, request, pk=None, card_id=None):
+        group = self.get_object()
+        card = get_object_or_404(GroupCard.objects.select_related("group"), pk=card_id, group=group)
+        serializer = GroupCardSerializer(card, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        member = None
+        kwargs = {"label": data.get("label"), "default": data.get("default")}
+        if "default_member_id" in data:
+            member_id = data["default_member_id"]
+            member = Member.objects.filter(pk=member_id, group=group).first() if member_id else None
+            if member_id and member is None:
+                return Response(
+                    {"defaultMemberId": ["Choose a member of this group."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            kwargs["default_member"] = member
+        card = services.update_card(card, request.user, **kwargs)
+        return Response(GroupCardSerializer(card).data)

@@ -24,6 +24,9 @@ class ExpenseGroup(models.Model):
     name = models.CharField(max_length=80)
     time_zone = models.CharField(max_length=64, validators=[validate_time_zone])
     archived_at = models.DateTimeField(null=True, blank=True)
+    # The one account (last four digits) the group's statements are for; set by the first
+    # verified statement, switched only on confirmation (docs/groups.md).
+    account_last4 = models.CharField(max_length=4, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -99,3 +102,44 @@ class GroupActivity(models.Model):
 
     def __str__(self):
         return f"{self.action} ({self.group_id})"
+
+
+class GroupCard(models.Model):
+    """A card seen on the group's statements (its last four digits) and what it is usually for.
+    The default only suggests: phase 04 asks a person to confirm each suggestion."""
+
+    class Default(models.TextChoices):
+        COMBINED = "combined"  # shared expenses
+        MEMBER = "member"  # one member's own
+        ASK = "ask", "Ask each time"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    group = models.ForeignKey(ExpenseGroup, on_delete=models.CASCADE, related_name="cards")
+    last4 = models.CharField(max_length=4)
+    label = models.CharField(max_length=40, blank=True)
+    default = models.CharField(max_length=8, choices=Default.choices, default=Default.ASK)
+    default_member = models.ForeignKey(
+        Member, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # False until a person has answered "what is this card for" (even by skipping).
+    confirmed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["last4"]
+        constraints = [
+            models.UniqueConstraint("group", "last4", name="unique_card_per_group"),
+        ]
+
+    def __str__(self):
+        return f"••{self.last4}"
+
+    def clean(self):
+        wants_member = self.default == self.Default.MEMBER
+        if wants_member and self.default_member_id is None:
+            raise ValidationError({"default_member": "Choose which member this card belongs to."})
+        if not wants_member and self.default_member_id is not None:
+            raise ValidationError({"default_member": "Only a member default has a member."})
+        if self.default_member_id is not None and self.default_member.group_id != self.group_id:
+            raise ValidationError({"default_member": "Choose a member of this group."})

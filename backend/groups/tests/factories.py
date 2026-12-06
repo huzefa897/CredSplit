@@ -1,7 +1,7 @@
 from itertools import count
 
 from accounts.tests.factories import make_user
-from groups.models import ExpenseGroup, Member
+from groups.models import ExpenseGroup, GroupCard, Member
 
 _serial = count(1)
 
@@ -20,3 +20,7 @@ def make_group(owner=None, with_owner_member=True, **fields):
 def make_member(group=None, **fields):
     fields.setdefault("name", f"Member {next(_serial)}")
     return Member.objects.create(group=group or make_group(), **fields)
+
+
+def make_card(group=None, last4="9001", **fields):
+    return GroupCard.objects.create(group=group or make_group(), last4=last4, **fields)
