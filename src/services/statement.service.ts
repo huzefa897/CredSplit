@@ -321,8 +321,8 @@ export const statementService = {
     apiSend('post', `/statements/${id}/confirm-kinds/`, { version, rowIds }, parseStatementDetail),
   setParticipants: (id: string, version: number, memberIds: string[]): Promise<StatementDetail> =>
     apiSend('put', `/statements/${id}/participants/`, { version, memberIds }, parseStatementDetail),
-  reprocess: (id: string): Promise<StatementDetail> =>
-    apiSend('post', `/statements/${id}/reprocess/`, undefined, parseStatementDetail),
+  reprocess: (id: string, version: number): Promise<StatementDetail> =>
+    apiSend('post', `/statements/${id}/reprocess/`, { version }, parseStatementDetail),
   discard: (id: string): Promise<void> =>
     apiSend('delete', `/statements/${id}/`, undefined, noBody),
   // The kept PDF, fetched with the person's sign-in. There is never a public link to it.

@@ -115,8 +115,9 @@ describe('StatementView after verification', () => {
     expect(statementService.setParticipants).toHaveBeenCalled()
   })
 
-  it('opens the kept PDF from a temporary link, not a public one', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  it('opens the kept PDF from a temporary link, in a window opened by the click itself', async () => {
+    const tab = { opener: 'x', location: { href: '' }, close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
     URL.createObjectURL = vi.fn(() => 'blob:test')
     URL.revokeObjectURL = vi.fn()
     vi.mocked(statementService.pdf).mockResolvedValue(new Blob(['%PDF']))
@@ -127,7 +128,24 @@ describe('StatementView after verification', () => {
       .trigger('click')
     await flushPromises()
 
-    expect(open).toHaveBeenCalledWith('blob:test', '_blank', 'noopener')
+    expect(open).toHaveBeenCalledWith('', '_blank')
+    expect(tab.opener).toBeNull()
+    expect(tab.location.href).toBe('blob:test')
+    open.mockRestore()
+  })
+
+  it('closes the window it opened when the PDF could not be fetched', async () => {
+    const tab = { opener: 'x', location: { href: '' }, close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
+    vi.mocked(statementService.pdf).mockRejectedValue(new ApiError('network'))
+    const view = await mountView()
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'View the PDF')!
+      .trigger('click')
+    await flushPromises()
+
+    expect(tab.close).toHaveBeenCalled()
     open.mockRestore()
   })
 
@@ -141,5 +159,23 @@ describe('StatementView after verification', () => {
     await flushPromises()
 
     expect(view.text()).toContain("Couldn't reach the server")
+  })
+
+  it('asks before re-reading a statement in review, and says what is lost', async () => {
+    vi.mocked(statementService.get).mockResolvedValue(testReviewDetail)
+    const view = await mountView()
+    const find = (text: string) => view.findAll('button').find((b) => b.text() === text)
+
+    await find('Re-read with latest parser')!.trigger('click')
+    expect(statementService.reprocess).not.toHaveBeenCalled()
+    expect(view.text()).toContain('Every correction made so far is dropped')
+
+    await find('Re-read the PDF')!.trigger('click')
+    await flushPromises()
+    expect(statementService.reprocess).toHaveBeenCalledWith(
+      testReviewDetail.id,
+      testReviewDetail.version,
+    )
+    expect(view.text()).not.toContain('Every correction made so far is dropped')
   })
 })

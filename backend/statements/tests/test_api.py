@@ -324,11 +324,19 @@ def test_declared_totals_and_kind_confirmation_and_reprocess(signed_in_client, u
     )
     assert response.status_code == 200 and response.json()["status"] == "verified"
 
-    again = signed_in_client.post(f"{API}statements/{statement.id}/reprocess/")
+    again = signed_in_client.post(
+        f"{API}statements/{statement.id}/reprocess/",
+        {"version": Statement.objects.get(pk=statement.pk).version},
+        format="json",
+    )
     assert again.status_code == 409 and again.json()["code"] == "statement_locked"
 
     flagged = broken(user)
-    reprocessed = signed_in_client.post(f"{API}statements/{flagged.id}/reprocess/")
+    reprocessed = signed_in_client.post(
+        f"{API}statements/{flagged.id}/reprocess/",
+        {"version": flagged.version},
+        format="json",
+    )
     assert reprocessed.status_code == 200  # re-read from the PDF: the damage is gone
     assert reprocessed.json()["status"] == "verified"
 
@@ -421,7 +429,7 @@ def test_every_route_is_404_for_another_person(api_client, user):
         ("delete", f"statements/{sid}/rows/{row.id}/", version),
         ("post", f"statements/{sid}/confirm-kinds/", {**version, "rowIds": [str(row.id)]}),
         ("put", f"statements/{sid}/participants/", {**version, "memberIds": []}),
-        ("post", f"statements/{sid}/reprocess/", None),
+        ("post", f"statements/{sid}/reprocess/", version),
         ("get", f"statements/{sid}/pdf/", None),
     ]
     for method, path, body in routes:
