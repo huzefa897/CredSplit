@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowsClockwise, PhFilePdf, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhFilePdf, PhHouse, PhTrash } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -191,6 +191,14 @@ function discard() {
         <Button
           class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
           variant="ghost"
+          @click="router.push({ name: 'home' })"
+        >
+          <PhHouse class="size-5" aria-hidden="true" />
+          Home
+        </Button>
+        <Button
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+          variant="ghost"
           title="View the PDF"
           @click="viewPdf"
         >
@@ -234,15 +242,6 @@ function discard() {
     </div>
 
     <template v-else-if="statement">
-      <Button
-        class="mb-4"
-        variant="ghost"
-        size="sm"
-        @click="router.push({ name: 'group', params: { id: statement.groupId } })"
-      >
-        Back to group
-      </Button>
-
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <h1 class="text-2xl font-semibold tracking-tight">

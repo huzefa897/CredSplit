@@ -213,3 +213,14 @@ describe('StatementView layout', () => {
     expect(view.text()).toContain('Summary')
   })
 })
+
+describe('StatementView navigation', () => {
+  it('has a Home button in the pinned bar and no Back to group', async () => {
+    const view = await mountView()
+    const buttons = view.findAll('button')
+
+    expect(buttons.some((b) => b.text() === 'Back to group')).toBe(false)
+    await buttons.find((b) => b.text() === 'Home')!.trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+  })
+})
