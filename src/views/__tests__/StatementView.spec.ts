@@ -63,7 +63,8 @@ describe('StatementView', () => {
     const view = await mountView()
 
     expect(view.get('[data-testid="status"]').text()).toBe('Verified')
-    expect(view.text()).toContain('All checks passed')
+    expect(view.text()).not.toContain('checks failed')
+    expect(view.find('#checks-heading').exists()).toBe(false)
     expect(view.text()).not.toContain('Lines in the PDF with no row')
     expect(view.findAll('button').some((b) => b.text() === 'Edit')).toBe(false)
   })
@@ -189,11 +190,10 @@ describe('StatementView after verification', () => {
 })
 
 describe('StatementView layout', () => {
-  it('puts the summary above the checks', async () => {
+  it('puts the summary first and shows no checks list once verified', async () => {
     const view = await mountView()
-    const headings = view.findAll('h2').map((h) => h.text())
-    expect(headings.indexOf('Summary')).toBeGreaterThanOrEqual(0)
-    expect(headings.indexOf('Summary')).toBeLessThan(headings.indexOf('All checks passed'))
+    expect(view.findAll('h2')[0]!.text()).toBe('Summary')
+    expect(view.text()).not.toContain('All checks passed')
   })
 
   it('shows the Verified badge with its glyph when the checks pass', async () => {

@@ -252,15 +252,16 @@ function discard() {
         <StatementSummary :rows="store.rows" />
       </section>
 
-      <section class="mb-6 glass rounded-lg border p-4 sm:p-6" aria-labelledby="checks-heading">
+      <!-- Verified means every check passed, so the checks are shown only while some fail. -->
+      <section
+        v-if="inReview"
+        class="mb-6 glass rounded-lg border p-4 sm:p-6"
+        aria-labelledby="checks-heading"
+      >
         <h2 id="checks-heading" class="mb-3 font-semibold">
-          {{
-            inReview
-              ? `${failedCount} of ${statement.checks.length} checks failed`
-              : 'All checks passed'
-          }}
+          {{ failedCount }} of {{ statement.checks.length }} checks failed
         </h2>
-        <p v-if="inReview" class="mb-3 text-sm text-muted-foreground">
+        <p class="mb-3 text-sm text-muted-foreground">
           A statement is verified only when every check passes. Correct the rows below so they agree
           with the PDF; the checks run again after every change.
         </p>
