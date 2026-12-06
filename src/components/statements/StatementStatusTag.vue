@@ -12,7 +12,7 @@ const LOOKS = {
   verified: {
     word: 'Verified',
     icon: PhCheckCircle,
-    tone: 'border-transparent bg-success-solid text-success-solid-foreground',
+    tone: 'border-success/40 text-success',
   },
   assigning: {
     word: 'Assigning',
