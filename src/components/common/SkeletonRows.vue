@@ -9,7 +9,7 @@ withDefaults(defineProps<{ rows?: number; bordered?: boolean }>(), { rows: 4 })
 </script>
 
 <template>
-  <div :class="cn('divide-y', bordered && 'rounded-xl border')">
+  <div :class="cn('divide-y', bordered && 'rounded-lg border')">
     <div
       v-for="row in rows"
       :key="row"

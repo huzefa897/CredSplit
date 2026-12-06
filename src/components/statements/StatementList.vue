@@ -14,7 +14,7 @@ const STATUS: Record<Statement['status'], string> = {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border" aria-label="Statements">
+  <ul class="divide-y rounded-lg border" aria-label="Statements">
     <li v-for="s in statements" :key="s.id">
       <button
         type="button"

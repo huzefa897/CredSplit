@@ -52,7 +52,7 @@ describe('SkeletonRows', () => {
   })
 
   it('sits in a rounded border when bordered', () => {
-    expect(mount(SkeletonRows, { props: { bordered: true } }).classes()).toContain('rounded-xl')
-    expect(mount(SkeletonRows).classes()).not.toContain('rounded-xl')
+    expect(mount(SkeletonRows, { props: { bordered: true } }).classes()).toContain('rounded-lg')
+    expect(mount(SkeletonRows).classes()).not.toContain('rounded-lg')
   })
 })

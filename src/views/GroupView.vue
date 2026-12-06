@@ -2,11 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
 import AddMemberForm from '@/components/groups/AddMemberForm.vue'
-import ArchiveConfirm from '@/components/groups/ArchiveConfirm.vue'
 import GroupForm from '@/components/groups/GroupForm.vue'
 import CardList from '@/components/groups/CardList.vue'
 import MemberList from '@/components/groups/MemberList.vue'
@@ -14,7 +14,6 @@ import StatementList from '@/components/statements/StatementList.vue'
 import UploadHistory from '@/components/statements/UploadHistory.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
@@ -25,9 +24,7 @@ const meStore = useMeStore()
 const statementsStore = useStatementsStore()
 const route = useRoute()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const groupId = computed(() => String(route.params.id))
 const group = computed(() => groupsStore.current)
 
@@ -143,14 +140,14 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
     <Button class="mb-4" variant="ghost" size="sm" @click="router.push({ name: 'groups' })">
       All groups
     </Button>
 
     <div
       v-if="groupsStore.currentStatus === 'error'"
-      class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+      class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
       role="alert"
     >
       <p class="text-sm text-destructive">{{ groupsStore.currentError }}</p>
@@ -162,7 +159,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
     <template v-else-if="group && group.id === groupId">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="truncate text-2xl font-bold tracking-tight">{{ group.name }}</h1>
+          <h1 class="truncate text-2xl font-semibold tracking-tight">{{ group.name }}</h1>
           <p class="text-sm text-muted-foreground">
             Time zone: {{ group.timeZone }}
             <span v-if="group.isArchived"> · Archived</span>
@@ -181,7 +178,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
         {{ groupError }}
       </p>
 
-      <section v-if="editing" class="mb-6 animate-rise-in rounded-xl border p-4 sm:p-6">
+      <section v-if="editing" class="mb-6 animate-rise-in rounded-lg border p-4 sm:p-6">
         <GroupForm
           submit-label="Save changes"
           :initial-name="group.name"
@@ -191,16 +188,10 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
           @submit="saveGroup"
           @cancel="((editing = false), (groupError = null))"
         />
+        <div class="mt-6 border-t pt-6">
+          <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
+        </div>
       </section>
-
-      <ArchiveConfirm
-        v-if="confirmingArchive"
-        class="mb-6"
-        :group-name="group.name"
-        :busy="busy"
-        @confirm="archive"
-        @cancel="confirmingArchive = false"
-      />
 
       <h2 class="mb-3 font-semibold">Members</h2>
       <MemberList
@@ -215,17 +206,15 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
         {{ memberError }}
       </p>
 
-      <div v-if="!group.isArchived" class="mt-6">
-        <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
-      </div>
-
       <section class="mt-10" aria-labelledby="statements-heading">
         <div class="mb-3 flex items-center justify-between gap-3">
           <h2 id="statements-heading" class="font-semibold">Statements</h2>
           <Button
             v-if="!group.isArchived"
             size="sm"
-            @click="router.push({ name: 'statement-upload', params: { id: groupId } })"
+            @click="
+              router.push({ name: 'create-files', params: { id: groupId }, query: { bank: 'anz' } })
+            "
           >
             Upload a statement
           </Button>
@@ -288,5 +277,16 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
         <SkeletonRows :rows="3" bordered />
       </div>
     </LoadingRegion>
+
+    <ConfirmDialog
+      v-if="group"
+      v-model:open="confirmingArchive"
+      :title="`Archive ${group.name}?`"
+      description="It becomes read-only and leaves your active list. You can restore it later."
+      confirm-label="Archive group"
+      destructive
+      :busy="busy"
+      @confirm="archive"
+    />
   </AppLayout>
 </template>

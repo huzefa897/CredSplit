@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import MemberList from '@/components/groups/MemberList.vue'
@@ -12,6 +12,11 @@ function mountList(props = {}) {
     attachTo: document.body,
   })
 }
+
+const clickDialog = (text: string) =>
+  [...document.body.querySelectorAll('[role="alertdialog"] button')]
+    .find((b) => b.textContent?.trim() === text)!
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }))
 
 describe('MemberList', () => {
   it('marks the owner and inactive members', () => {
@@ -47,17 +52,49 @@ describe('MemberList', () => {
     expect(list.emitted('rename')).toBeUndefined()
   })
 
-  it('emits deactivate, reactivate and delete', async () => {
+  it('reactivates at once, but asks before deactivating or deleting', async () => {
     const list = mountList()
-    await list.get('[aria-label="Deactivate Alex"]').trigger('click')
     await list.get('[aria-label="Reactivate Jo"]').trigger('click')
-    await list.get('[aria-label="Delete Alex"]').trigger('click')
+    expect(list.emitted('setActive')).toEqual([['m-jo', true]])
 
+    await list.get('[aria-label="Deactivate Alex"]').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Deactivate Alex?')
+    expect(list.emitted('setActive')).toHaveLength(1)
+    clickDialog('Deactivate member')
     expect(list.emitted('setActive')).toEqual([
-      ['m-alex', false],
       ['m-jo', true],
+      ['m-alex', false],
     ])
+
+    await list.get('[aria-label="Delete Alex"]').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Delete Alex?')
+    expect(list.emitted('remove')).toBeUndefined()
+    clickDialog('Delete member')
     expect(list.emitted('remove')).toEqual([['m-alex']])
+  })
+
+  it('does nothing when the question is cancelled', async () => {
+    const list = mountList()
+    await list.get('[aria-label="Delete Alex"]').trigger('click')
+    await flushPromises()
+    clickDialog('Cancel')
+    await flushPromises()
+
+    expect(list.emitted('remove')).toBeUndefined()
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull()
+  })
+
+  it('shows rename, deactivate and delete as icons with names', () => {
+    const row = mountList().get('[data-member="Alex"]')
+
+    for (const name of ['Rename', 'Deactivate', 'Delete']) {
+      const button = row.get(`[aria-label="${name} Alex"]`)
+      expect(button.find('svg').exists()).toBe(true)
+      expect(button.attributes('title')).toBe(`${name} Alex`)
+      expect(button.text()).toBe('')
+    }
   })
 
   it('is read-only for an archived group', () => {

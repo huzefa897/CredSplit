@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
@@ -8,7 +8,6 @@ import GroupForm from '@/components/groups/GroupForm.vue'
 import GroupList from '@/components/groups/GroupList.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
@@ -16,9 +15,7 @@ import { useMeStore } from '@/stores/me'
 const groupsStore = useGroupsStore()
 const meStore = useMeStore()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
 const creating = ref(false)
@@ -60,13 +57,13 @@ function open(id: string) {
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
     <div class="mb-6 flex items-center justify-between gap-4">
-      <h1 class="text-2xl font-bold tracking-tight">Groups</h1>
+      <h1 class="text-2xl font-semibold tracking-tight">Groups</h1>
       <Button v-if="!creating" @click="creating = true">New group</Button>
     </div>
 
-    <section v-if="creating" class="mb-6 animate-rise-in rounded-xl border p-4 sm:p-6">
+    <section v-if="creating" class="mb-6 animate-rise-in rounded-lg border p-4 sm:p-6">
       <h2 class="mb-4 font-semibold">New group</h2>
       <GroupForm
         submit-label="Create group"
@@ -80,7 +77,7 @@ function open(id: string) {
 
     <div
       v-if="groupsStore.groupsStatus === 'error'"
-      class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+      class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
       role="alert"
     >
       <p class="text-sm text-destructive">{{ groupsStore.groupsError }}</p>
@@ -95,7 +92,7 @@ function open(id: string) {
 
     <GroupList v-else-if="groupsStore.groups.length" :groups="groupsStore.groups" @open="open" />
 
-    <p v-else class="rounded-xl border p-6 text-sm text-muted-foreground">
+    <p v-else class="rounded-lg border p-6 text-sm text-muted-foreground">
       You have no groups yet. Create one for the people who share a credit card.
     </p>
 
@@ -107,7 +104,7 @@ function open(id: string) {
       <div v-if="showArchived" class="mt-3">
         <div
           v-if="groupsStore.archivedStatus === 'error'"
-          class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+          class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
           role="alert"
         >
           <p class="text-sm text-destructive">{{ groupsStore.archivedError }}</p>

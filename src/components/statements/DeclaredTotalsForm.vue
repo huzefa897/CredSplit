@@ -39,7 +39,7 @@ function submit() {
 </script>
 
 <template>
-  <form class="space-y-3 rounded-xl border p-4" @submit.prevent="submit">
+  <form class="space-y-3 rounded-lg border p-4" @submit.prevent="submit">
     <p class="text-sm">
       These totals couldn't be read from the PDF. Type them as page 1 of the statement shows them.
     </p>
@@ -52,7 +52,7 @@ function submit() {
         v-model="values[name]"
         inputmode="decimal"
         autocomplete="off"
-        class="h-8 w-48 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="field w-48"
       />
     </div>
     <p v-if="problem ?? error" class="text-sm text-destructive" role="alert">

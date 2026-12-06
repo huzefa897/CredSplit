@@ -9,11 +9,11 @@ const emit = defineEmits<{ open: [id: string] }>()
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border">
+  <ul class="divide-y rounded-lg border">
     <li v-for="group in groups" :key="group.id">
       <button
         type="button"
-        class="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        class="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
         @click="emit('open', group.id)"
       >
         <span class="flex-1 truncate font-medium">{{ group.name }}</span>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatDate, formatDateTime } from '@/utils/dates'
+import { formatDate, formatDateTime, formatDayHeading } from '@/utils/dates'
 
 describe('formatDate', () => {
   it('shows the statement’s own date whatever the time zone', () => {
@@ -17,5 +17,12 @@ describe('formatDateTime', () => {
   it('shows a moment and leaves nonsense alone', () => {
     expect(formatDateTime('2026-12-06T10:30:00Z')).toContain('2026')
     expect(formatDateTime('never')).toBe('never')
+  })
+})
+
+describe('formatDayHeading', () => {
+  it('shows the weekday and day from the date’s own parts', () => {
+    expect(formatDayHeading('2026-08-11')).toMatch(/Tue,? 11 Aug/)
+    expect(formatDayHeading('nope')).toBe('nope')
   })
 })

@@ -25,4 +25,21 @@ describe('CardList', () => {
     expect(text).toContain('Shared by everyone')
     expect(text).toContain('Alex’s own')
   })
+
+  it('marks a card nobody has confirmed with a dashed amber outline, a glyph and words', () => {
+    const wrapper = mount(CardList, {
+      props: {
+        members,
+        cards: [testCard, { ...testCard, id: 'c-2', last4: '9002', confirmed: true }],
+      },
+    })
+    const [open, confirmed] = wrapper.findAll('li')
+
+    expect(open!.attributes('data-unconfirmed')).toBeDefined()
+    expect(open!.classes()).toEqual(expect.arrayContaining(['border-dashed', 'border-warning']))
+    expect(open!.text()).toContain('Not confirmed')
+    expect(open!.find('svg').exists()).toBe(true)
+    expect(confirmed!.attributes('data-unconfirmed')).toBeUndefined()
+    expect(confirmed!.text()).not.toContain('Not confirmed')
+  })
 })

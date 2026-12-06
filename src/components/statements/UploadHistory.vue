@@ -12,7 +12,7 @@ const RESULT: Record<string, string> = {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border text-sm" aria-label="Upload history">
+  <ul class="divide-y rounded-lg border text-sm" aria-label="Upload history">
     <li v-for="a in attempts" :key="a.id" class="flex flex-wrap items-center gap-x-3 px-4 py-2">
       <span class="min-w-0 flex-1 truncate">{{ a.fileName }}</span>
       <span class="text-muted-foreground">{{ RESULT[a.result] ?? a.result }}</span>

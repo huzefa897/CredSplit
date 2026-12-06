@@ -4,14 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import router from '@/router'
 import { ApiError } from '@/services/apiError'
-import { authService } from '@/services/auth.service'
-import { meService } from '@/services/me.service'
+import { groupService } from '@/services/group.service'
+import { statementService } from '@/services/statement.service'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
-import { resetMeService, testMe } from '@/test/mocks/meService'
+import { resetGroupService, testGroup } from '@/test/mocks/groupService'
+import { resetMeService } from '@/test/mocks/meService'
+import { resetStatementService, testStatement } from '@/test/mocks/statementService'
 import HomeView from '@/views/HomeView.vue'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/services/me.service', () => import('@/test/mocks/meService'))
+vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
+vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
+
+const mounted: { unmount(): void }[] = []
 
 async function mountHome() {
   signInAs()
@@ -20,60 +26,81 @@ async function mountHome() {
   await router.push({ name: 'home', force: true })
   const view = mount(HomeView, { global: { plugins: [pinia, router] } })
   mounted.push(view)
+  await flushPromises()
   return view
 }
 
-const mounted: { unmount(): void }[] = []
-
-afterEach(() => {
-  mounted.splice(0).forEach((view) => view.unmount())
-})
+afterEach(() => mounted.splice(0).forEach((view) => view.unmount()))
 
 beforeEach(() => {
   resetAuthService()
   resetMeService()
+  resetGroupService()
+  resetStatementService()
 })
 
 describe('HomeView', () => {
-  it('shows a skeleton while the account loads', async () => {
-    vi.mocked(meService.getMe).mockReturnValue(new Promise(() => {}))
+  it('shows a skeleton while the overview loads', async () => {
+    vi.mocked(groupService.list).mockReturnValue(new Promise(() => {}))
     const view = await mountHome()
-    await flushPromises()
 
-    expect(view.get('[role="status"]').text()).toBe('Loading your account…')
+    expect(view.get('[role="status"]').text()).toBe('Loading your overview…')
   })
 
-  it('shows who the backend says is signed in', async () => {
+  it('shows my groups at a glance, with a link to all of them', async () => {
     const view = await mountHome()
-    await flushPromises()
+    const groups = view.get('section[aria-label="Your groups"]')
 
-    expect(view.text()).toContain("You're signed in")
-    expect(view.text()).toContain(testMe.email)
-    expect(view.get('header').text()).toContain(testMe.name)
+    expect(groups.text()).toContain('Flat 12')
+    expect(groups.text()).toContain('2 active members')
+    expect(groups.find('a[href="/groups"]').exists()).toBe(true)
   })
 
-  it('shows a failure as an error with a retry, never as an empty account', async () => {
-    vi.mocked(meService.getMe).mockRejectedValueOnce(new ApiError('network'))
+  it('lists the statements in review as needing attention', async () => {
+    vi.mocked(statementService.list).mockResolvedValue([
+      testStatement,
+      { ...testStatement, id: 's-2', status: 'in_review' },
+    ])
     const view = await mountHome()
-    await flushPromises()
+    const attention = view.get('section[aria-label="Needs attention"]')
+
+    expect(attention.findAll('li')).toHaveLength(1)
+    expect(attention.text()).toContain('In review')
+  })
+
+  it('says plainly that nothing needs attention', async () => {
+    const view = await mountHome()
+
+    expect(view.get('section[aria-label="Needs attention"]').text()).toContain(
+      'Nothing needs your attention',
+    )
+  })
+
+  it('opens a statement from the list', async () => {
+    vi.mocked(statementService.list).mockResolvedValue([{ ...testStatement, status: 'in_review' }])
+    const view = await mountHome()
+    await view.get('section[aria-label="Needs attention"] button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+  })
+
+  it('invites me to create a group when I have none', async () => {
+    vi.mocked(groupService.list).mockResolvedValue([])
+    const view = await mountHome()
+
+    expect(view.text()).toContain('You have no groups yet')
+    expect(view.find('a[href="/groups"]').exists()).toBe(true)
+  })
+
+  it('shows a failure as an error with a retry, never as an empty overview', async () => {
+    vi.mocked(groupService.list).mockRejectedValueOnce(new ApiError('network'))
+    const view = await mountHome()
 
     expect(view.get('[role="alert"]').text()).toContain("Couldn't reach the server")
+    expect(view.text()).not.toContain('Nothing needs your attention')
 
     await view.get('[role="alert"] button').trigger('click')
     await flushPromises()
-
     expect(view.find('[role="alert"]').exists()).toBe(false)
-    expect(view.text()).toContain(testMe.email)
-  })
-
-  it('logs out and returns to login', async () => {
-    const view = await mountHome()
-    await flushPromises()
-
-    await view.get('header button').trigger('click')
-    await flushPromises()
-
-    expect(authService.logout).toHaveBeenCalled()
-    expect(router.currentRoute.value.name).toBe('login')
+    expect(view.text()).toContain(testGroup.name)
   })
 })

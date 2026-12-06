@@ -1,7 +1,15 @@
 <script setup lang="ts">
+import {
+  PhArrowsClockwise,
+  PhCaretDown,
+  PhFilePdf,
+  PhMagnifyingGlass,
+  PhTrash,
+} from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import BackBar from '@/components/layout/BackBar.vue'
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
@@ -14,11 +22,11 @@ import CorrectionLog from '@/components/statements/CorrectionLog.vue'
 import NewCardsPrompt from '@/components/statements/NewCardsPrompt.vue'
 import ReprocessConfirm from '@/components/statements/ReprocessConfirm.vue'
 import ParticipantPicker from '@/components/statements/ParticipantPicker.vue'
+import StatementStatusTag from '@/components/statements/StatementStatusTag.vue'
 import StatementSummary from '@/components/statements/StatementSummary.vue'
 import UnmatchedLines from '@/components/statements/UnmatchedLines.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
@@ -33,9 +41,7 @@ const groupsStore = useGroupsStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const id = computed(() => String(route.params.id))
 const statement = computed(() => (store.current?.id === id.value ? store.current : null))
 const inReview = computed(() => statement.value?.status === 'in_review')
@@ -82,6 +88,29 @@ watch(id, (next) => {
   confirmingDiscard.value = false
   void store.loadStatement(next)
 })
+
+// A long statement is searched by description, kind or amount; the table shows what matches.
+const query = ref('')
+const shownRows = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return store.rows
+  return store.rows.filter(
+    (r) =>
+      r.description.toLowerCase().includes(q) ||
+      r.kind.includes(q) ||
+      formatCents(r.amountCents).toLowerCase().includes(q),
+  )
+})
+
+// A long statement shows its first rows and the person opens more. In review every row stays
+// shown, so a failed one is never behind a button.
+const PAGE = 15
+const limit = ref(PAGE)
+const visibleRows = computed(() =>
+  inReview.value ? shownRows.value : shownRows.value.slice(0, limit.value),
+)
+const hiddenCount = computed(() => shownRows.value.length - visibleRows.value.length)
+watch(query, () => (limit.value = PAGE))
 
 const kindRows = computed(() =>
   store.rows.filter((r) => statement.value?.kindReviewRowIds.includes(r.id)),
@@ -185,10 +214,47 @@ function discard() {
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
+    <!-- The actions stay pinned where the nav is, so they never need a scroll to the bottom. -->
+    <template v-if="statement" #bar>
+      <BackBar label="Back to your statements" @back="router.push({ name: 'statements' })">
+        <Button
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+          variant="ghost"
+          title="View the PDF"
+          @click="viewPdf"
+        >
+          <PhFilePdf class="size-5" aria-hidden="true" />
+          View PDF
+        </Button>
+        <Button
+          v-if="inReview"
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+          variant="ghost"
+          title="Re-read with latest parser"
+          :disabled="busy"
+          @click="confirmingReprocess = true"
+        >
+          <PhArrowsClockwise class="size-5" aria-hidden="true" />
+          Re-read
+        </Button>
+        <Button
+          v-if="statement.status !== 'finalised'"
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs text-destructive hover:text-destructive"
+          variant="ghost"
+          title="Discard statement"
+          :disabled="busy"
+          @click="confirmingDiscard = true"
+        >
+          <PhTrash class="size-5" aria-hidden="true" />
+          Discard
+        </Button>
+      </BackBar>
+    </template>
+
     <div
       v-if="store.currentStatus === 'error'"
-      class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"
+      class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
       role="alert"
     >
       <p class="text-sm text-destructive">{{ store.currentError }}</p>
@@ -198,18 +264,9 @@ function discard() {
     </div>
 
     <template v-else-if="statement">
-      <Button
-        class="mb-4"
-        variant="ghost"
-        size="sm"
-        @click="router.push({ name: 'group', params: { id: statement.groupId } })"
-      >
-        Back to group
-      </Button>
-
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="text-2xl font-bold tracking-tight">
+          <h1 class="text-2xl font-semibold tracking-tight">
             Statement
             <span v-if="statement.accountLast4">••{{ statement.accountLast4 }}</span>
           </h1>
@@ -218,15 +275,7 @@ function discard() {
             {{ statement.rowCount }} transactions
           </p>
         </div>
-        <span
-          class="rounded-full border px-3 py-1 text-xs font-medium"
-          :class="inReview ? 'border-destructive/40 text-destructive' : 'text-emerald-700'"
-          data-testid="status"
-        >
-          {{
-            inReview ? 'In review' : statement.status === 'verified' ? 'Verified' : statement.status
-          }}
-        </span>
+        <StatementStatusTag :status="statement.status" data-testid="status" />
       </div>
 
       <p
@@ -257,15 +306,21 @@ function discard() {
         @cancel="confirmingReprocess = false"
       />
 
-      <section class="mb-6 rounded-xl border p-4 sm:p-6" aria-labelledby="checks-heading">
+      <section v-if="isVerified" class="mb-6" aria-labelledby="summary-heading">
+        <h2 id="summary-heading" class="mb-3 font-semibold">Summary</h2>
+        <StatementSummary :rows="store.rows" />
+      </section>
+
+      <!-- Verified means every check passed, so the checks are shown only while some fail. -->
+      <section
+        v-if="inReview"
+        class="mb-6 glass rounded-lg border p-4 sm:p-6"
+        aria-labelledby="checks-heading"
+      >
         <h2 id="checks-heading" class="mb-3 font-semibold">
-          {{
-            inReview
-              ? `${failedCount} of ${statement.checks.length} checks failed`
-              : 'All checks passed'
-          }}
+          {{ failedCount }} of {{ statement.checks.length }} checks failed
         </h2>
-        <p v-if="inReview" class="mb-3 text-sm text-muted-foreground">
+        <p class="mb-3 text-sm text-muted-foreground">
           A statement is verified only when every check passes. Correct the rows below so they agree
           with the PDF; the checks run again after every change.
         </p>
@@ -310,11 +365,11 @@ function discard() {
       </template>
 
       <template v-if="isVerified">
-        <section class="mb-6" aria-labelledby="summary-heading">
-          <h2 id="summary-heading" class="mb-3 font-semibold">Summary</h2>
-          <StatementSummary :rows="store.rows" />
-        </section>
-        <section class="mb-6" aria-labelledby="people-heading">
+        <section
+          v-if="!statement.participantIds.length"
+          class="mb-6"
+          aria-labelledby="people-heading"
+        >
           <h2 id="people-heading" class="mb-3 font-semibold">People</h2>
           <ParticipantPicker
             v-if="members.length"
@@ -342,17 +397,67 @@ function discard() {
       </template>
 
       <section aria-labelledby="rows-heading">
-        <h2 id="rows-heading" class="mb-3 font-semibold">Transactions</h2>
-        <RowTable
-          ref="rowTable"
-          :rows="store.rows"
-          :checks="statement.checks"
-          :editable="inReview"
-          :busy="busy"
-          :error="formError"
-          @edit="editRow"
-          @remove="removeRow"
-        />
+        <div class="mb-3 flex items-baseline justify-between gap-3">
+          <h2 id="rows-heading" class="font-semibold">Transactions</h2>
+          <p class="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+            {{ query.trim() ? `${shownRows.length} of ${store.rows.length}` : store.rows.length }}
+          </p>
+        </div>
+        <div class="border-run mb-3">
+          <PhMagnifyingGlass
+            class="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            v-model="query"
+            type="search"
+            class="field w-full bg-card pl-9"
+            placeholder="Search transactions"
+            aria-label="Search transactions"
+          />
+        </div>
+        <p
+          v-if="query.trim() && !shownRows.length"
+          class="glass rounded-lg border p-4 text-sm text-muted-foreground"
+        >
+          No transactions match “{{ query.trim() }}”.
+        </p>
+        <div class="relative">
+          <RowTable
+            v-show="shownRows.length"
+            ref="rowTable"
+            :rows="visibleRows"
+            :checks="statement.checks"
+            :editable="inReview"
+            :busy="busy"
+            :error="formError"
+            @edit="editRow"
+            @remove="removeRow"
+          />
+          <!-- The rest is behind a blurred fade with a small arrow: opening it shows the next rows. -->
+          <div
+            v-if="hiddenCount > 0"
+            class="absolute inset-x-0 bottom-0 flex h-28 items-end justify-center rounded-b-lg"
+            data-testid="show-more"
+          >
+            <div
+              class="pointer-events-none absolute inset-0 rounded-b-lg bg-gradient-to-t from-background via-background/70 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_top,black_45%,transparent)]"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="relative mb-2 flex min-h-11 flex-col items-center gap-0.5 rounded-full px-4 text-[11px] font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              @click="limit += PAGE"
+            >
+              <PhCaretDown
+                class="size-5 animate-bounce motion-reduce:animate-none"
+                weight="bold"
+                aria-hidden="true"
+              />
+              Show more · {{ hiddenCount }} left
+            </button>
+          </div>
+        </div>
         <p class="mt-2 text-xs text-muted-foreground tabular-nums">
           Opening {{ formatCents(statement.openingBalanceCents) }} · closing
           {{ formatCents(statement.closingBalanceCents) }}
@@ -364,25 +469,6 @@ function discard() {
         <CorrectionLog :corrections="statement.corrections" />
       </section>
 
-      <div class="mt-8 flex flex-wrap gap-2 border-t pt-4">
-        <Button variant="outline" @click="viewPdf">View the PDF</Button>
-        <Button
-          v-if="inReview"
-          variant="outline"
-          :disabled="busy"
-          @click="confirmingReprocess = true"
-        >
-          Re-read with latest parser
-        </Button>
-        <Button
-          v-if="statement.status !== 'finalised'"
-          variant="outline"
-          :disabled="busy"
-          @click="confirmingDiscard = true"
-        >
-          Discard statement
-        </Button>
-      </div>
       <p v-if="pdfError" class="mt-2 text-sm text-destructive" role="alert">{{ pdfError }}</p>
       <p v-if="inReview" class="mt-2 text-xs text-muted-foreground">
         Re-reading starts again from the kept PDF and drops the corrections made so far.

@@ -1,16 +1,25 @@
 <script setup lang="ts">
+import CredSplitMark from '@/components/brand/CredSplitMark.vue'
+
 const appName = import.meta.env.VITE_APP_NAME || 'App'
 </script>
 
 <template>
-  <main class="flex min-h-screen items-center justify-center bg-muted p-4">
-    <section
-      class="w-full max-w-[480px] animate-page-in rounded-2xl bg-card px-6 py-10 text-card-foreground shadow-lg sm:px-10"
-    >
-      <p class="mb-8 text-center text-sm font-semibold tracking-wide text-muted-foreground">
-        {{ appName }}
-      </p>
+  <!-- On the same coloured wash as the app, one centred glass card; phone first. -->
+  <main class="flex min-h-dvh flex-col items-center justify-center p-4">
+    <div class="mb-6 flex animate-page-in flex-col items-center gap-3">
+      <span
+        class="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md"
+        aria-hidden="true"
+      >
+        <CredSplitMark class="size-9" />
+      </span>
+      <p class="text-lg font-semibold tracking-tight">{{ appName }}</p>
+    </div>
 
+    <section
+      class="w-full max-w-md animate-page-in rounded-xl border glass px-6 py-8 text-card-foreground shadow-lg sm:px-10 sm:py-10"
+    >
       <slot />
     </section>
   </main>
