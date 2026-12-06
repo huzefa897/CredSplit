@@ -91,3 +91,38 @@ describe('StatementsView', () => {
     expect(view.text()).toContain('Flat 12')
   })
 })
+
+describe('StatementsView drafts', () => {
+  const assigning = { ...testStatement, id: 's-3', status: 'assigning' as const }
+
+  it('shows the drafts when nothing has been split yet', async () => {
+    const view = await mountView()
+    const pressed = view.findAll('button[aria-pressed="true"]')
+
+    expect(pressed[0]!.text()).toContain('Drafts')
+    expect(view.text()).toContain('Flat 12')
+  })
+
+  it('keeps statements that have not been split out of the Statements tab', async () => {
+    vi.mocked(statementService.list).mockResolvedValue([testStatement, assigning])
+    const view = await mountView()
+
+    expect(view.get('button[aria-pressed="true"]').text()).toContain('Statements')
+    expect(view.findAll('ul[aria-label="Statements"] > li')).toHaveLength(1)
+    const tabs = view.findAll('[aria-label="Show"] button')
+    expect(tabs[0]!.text()).toContain('1')
+    expect(tabs[1]!.text()).toContain('1')
+
+    await tabs[1]!.trigger('click')
+    expect(view.get('button[aria-pressed="true"]').text()).toContain('Drafts')
+    expect(view.text()).toContain('Verified')
+    expect(view.text()).not.toContain('Assigning')
+  })
+
+  it('says so when nothing has been split', async () => {
+    const view = await mountView()
+    await view.findAll('[aria-label="Show"] button')[0]!.trigger('click')
+
+    expect(view.text()).toContain('Nothing has been split yet')
+  })
+})

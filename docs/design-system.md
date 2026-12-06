@@ -77,6 +77,10 @@ colour (warning text on its own subtle fill is under 4.5:1).
 
 On a phone each transaction is a small card under a day heading (`Tue, 11 Aug`), so the date is not repeated; the description and amount lead, a tag (a word in a pill) marks anything that is not a plain purchase (payment, refund, fee, interest), credits are green, and the running balance is left out unless the statement is in review or the row is flagged. A search box filters by description, kind or amount and says how many match. The search box has a thin line of the Create gradient running around it (`border-run`; still under reduced motion). Only the first 15 rows show: the rest sit behind a blurred fade with a small down arrow and "Show more · N left", and each tap opens 15 more (a search pages the same way). While a statement is in review every row stays shown, so a failed row is never hidden. From the `md` width up it is the full table with its date, kind and balance columns.
 
+## The Statements page
+
+Two tabs with a count each: **Statements** (split: assigning or final) and **Drafts** (not split yet: in review or verified, the ones in review first under "Needs attention"). It opens on Drafts while nothing has been split. Splitting arrives with phase 04, so until then every statement is a draft.
+
 ## The sign-in page
 
 `AuthLayout` puts one centred glass card (`max-w-md`) on the same coloured wash as the app, under the app mark (`CredSplitMark`, a credit card cracked in two along a zigzag, white on a purple rounded square; also the favicon) and the app name. `LoginView` has a 24px heading, one line under it, the Google button (a `bg-card` outline button, 48px tall) and a note with a lock glyph. The local dev sign-in stays a dashed secondary block under it.
