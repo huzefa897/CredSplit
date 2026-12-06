@@ -28,6 +28,11 @@ async function mountView() {
   return view
 }
 
+const dialogButton = (text: string) =>
+  [...document.body.querySelectorAll('[role="alertdialog"] button')].find(
+    (b) => b.textContent?.trim() === text,
+  ) as HTMLButtonElement
+
 const buttonByText = (view: Awaited<ReturnType<typeof mountView>>, text: string) =>
   view.findAll('button').find((b) => b.text() === text)!
 
@@ -94,8 +99,17 @@ describe('GroupView', () => {
     expect(view.get('h1').text()).toBe('Flat 12')
   })
 
+  it('has no add-member bar on the page, only in Edit group', async () => {
+    const view = await mountView()
+    expect(view.find('#new-member-name').exists()).toBe(false)
+
+    await buttonByText(view, 'Edit group').trigger('click')
+    expect(view.find('#new-member-name').exists()).toBe(true)
+  })
+
   it('adds a member and clears the field once the backend accepts it', async () => {
     const view = await mountView()
+    await buttonByText(view, 'Edit group').trigger('click')
     await view.get('#new-member-name').setValue('Sam')
     await view.get('#new-member-name').element.closest('form')!.dispatchEvent(new Event('submit'))
     await flushPromises()
@@ -111,6 +125,9 @@ describe('GroupView', () => {
     const view = await mountView()
     await view.get('[aria-label="Deactivate Alex"]').trigger('click')
     await flushPromises()
+    expect(groupService.updateMember).not.toHaveBeenCalled()
+    dialogButton('Deactivate member').click()
+    await flushPromises()
 
     expect(view.get('[role="alert"]').text()).toBe('A group needs at least one active member.')
   })
@@ -120,12 +137,14 @@ describe('GroupView', () => {
     await buttonByText(view, 'Archive').trigger('click')
     expect(groupService.archive).not.toHaveBeenCalled()
 
-    await buttonByText(view, 'Archive group').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Archive Flat 12?')
+    dialogButton('Archive group').click()
     await flushPromises()
 
     expect(groupService.archive).toHaveBeenCalledWith('g-1')
     expect(view.text()).toContain('Archived')
-    expect(view.find('#new-member-name').exists()).toBe(false)
+    expect(buttonByText(view, 'Edit group')).toBeUndefined()
     expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(false)
     expect(buttonByText(view, 'Restore group').exists()).toBe(true)
   })
@@ -137,7 +156,7 @@ describe('GroupView', () => {
     await flushPromises()
 
     expect(groupService.restore).toHaveBeenCalledWith('g-1')
-    expect(view.find('#new-member-name').exists()).toBe(true)
+    expect(buttonByText(view, 'Edit group')).toBeDefined()
   })
 
   it('shows a refused restore inline', async () => {
