@@ -191,8 +191,8 @@ function discard() {
         <Button
           class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
           variant="ghost"
-          title="Back to the group"
-          @click="router.push({ name: 'group', params: { id: statement.groupId } })"
+          title="Back to your statements"
+          @click="router.push({ name: 'statements' })"
         >
           <PhArrowUUpLeft class="size-5" aria-hidden="true" />
           Back

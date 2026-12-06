@@ -215,12 +215,12 @@ describe('StatementView layout', () => {
 })
 
 describe('StatementView navigation', () => {
-  it('has a curved Back arrow in the pinned bar that returns to the group', async () => {
+  it('has a curved Back arrow in the pinned bar that returns to the statements list', async () => {
     const view = await mountView()
     const buttons = view.findAll('button')
 
     expect(buttons.some((b) => b.text() === 'Home')).toBe(false)
     await buttons.find((b) => b.text() === 'Back')!.trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group'))
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statements'))
   })
 })
