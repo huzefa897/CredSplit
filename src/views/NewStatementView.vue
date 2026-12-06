@@ -12,7 +12,7 @@ import { useAutoRetry } from '@/composables/useAutoRetry'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useCreateStatementStore } from '@/stores/createStatement'
 import { bankById } from '@/utils/banks'
-import { createFilesRoute } from '@/utils/createFlow'
+import { createFilesRoute, goBack } from '@/utils/createFlow'
 
 // Step 2 of the new-statement journey (bank, group, files, members): which group is it for?
 const createStore = useCreateStatementStore()
@@ -35,10 +35,9 @@ onMounted(() => {
   void createStore.loadGroups()
 })
 
-// Back goes to where the journey started; with no history (a direct link) it goes home.
+// Back follows the history to where the journey started; with none (a direct link) it goes home.
 function back() {
-  if (window.history.state?.back) router.back()
-  else void router.push({ name: 'home' })
+  goBack(router, { name: 'home' })
 }
 
 function proceed() {

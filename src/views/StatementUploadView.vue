@@ -15,7 +15,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { useCreateStatementStore } from '@/stores/createStatement'
 import { useMeStore } from '@/stores/me'
 import { bankById } from '@/utils/banks'
-import { createDoneRoute, createGroupRoute } from '@/utils/createFlow'
+import { createDoneRoute, createGroupRoute, goBack } from '@/utils/createFlow'
 import { UploadRefused } from '@/utils/statementErrors'
 
 const createStore = useCreateStatementStore()
@@ -81,7 +81,7 @@ const openExisting = () => {
     <template #bar>
       <BackBar
         label="Back to the group step"
-        @back="router.push(createGroupRoute(bank?.id ?? 'anz'))"
+        @back="goBack(router, createGroupRoute(bank?.id ?? 'anz'))"
       />
     </template>
     <h1 class="mb-1 text-2xl font-semibold tracking-tight">Attach the statement</h1>
