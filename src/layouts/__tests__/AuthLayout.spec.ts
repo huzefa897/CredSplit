@@ -10,6 +10,6 @@ describe('AuthLayout', () => {
     expect(layout.get('section').text()).toBe('Sign in')
     expect(layout.get('section').classes()).toEqual(expect.arrayContaining(['glass', 'max-w-md']))
     expect(layout.get('main').classes()).not.toContain('bg-muted')
-    expect(layout.get('main svg').exists()).toBe(true)
+    expect(layout.find('main svg').exists()).toBe(true)
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCreditCard } from '@phosphor-icons/vue'
+import CredSplitMark from '@/components/brand/CredSplitMark.vue'
 
 const appName = import.meta.env.VITE_APP_NAME || 'App'
 </script>
@@ -12,7 +12,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'App'
         class="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-md"
         aria-hidden="true"
       >
-        <PhCreditCard class="size-8" weight="fill" />
+        <CredSplitMark class="size-9" />
       </span>
       <p class="text-lg font-semibold tracking-tight">{{ appName }}</p>
     </div>

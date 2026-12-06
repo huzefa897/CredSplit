@@ -79,7 +79,7 @@ On a phone each transaction is a small card under a day heading (`Tue, 11 Aug`),
 
 ## The sign-in page
 
-`AuthLayout` puts one centred glass card (`max-w-md`) on the same coloured wash as the app, under a small app mark (a purple rounded square with a card glyph) and the app name. `LoginView` has a 24px heading, one line under it, the Google button (a `bg-card` outline button, 48px tall) and a note with a lock glyph. The local dev sign-in stays a dashed secondary block under it.
+`AuthLayout` puts one centred glass card (`max-w-md`) on the same coloured wash as the app, under the app mark (`CredSplitMark`, a credit card cracked in two along a zigzag, white on a purple rounded square; also the favicon) and the app name. `LoginView` has a 24px heading, one line under it, the Google button (a `bg-card` outline button, 48px tall) and a note with a lock glyph. The local dev sign-in stays a dashed secondary block under it.
 
 ## The statement reading card
 
