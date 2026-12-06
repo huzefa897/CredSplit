@@ -6,10 +6,11 @@ The `groups` app and its screens. The product rules (G1 to G5, M1 to M6, P1 to P
 
 - **`ExpenseGroup`**: UUID id, `owner` (a person), `name`, `time_zone` (an IANA name), `archived_at` (null while active). Unique `(owner, lower(name))` among active groups. Named so it never clashes with Django's auth `Group`.
 - **`Member`**: UUID id, `group`, `name`, `is_active`, and a nullable `user`. `user` is the extension point for linking a member to an account (phase 08): today only the owner's member has it, set to the owner, and `is_owner` is computed from it. It is never in the API. Unique `(group, lower(name))` and `(group, user)`.
-- **`GroupActivity`**: who changed what and when (`group_created`, `member_renamed`, …). Written by `services.py` only; read-only in admin; no API yet (the audit screen is phase 07).
+- **`GroupActivity`**: who changed what and when (`group_created`, `member_renamed`, …). Written by `services.py` only; no API yet (the audit screen is phase 07).
 
 ## Rules in code
 
+- **Admin is view-only** for groups, members and activity: every change goes through `services.py`, so the rules hold and the activity is recorded.
 - **Access:** `queries.groups_for_user(user)` is the only access rule and every view starts from it, so another person's group or member is a 404 and never in a list. Phase 08 widens it for linked members.
 - **Logic:** `services.py`, one transaction per call, each writing its activity row. Every write first row-locks the group and re-reads it (`_lock`), and member writes also re-read the member (`_lock_member`), so its rules (archived, last active member, the member's own state) are checked against the stored state, never a copy loaded before a concurrent change. A member deleted meanwhile is a 404, never re-created by saving the old copy. A member `PATCH` with both `name` and `isActive` is one transaction: if either part is refused, nothing changes. Views and serializers stay thin.
 - **Conflicts** are 409 with a `code`: `group_archived`, `name_taken` (restoring into a name an active group now uses), `owner_member`, `last_active_member`, `member_in_use`. Duplicate names on create or rename are 400 on `name`.

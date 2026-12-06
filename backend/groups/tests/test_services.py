@@ -212,3 +212,15 @@ def test_a_stale_copy_of_an_already_inactive_member_records_nothing():
 
     actions = list(GroupActivity.objects.values_list("action", flat=True))
     assert actions.count("member_deactivated") == 1
+
+
+def test_deleting_a_member_deleted_meanwhile_is_not_found_and_records_nothing():
+    from rest_framework.exceptions import NotFound
+
+    group = make_group()
+    stale = make_member(group)
+    Member.objects.filter(pk=stale.pk).delete()
+
+    with pytest.raises(NotFound):
+        services.delete_member(stale, group.owner)
+    assert not GroupActivity.objects.filter(action="member_deleted").exists()
