@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import tempfile
+import uuid
 from functools import lru_cache
 from pathlib import Path
 
@@ -33,7 +34,9 @@ def _build(rows: tuple[SynRow, ...]) -> tuple[bytes, Extraction]:
     return path.read_bytes(), Extraction(parsed, content.text_lines)
 
 
-def make_statement(group=None, actor=None, *, mutate=None, rows=None, name="statement.pdf"):
+def make_statement(
+    group=None, actor=None, *, mutate=None, rows=None, name="statement.pdf", digest=None
+):
     """Store the synthetic statement in `group`. `mutate(transactions)` damages the stored rows
     first, the way a misread would, so a test can correct them."""
     group = group or make_group()
@@ -44,4 +47,5 @@ def make_statement(group=None, actor=None, *, mutate=None, rows=None, name="stat
         extraction = Extraction(
             dataclasses.replace(extraction.statement, transactions=txns), extraction.text_lines
         )
-    return services.create_from_extraction(group, actor, extraction, data, name, fingerprint(data))
+    digest = digest or fingerprint(uuid.uuid4().bytes)  # a new file each time (D1)
+    return services.create_from_extraction(group, actor, extraction, data, name, digest)

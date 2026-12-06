@@ -131,7 +131,7 @@ def _checks_json(report: ReconciliationReport, rows: list[StatementRow]) -> dict
     """The report as stored, with each check's row indices also given as row ids."""
     data = report.as_dict()
     for check in data["checks"]:
-        check["row_ids"] = [str(rows[i].pk) for i in check["rows"] if i < len(rows)]
+        check["row_ids"] = [rows[i].pk for i in check["rows"] if i < len(rows)]
     return data
 
 

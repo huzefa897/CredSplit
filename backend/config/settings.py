@@ -294,6 +294,8 @@ REST_FRAMEWORK = {
         # /health/ and /ready/, per address and process: room for monitors (and Docker's own
         # check every 30 seconds), not for floods.
         "health": os.getenv("DJANGO_THROTTLE_HEALTH", "10/minute"),
+        # Statement PDF uploads (parsing is the costliest request), per person.
+        "uploads": os.getenv("DJANGO_THROTTLE_UPLOADS", "10/minute"),
     },
     # How many proxies sit in front of Django, so a client's address is read from
     # X-Forwarded-For rather than the proxy's. 0 (the default) ignores X-Forwarded-For, which

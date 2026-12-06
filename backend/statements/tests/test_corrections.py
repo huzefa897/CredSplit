@@ -59,7 +59,7 @@ def test_a_clean_statement_is_verified_a_damaged_one_is_in_review():
 def test_the_failing_row_is_named_by_id():
     bad = make_statement(mutate=damaged("digit", 3))
     chain = next(c for c in bad.checks["checks"] if c["name"] == "balance_chain")
-    assert chain["row_ids"] == [str(row_at(bad, 3).pk)]
+    assert chain["row_ids"] == [row_at(bad, 3).pk]
 
 
 def test_the_unmatched_pdf_line_of_a_dropped_row_is_reported():
