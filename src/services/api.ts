@@ -59,10 +59,10 @@ export async function apiGet<T>(path: string, parse: (data: unknown) => T): Prom
   return parse(data)
 }
 
-// POST, PATCH or DELETE a path and validate the answer like apiGet does. A 204 has no body:
+// POST, PUT, PATCH or DELETE a path and validate the answer like apiGet does. A 204 has no body:
 // pass a `parse` that ignores it.
 export async function apiSend<T>(
-  method: 'post' | 'patch' | 'delete',
+  method: 'post' | 'put' | 'patch' | 'delete',
   path: string,
   body: unknown,
   parse: (data: unknown) => T,

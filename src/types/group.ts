@@ -7,6 +7,8 @@ export interface Group {
   isArchived: boolean
   archivedAt: string | null
   activeMemberCount: number
+  // The one account (last four digits) its statements are for; null until the first statement is verified.
+  accountLast4: string | null
   createdAt: string
 }
 
@@ -22,4 +24,19 @@ export interface Member {
 
 export interface GroupDetail extends Group {
   members: Member[]
+}
+
+// What a card (the last four digits on a statement row) is usually for. A default only suggests:
+// it counts as an assignment once a person confirms it (phase 04).
+export type CardDefault = 'combined' | 'member' | 'ask'
+
+export interface GroupCard {
+  id: string
+  last4: string
+  label: string
+  default: CardDefault
+  // Set exactly when `default` is 'member'.
+  defaultMemberId: string | null
+  // False until a person has answered what the card is for (skipping answers "ask").
+  confirmed: boolean
 }

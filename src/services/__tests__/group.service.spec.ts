@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/services/api'
 import { ApiError } from '@/services/apiError'
-import { groupService, parseGroup, parseGroupDetail } from '@/services/group.service'
-import { testGroup, testGroupDetail, testMember } from '@/test/mocks/groupService'
+import { groupService, parseCard, parseGroup, parseGroupDetail } from '@/services/group.service'
+import { testCard, testGroup, testGroupDetail, testMember } from '@/test/mocks/groupService'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.unmock('@/services/group.service')
@@ -22,6 +22,7 @@ describe('parseGroup', () => {
     ['a missing name', { ...testGroup, name: undefined }],
     ['a string count', { ...testGroup, activeMemberCount: '2' }],
     ['a missing archived flag', { ...testGroup, isArchived: undefined }],
+    ['a missing account', { ...testGroup, accountLast4: undefined }],
   ])('rejects %s', (_label, data) => {
     expect(() => parseGroup(data)).toThrow(ApiError)
   })
@@ -102,5 +103,45 @@ describe('groupService', () => {
       ['patch', '/groups/g-1/members/m-alex/'],
       ['delete', '/groups/g-1/members/m-alex/'],
     ])
+  })
+
+  it('lists the cards of a group and edits one', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValue({ data: { results: [testCard], next: null } })
+    await expect(groupService.listCards('g-1')).resolves.toEqual([testCard])
+    expect(get).toHaveBeenCalledWith('/groups/g-1/cards/')
+
+    const request = vi.spyOn(api, 'request').mockResolvedValue({ data: testCard })
+    await groupService.updateCard('g-1', 'c-1', { default: 'combined' })
+    expect(request.mock.calls[0]![0]).toMatchObject({
+      method: 'patch',
+      url: '/groups/g-1/cards/c-1/',
+      data: { default: 'combined' },
+    })
+  })
+
+  it('reads every page of cards', async () => {
+    const get = vi
+      .spyOn(api, 'get')
+      .mockResolvedValueOnce({ data: { results: [testCard], next: 'http://x/?page=2' } })
+      .mockResolvedValueOnce({ data: { results: [{ ...testCard, id: 'c-2' }], next: null } })
+    await expect(groupService.listCards('g-1')).resolves.toHaveLength(2)
+    expect(get).toHaveBeenNthCalledWith(2, '/groups/g-1/cards/?page=2')
+  })
+})
+
+describe('parseCard', () => {
+  it('reads a valid card', () => {
+    expect(parseCard(testCard)).toEqual(testCard)
+  })
+
+  it.each([
+    ['an unknown default', { ...testCard, default: 'everyone' }],
+    ['a missing flag', { ...testCard, confirmed: undefined }],
+    ['a numeric member id', { ...testCard, defaultMemberId: 5 }],
+    ['not an object', null],
+  ])('rejects %s', (_label, data) => {
+    expect(() => parseCard(data)).toThrow(ApiError)
   })
 })

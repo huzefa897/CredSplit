@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import type { Group, GroupDetail, Member } from '@/types/group'
+import type { Group, GroupCard, GroupDetail, Member } from '@/types/group'
 
 // A fake groupService. Use it with
 //   vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
@@ -29,12 +29,22 @@ export const testGroup: Group = {
   isArchived: false,
   archivedAt: null,
   activeMemberCount: 2,
+  accountLast4: null,
   createdAt: '2026-12-01T00:00:00Z',
 }
 
 export const testGroupDetail: GroupDetail = {
   ...testGroup,
   members: [testOwnerMember, testMember],
+}
+
+export const testCard: GroupCard = {
+  id: 'c-1',
+  last4: '9001',
+  label: '',
+  default: 'ask',
+  defaultMemberId: null,
+  confirmed: false,
 }
 
 export const groupService = {
@@ -47,6 +57,8 @@ export const groupService = {
   addMember: vi.fn(),
   updateMember: vi.fn(),
   deleteMember: vi.fn(),
+  listCards: vi.fn(),
+  updateCard: vi.fn(),
 }
 
 export function resetGroupService() {
@@ -61,6 +73,8 @@ export function resetGroupService() {
   groupService.addMember.mockReset().mockResolvedValue(testMember)
   groupService.updateMember.mockReset().mockResolvedValue(testMember)
   groupService.deleteMember.mockReset().mockResolvedValue(undefined)
+  groupService.listCards.mockReset().mockResolvedValue([testCard])
+  groupService.updateCard.mockReset().mockResolvedValue({ ...testCard, confirmed: true })
 }
 
 resetGroupService()

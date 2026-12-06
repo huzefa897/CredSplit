@@ -6,7 +6,7 @@ import { groupService } from '@/services/group.service'
 import { groupErrorMessage, useGroupsStore } from '@/stores/groups'
 import { useAuthStore } from '@/stores/auth'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
-import { resetGroupService, testGroup, testGroupDetail } from '@/test/mocks/groupService'
+import { resetGroupService, testCard, testGroup, testGroupDetail } from '@/test/mocks/groupService'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
@@ -220,5 +220,52 @@ describe('groupErrorMessage', () => {
   it('falls back to the shared wording for other failures', () => {
     expect(groupErrorMessage(new ApiError('network'))).toContain("Couldn't reach the server")
     expect(groupErrorMessage(new Error('boom'))).toBe('Something went wrong. Please try again.')
+  })
+})
+
+describe('cards', () => {
+  it('loads the cards of a group', async () => {
+    const store = useGroupsStore()
+    await store.loadCards('g-1')
+    expect(store.cardsStatus).toBe('ready')
+    expect(store.cards).toEqual([testCard])
+  })
+
+  it('shows a failed load as an error, never an empty list', async () => {
+    vi.mocked(groupService.listCards).mockRejectedValueOnce(new ApiError('network'))
+    const store = useGroupsStore()
+    await store.loadCards('g-1')
+    expect(store.cardsStatus).toBe('error')
+    expect(store.cardsError).toContain("Couldn't reach the server")
+  })
+
+  it('changes a card from what the backend answers', async () => {
+    const store = useGroupsStore()
+    await store.loadCards('g-1')
+    const answered = { ...testCard, default: 'combined' as const, confirmed: true }
+    vi.mocked(groupService.updateCard).mockResolvedValueOnce(answered)
+
+    await store.updateCard('g-1', 'c-1', { default: 'combined' })
+
+    expect(groupService.updateCard).toHaveBeenCalledWith('g-1', 'c-1', { default: 'combined' })
+    expect(store.cards).toEqual([answered])
+  })
+
+  it('leaves a card alone and says why when the change is refused', async () => {
+    vi.mocked(groupService.updateCard).mockRejectedValueOnce(
+      new ApiError('conflict', '409', 'group_archived'),
+    )
+    const store = useGroupsStore()
+    await store.loadCards('g-1')
+    await expect(store.updateCard('g-1', 'c-1', { default: 'ask' })).rejects.toThrow('archived')
+    expect(store.cards).toEqual([testCard])
+  })
+
+  it('does not show one group’s cards under another while they load', async () => {
+    const store = useGroupsStore()
+    await store.loadCards('g-1')
+    vi.mocked(groupService.listCards).mockReturnValueOnce(new Promise(() => {}))
+    void store.loadCards('g-2')
+    expect(store.cards).toEqual([])
   })
 })
