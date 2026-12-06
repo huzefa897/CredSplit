@@ -8,7 +8,6 @@ import AccountSwitchConfirm from '@/components/statements/AccountSwitchConfirm.v
 import ReplaceDialog from '@/components/statements/ReplaceDialog.vue'
 import UploadDropzone from '@/components/statements/UploadDropzone.vue'
 import { Button } from '@/components/ui/button'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { UploadRefused, useStatementsStore } from '@/stores/statements'
 import { useMeStore } from '@/stores/me'
@@ -17,9 +16,7 @@ const statementsStore = useStatementsStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const groupId = computed(() => String(route.params.id))
 
 const busy = ref(false)
@@ -59,7 +56,7 @@ const openExisting = () => {
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
     <Button
       class="mb-4"
       variant="ghost"

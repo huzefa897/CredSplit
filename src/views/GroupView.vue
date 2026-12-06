@@ -14,7 +14,6 @@ import StatementList from '@/components/statements/StatementList.vue'
 import UploadHistory from '@/components/statements/UploadHistory.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
@@ -25,9 +24,7 @@ const meStore = useMeStore()
 const statementsStore = useStatementsStore()
 const route = useRoute()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const groupId = computed(() => String(route.params.id))
 const group = computed(() => groupsStore.current)
 
@@ -143,7 +140,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
     <Button class="mb-4" variant="ghost" size="sm" @click="router.push({ name: 'groups' })">
       All groups
     </Button>

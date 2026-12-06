@@ -21,6 +21,18 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/statements',
+      name: 'statements',
+      component: () => import('@/views/StatementsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/account',
+      name: 'account',
+      component: () => import('@/views/AccountView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/login',
       name: 'login',
       component: LoginView,

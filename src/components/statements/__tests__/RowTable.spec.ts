@@ -77,3 +77,26 @@ describe('RowTable', () => {
     expect(mountTable({ rows }).text()).toContain('(added)')
   })
 })
+
+describe('RowTable on a phone', () => {
+  it('labels every cell so a row reads as a stacked card, with the header kept for screen readers', () => {
+    const wrapper = mountTable({ editable: true })
+    const cells = wrapper.get('[data-row="1"]').findAll('td')
+
+    expect(cells.map((c) => c.attributes('data-label'))).toEqual([
+      'Date',
+      'Description',
+      'Kind',
+      'Amount',
+      'Balance',
+      'Actions',
+    ])
+    expect(wrapper.get('thead').classes()).toContain('max-md:sr-only')
+    expect(wrapper.get('table').classes()).toContain('max-md:block')
+  })
+
+  it('marks a failed row with a glyph as well as colour', () => {
+    const wrapper = mountTable({ checks: failing })
+    expect(wrapper.find('[data-row="2"] p svg').exists()).toBe(true)
+  })
+})

@@ -17,7 +17,6 @@ import StatementSummary from '@/components/statements/StatementSummary.vue'
 import UnmatchedLines from '@/components/statements/UnmatchedLines.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
@@ -32,9 +31,7 @@ const groupsStore = useGroupsStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const id = computed(() => String(route.params.id))
 const statement = computed(() => (store.current?.id === id.value ? store.current : null))
 const inReview = computed(() => statement.value?.status === 'in_review')
@@ -158,7 +155,7 @@ function discard() {
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
     <div
       v-if="store.currentStatus === 'error'"
       class="rounded-xl border border-destructive/30 bg-destructive/5 p-4"

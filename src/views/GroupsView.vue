@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
@@ -8,7 +8,6 @@ import GroupForm from '@/components/groups/GroupForm.vue'
 import GroupList from '@/components/groups/GroupList.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
-import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
@@ -16,9 +15,7 @@ import { useMeStore } from '@/stores/me'
 const groupsStore = useGroupsStore()
 const meStore = useMeStore()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
 const creating = ref(false)
@@ -60,7 +57,7 @@ function open(id: string) {
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
+  <AppLayout>
     <div class="mb-6 flex items-center justify-between gap-4">
       <h1 class="text-2xl font-bold tracking-tight">Groups</h1>
       <Button v-if="!creating" @click="creating = true">New group</Button>
