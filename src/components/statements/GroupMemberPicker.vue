@@ -69,7 +69,7 @@ const emit = defineEmits<{
                 class="flex min-h-11 w-full items-center gap-3 rounded-md border px-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 :class="
                   selectedIds.includes(m.id)
-                    ? 'border-brand/40 bg-brand-subtle text-brand-subtle-foreground'
+                    ? 'border-primary/40 bg-brand-subtle text-brand-subtle-foreground'
                     : 'bg-card hover:bg-muted/60'
                 "
                 :aria-pressed="selectedIds.includes(m.id)"
