@@ -9,8 +9,16 @@ const props = defineProps<{ status: StatementStatus }>()
 // Colour never stands alone: each status has its own glyph and its word.
 const LOOKS = {
   in_review: { word: 'In review', icon: PhWarning, tone: 'border-warning/40 text-warning' },
-  verified: { word: 'Verified', icon: PhCheckCircle, tone: 'border-success/40 text-success' },
-  assigning: { word: 'Assigning', icon: PhCircleHalf, tone: 'border-primary/40 text-primary' },
+  verified: {
+    word: 'Verified',
+    icon: PhCheckCircle,
+    tone: 'border-transparent bg-success-solid text-success-solid-foreground',
+  },
+  assigning: {
+    word: 'Assigning',
+    icon: PhCircleHalf,
+    tone: 'border-transparent bg-info-solid text-info-solid-foreground',
+  },
   finalised: { word: 'Finalised', icon: PhLockSimple, tone: 'border-border text-muted-foreground' },
 } as const
 

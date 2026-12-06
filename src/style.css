@@ -38,6 +38,13 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-subtle: var(--destructive-subtle);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
+  --color-destructive-solid-foreground: var(--destructive-solid-foreground);
+  --color-success-solid: var(--success-solid);
+  --color-success-solid-foreground: var(--success-solid-foreground);
+  --color-info-solid: var(--info-solid);
+  --color-info-solid-foreground: var(--info-solid-foreground);
   --color-success: var(--success);
   --color-success-subtle: var(--success-subtle);
   --color-warning: var(--warning);
@@ -90,10 +97,18 @@
   --text-subtle: #5f6977;
   --accent: #f3eafd;
   --accent-foreground: #5a2fa0;
-  --destructive: #b42318;
+  --destructive: #c8234a;
   --destructive-foreground: #ffffff;
-  --destructive-hover: #8f1c13;
-  --destructive-subtle: #fce8e8;
+  --destructive-hover: #a81c3d;
+  --destructive-subtle: #ffe9ee;
+  --destructive-solid: #ff6082;
+  --destructive-solid-hover: #ff7a96;
+  --destructive-solid-foreground: #2d0510;
+  --success-solid: #b4e8c0;
+  --success-solid-foreground: #0f3a1c;
+  --info-solid: #76d2db;
+  --info-solid-foreground: #0b3a40;
+  --run-line: #b26cff;
   --success: #1e7a46;
   --success-subtle: #e4f4ea;
   --warning: #b25e09;
@@ -105,7 +120,7 @@
   --chart-1: #8c56d4;
   --chart-2: #1e7a46;
   --chart-3: #b25e09;
-  --chart-4: #b42318;
+  --chart-4: #c8234a;
   --chart-5: #4a5563;
   --brand: #8c56d4;
   --brand-to: #6b3bb8;
@@ -150,10 +165,18 @@
   --text-subtle: #8692a0;
   --accent: #261a3d;
   --accent-foreground: #dcc3f5;
-  --destructive: #ff8a80;
+  --destructive: #ff8aa3;
   --destructive-foreground: #0e1116;
-  --destructive-hover: #ffa59d;
-  --destructive-subtle: #2d1514;
+  --destructive-hover: #ffa6b8;
+  --destructive-subtle: #2d1520;
+  --destructive-solid: #ff6082;
+  --destructive-solid-hover: #ff7a96;
+  --destructive-solid-foreground: #2d0510;
+  --success-solid: #b4e8c0;
+  --success-solid-foreground: #0f3a1c;
+  --info-solid: #76d2db;
+  --info-solid-foreground: #0b3a40;
+  --run-line: #b26cff;
   --success: #86d7a6;
   --success-subtle: #12261a;
   --warning: #f5c470;
@@ -165,7 +188,7 @@
   --chart-1: #c9a0f5;
   --chart-2: #86d7a6;
   --chart-3: #f5c470;
-  --chart-4: #ff8a80;
+  --chart-4: #ff8aa3;
   --chart-5: #a9b3bf;
   --sidebar: #151a21;
   --sidebar-foreground: #e8ecf1;
@@ -359,7 +382,7 @@ body {
   }
 }
 
-/* A line of the Create button's gradient that runs around a box, for the search field. The box's
+/* A line of purple (--run-line) that runs around a box, for the search field. The box's
    own fill hides the middle, so only a thin running edge shows. Still, with a plain edge, for
    people who prefer reduced motion. */
 @property --run-angle {
@@ -380,10 +403,9 @@ body {
     border-radius: calc(var(--radius) + 2px);
     background: conic-gradient(
       from var(--run-angle),
-      transparent 0 55%,
-      var(--brand-from) 70%,
-      var(--brand) 85%,
-      var(--brand-to) 95%,
+      transparent 0 50%,
+      color-mix(in oklab, var(--run-line) 35%, transparent) 72%,
+      var(--run-line) 96%,
       transparent
     );
     animation: border-run 3.2s linear infinite;
@@ -399,7 +421,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .border-run::before {
     animation: none;
-    background: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+    background: var(--run-line);
     opacity: 0.5;
   }
 }
