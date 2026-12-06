@@ -55,8 +55,6 @@
   --color-primary: var(--primary);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
-  --color-brand-subtle: var(--brand-subtle);
-  --color-brand-subtle-foreground: var(--brand-subtle-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -115,8 +113,6 @@
   --wash-1: #c7d4ff;
   --wash-2: #fff4bf;
   --brand-foreground: #ffffff;
-  --brand-subtle: #84c5b1;
-  --brand-subtle-foreground: #0f3a2e;
   --radius: 14px;
   --sidebar: #ffffff;
   --sidebar-foreground: #131820;
@@ -136,8 +132,6 @@
   --wash-1: #8c56d4;
   --wash-2: #5a4a10;
   --brand-foreground: #0e1116;
-  --brand-subtle: #1d4a3d;
-  --brand-subtle-foreground: #dff5ec;
   --background: #0e1116;
   --foreground: #e8ecf1;
   --card: #151a21;

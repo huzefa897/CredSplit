@@ -49,12 +49,12 @@ describe('NewStatementView', () => {
     const rows = view.findAll('ul[aria-label="Members"] button')
     expect(rows).toHaveLength(2)
     expect(rows.every((r) => r.attributes('aria-pressed') === 'true')).toBe(true)
-    expect(rows[0]!.classes()).toContain('bg-brand-subtle')
+    expect(rows[0]!.classes()).toContain('bg-primary-subtle')
     expect(rows[0]!.text()).toContain('Sharing')
 
     await rows[1]!.trigger('click')
     expect(rows[1]!.attributes('aria-pressed')).toBe('false')
-    expect(rows[1]!.classes()).not.toContain('bg-brand-subtle')
+    expect(rows[1]!.classes()).not.toContain('bg-primary-subtle')
 
     await view
       .findAll('button')

@@ -69,7 +69,7 @@ const emit = defineEmits<{
                 class="flex min-h-11 w-full items-center gap-3 rounded-md border px-3 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 :class="
                   selectedIds.includes(m.id)
-                    ? 'border-brand-subtle-foreground/30 bg-brand-subtle text-brand-subtle-foreground'
+                    ? 'border-primary bg-primary-subtle text-foreground ring-1 ring-primary'
                     : 'bg-card hover:bg-muted/60'
                 "
                 :aria-pressed="selectedIds.includes(m.id)"
@@ -78,12 +78,15 @@ const emit = defineEmits<{
                 <component
                   :is="selectedIds.includes(m.id) ? PhCheckCircle : PhCircle"
                   class="size-5 shrink-0"
+                  :class="selectedIds.includes(m.id) ? 'text-primary' : 'text-muted-foreground'"
                   :weight="selectedIds.includes(m.id) ? 'fill' : 'regular'"
                   aria-hidden="true"
                 />
                 <span class="flex-1 truncate font-medium">{{ m.name }}</span>
                 <span v-if="!m.isActive" class="text-xs opacity-80">inactive</span>
-                <span v-if="selectedIds.includes(m.id)" class="text-xs font-medium">Sharing</span>
+                <span v-if="selectedIds.includes(m.id)" class="text-xs font-medium text-primary"
+                  >Sharing</span
+                >
               </button>
             </li>
           </ul>
