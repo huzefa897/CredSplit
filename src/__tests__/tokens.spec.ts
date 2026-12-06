@@ -47,6 +47,8 @@ const TEXT_PAIRS: [string, string][] = [
   ['destructive', 'destructive-subtle'],
   ['success', 'card'],
   ['warning', 'card'],
+  ['brand-foreground', 'brand'],
+  ['brand-foreground', 'brand-to'],
   ['foreground', 'warning-subtle'],
   ['foreground', 'success-subtle'],
   ['foreground', 'destructive-subtle'],

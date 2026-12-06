@@ -53,6 +53,8 @@
   --color-primary-subtle: var(--primary-subtle);
   --color-primary-border: var(--primary-border);
   --color-primary: var(--primary);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -105,6 +107,9 @@
   --chart-3: #b25e09;
   --chart-4: #b42318;
   --chart-5: #4a5563;
+  --brand: #6d3fd6;
+  --brand-to: #5b2fc4;
+  --brand-foreground: #ffffff;
   --radius: 14px;
   --sidebar: #ffffff;
   --sidebar-foreground: #131820;
@@ -118,6 +123,9 @@
 }
 
 .dark {
+  --brand: #b79cff;
+  --brand-to: #9d7bf5;
+  --brand-foreground: #0e1116;
   --background: #0e1116;
   --foreground: #e8ecf1;
   --card: #151a21;
@@ -296,4 +304,50 @@ body {
       transparent 70%
     );
   background-attachment: fixed;
+}
+
+/* The create button: the one purple in the app (--brand), with a slow shine that sweeps across
+   it. The sweep stops for people who prefer reduced motion. */
+@utility brand-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-image: linear-gradient(135deg, var(--brand), var(--brand-to));
+  color: var(--brand-foreground);
+  box-shadow:
+    0 8px 20px -6px color-mix(in oklab, var(--brand) 70%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -20% auto -20% -60%;
+    width: 45%;
+    background: linear-gradient(
+      100deg,
+      transparent,
+      color-mix(in oklab, white 70%, transparent),
+      transparent
+    );
+    transform: skewX(-20deg) translateX(0);
+    animation: brand-shine 3.6s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+  }
+}
+
+@keyframes brand-shine {
+  0%,
+  55% {
+    translate: 0 0;
+  }
+  100% {
+    translate: 420% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-shine::after {
+    animation: none;
+    opacity: 0;
+  }
 }

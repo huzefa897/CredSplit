@@ -15,6 +15,7 @@ describe('UploadDropzone', () => {
   it('says what it takes', () => {
     const wrapper = mount(UploadDropzone)
     expect(wrapper.text()).toContain('PDF only, up to 10 MB and 30 pages')
+    expect(wrapper.get('[data-state-text]').text()).toContain('choose a file')
     expect(wrapper.get('input').attributes('accept')).toContain('pdf')
   })
 
@@ -34,10 +35,11 @@ describe('UploadDropzone', () => {
     const wrapper = mount(UploadDropzone)
     const zone = wrapper.get('[data-testid="dropzone"]')
     await zone.trigger('dragover')
-    expect(zone.classes()).toContain('bg-muted/50')
+    expect(zone.classes()).toContain('bg-accent')
+    expect(wrapper.get('[data-state-text]').text()).toBe('Release to attach it')
     await zone.trigger('drop', { dataTransfer: { files: [pdf] } })
     expect(wrapper.emitted('select')).toEqual([[pdf]])
-    expect(zone.classes()).not.toContain('bg-muted/50')
+    expect(zone.classes()).not.toContain('bg-accent')
   })
 
   it('does not decide by the file name: the backend checks the content', async () => {
@@ -54,6 +56,7 @@ describe('UploadDropzone', () => {
 
   it('is disabled while a file is being read', () => {
     const wrapper = mount(UploadDropzone, { props: { busy: true } })
+    expect(wrapper.get('[data-state-text]').text()).toBe('Reading…')
     expect(wrapper.get('input').attributes('disabled')).toBeDefined()
   })
 })

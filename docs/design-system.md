@@ -65,6 +65,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
 - Single column, centred in `max-w-2xl` on every screen size. `AppLayout` pads the page so
   nothing sits behind the floating nav (`pb-[calc(6.5rem+env(safe-area-inset-bottom))]`).
 - **The floating bottom nav** (`components/layout/BottomNav.vue`, placed by `AppLayout`): Home,
+- **The create button** sits raised in the middle of the nav, in the one purple of the app (`--brand`, `brand-shine`: a slow shine that stops under reduced motion). It opens a row of banks (`utils/banks.ts`: ANZ now, the rest greyed out as "coming soon"). Choosing one starts the **new-statement journey**: Bank (the menu), Group (`NewStatementView`, `/new?bank=anz`), Files (`StatementUploadView`: a PDF box and a CSV box side by side; CSV is "coming soon" because only PDFs are read) and Members (next phase; for now the journey ends on the statement page). `JourneySteps` shows the four steps with a glyph and a word each. The statement read shows its reading card in a modal over the page.
   Groups, Statements, Account. A rounded bar inset from the edges, centred and floating on desktop
   too, above the device's safe area. Each item is an icon plus a word, at least 44px tall.
 - Tables become stacked cards on a phone (`RowTable`: the cells keep their `data-label`, the

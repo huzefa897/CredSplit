@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+
+import LoadingRegion from '@/components/common/LoadingRegion.vue'
+import SkeletonRows from '@/components/common/SkeletonRows.vue'
+import GroupList from '@/components/groups/GroupList.vue'
+import JourneySteps from '@/components/statements/JourneySteps.vue'
+import { Button } from '@/components/ui/button'
+import { useAutoRetry } from '@/composables/useAutoRetry'
+import AppLayout from '@/layouts/AppLayout.vue'
+import { useGroupsStore } from '@/stores/groups'
+import { bankById } from '@/utils/banks'
+
+// Step 2 of the new-statement journey (bank, group, files, members): which group is it for?
+const groupsStore = useGroupsStore()
+const route = useRoute()
+const router = useRouter()
+
+const bank = computed(() => bankById(route.query.bank))
+
+useAutoRetry(
+  () => groupsStore.groupsStatus,
+  () => void groupsStore.loadGroups(),
+)
+
+onMounted(() => {
+  // Only banks that can be read have a journey; anything else starts again from the menu.
+  if (!bank.value) {
+    void router.replace({ name: 'home' })
+    return
+  }
+  void groupsStore.loadGroups()
+})
+
+function choose(id: string) {
+  void router.push({
+    name: 'statement-upload',
+    params: { id },
+    query: { bank: bank.value?.id },
+  })
+}
+</script>
+
+<template>
+  <AppLayout>
+    <JourneySteps current="group" :bank="bank?.name" />
+    <h1 class="mb-1 text-2xl font-semibold tracking-tight">Which group is this for?</h1>
+    <p class="mb-6 text-sm text-muted-foreground">
+      The statement is read into the group you pick, and its members share the expenses.
+    </p>
+
+    <div
+      v-if="groupsStore.groupsStatus === 'error'"
+      class="rounded-lg border border-destructive/30 bg-destructive/5 p-4"
+      role="alert"
+    >
+      <p class="text-sm text-destructive">{{ groupsStore.groupsError }}</p>
+      <Button class="mt-3" variant="outline" size="sm" @click="groupsStore.loadGroups()">
+        Try again
+      </Button>
+    </div>
+
+    <LoadingRegion v-else-if="groupsStore.groupsStatus !== 'ready'" label="Loading your groups…">
+      <SkeletonRows :rows="3" bordered />
+    </LoadingRegion>
+
+    <GroupList v-else-if="groupsStore.groups.length" :groups="groupsStore.groups" @open="choose" />
+
+    <p v-else class="glass rounded-lg border p-4 text-sm">
+      You have no groups yet.
+      <RouterLink to="/groups" class="font-medium text-primary underline underline-offset-4">
+        Create one
+      </RouterLink>
+      for the people who share a credit card, then come back.
+    </p>
+  </AppLayout>
+</template>

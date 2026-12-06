@@ -97,7 +97,7 @@ Backend: one Django app per domain area next to `config/` (settings, URLs, cross
 ## Conventions
 
 - Import via `@/` alias, not relative `../../`.
-- Phone first: design every screen at 375px, then adapt up; one centred column inside `AppLayout` (floating bottom nav: Home, Groups, Statements, Account), tables as stacked rows on a phone, 44px touch targets. See [docs/design-system.md](docs/design-system.md).
+- Phone first: design every screen at 375px, then adapt up; one centred column inside `AppLayout` (floating bottom nav: Home, Groups, Statements, Account, and a raised purple Create button that starts the new-statement journey), tables as stacked rows on a phone, 44px touch targets. See [docs/design-system.md](docs/design-system.md).
 - Use theme tokens (`bg-background`, `bg-card`, `text-muted-foreground`, `text-destructive`) rather than raw colours; never colour alone (every status has a glyph and a word); text pairs keep 4.5:1 (`src/__tests__/tokens.spec.ts`). Red is for destructive actions and failed checks, amber for warnings and unconfirmed (dashed outline plus a glyph). IBM Plex Sans for the interface, `font-mono` (IBM Plex Mono) for amounts, card digits and codes; text fields use the `field` class.
 - Icons come from Phosphor (`@phosphor-icons/vue`, `Ph*` components, e.g. `PhCaretRight`); size them with `size-*` classes and use `weight="bold"` etc. instead of stroke widths. Don't draw inline SVG icons (brand marks aside).
 - Errors are shown inline (`role="alert"`), never `alert()`. A failed load is an error with a way to retry, never an empty list.

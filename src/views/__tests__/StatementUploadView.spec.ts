@@ -89,7 +89,7 @@ describe('StatementUploadView reading card', () => {
     expect(card.text()).toContain('Reading your statement')
     expect(card.text()).toContain('This takes a few seconds.')
     expect(card.get('[data-state="current"]').text()).toContain('Uploading')
-    expect(view.find('input[type="file"]').exists()).toBe(false)
+    expect(view.get('input[type="file"]').attributes('disabled')).toBeDefined()
   })
 
   it('turns a failed read into an alert with Retry that sends the same file again', async () => {
@@ -117,5 +117,34 @@ describe('StatementUploadView reading card', () => {
 
     expect(view.get('[role="alert"]').find('button').exists()).toBe(false)
     expect(view.find('input[type="file"]').exists()).toBe(true)
+  })
+})
+
+describe('StatementUploadView journey', () => {
+  it('is the files step, with the PDF and CSV boxes side by side', async () => {
+    const view = await mountView()
+
+    expect(view.get('[data-state="current"]').text()).toContain('Files')
+    const boxes = view.get('[data-testid="file-boxes"]')
+    expect(boxes.find('[data-testid="dropzone"]').exists()).toBe(true)
+    expect(boxes.get('[data-testid="csv-box"]').text()).toContain('Coming soon')
+  })
+
+  it('shows the reading card in a modal over the page while the file is read', async () => {
+    vi.mocked(statementService.upload).mockReturnValue(new Promise(() => {}))
+    const view = await mountView()
+    await choose(view)
+
+    const overlay = view.get('.fixed')
+    expect(overlay.get('[role="status"]').text()).toContain('Reading your statement')
+  })
+
+  it('can go back to choose another group', async () => {
+    const view = await mountView()
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Change group')!
+      .trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('new-statement'))
   })
 })

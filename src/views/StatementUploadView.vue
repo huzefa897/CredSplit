@@ -3,6 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AccountSwitchConfirm from '@/components/statements/AccountSwitchConfirm.vue'
+import CsvUploadBox from '@/components/statements/CsvUploadBox.vue'
+import JourneySteps from '@/components/statements/JourneySteps.vue'
 import ReplaceDialog from '@/components/statements/ReplaceDialog.vue'
 import StatementReadingCard from '@/components/statements/StatementReadingCard.vue'
 import UploadDropzone from '@/components/statements/UploadDropzone.vue'
@@ -11,12 +13,14 @@ import { useReadingStages } from '@/composables/useReadingStages'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { UploadRefused, useStatementsStore } from '@/stores/statements'
 import { useMeStore } from '@/stores/me'
+import { bankById } from '@/utils/banks'
 
 const statementsStore = useStatementsStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
 
+const bank = computed(() => bankById(route.query.bank) ?? bankById('anz'))
 const groupId = computed(() => String(route.params.id))
 
 const busy = ref(false)
@@ -66,22 +70,28 @@ const openExisting = () => {
 
 <template>
   <AppLayout>
+    <JourneySteps current="files" :bank="bank?.name" />
     <Button
       class="mb-4"
       variant="ghost"
       size="sm"
-      @click="router.push({ name: 'group', params: { id: groupId } })"
+      @click="router.push({ name: 'new-statement', query: { bank: bank?.id } })"
     >
-      Back to group
+      Change group
     </Button>
-    <h1 class="mb-1 text-2xl font-semibold tracking-tight">Upload a statement</h1>
+    <h1 class="mb-1 text-2xl font-semibold tracking-tight">Attach the statement</h1>
     <p class="mb-6 text-sm text-muted-foreground">
-      Upload this month’s credit card statement as a PDF. It is read and checked in a few seconds.
+      Attach this month’s credit card statement. It is read and checked in a few seconds.
     </p>
 
-    <StatementReadingCard v-if="busy" :stage="stage" />
+    <div
+      v-if="busy"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
+    >
+      <StatementReadingCard class="w-full max-w-sm" :stage="stage" />
+    </div>
 
-    <template v-else>
+    <div>
       <ReplaceDialog
         v-if="pending?.refusal.code === 'same_period'"
         class="mb-4"
@@ -111,7 +121,10 @@ const openExisting = () => {
         :retryable="retryable && lastFile !== null"
         @retry="lastFile && send(lastFile)"
       />
-      <UploadDropzone :error="null" @select="(file) => send(file)" />
-    </template>
+      <div class="grid grid-cols-2 gap-3" data-testid="file-boxes">
+        <UploadDropzone :busy="busy" @select="(file) => send(file)" />
+        <CsvUploadBox />
+      </div>
+    </div>
   </AppLayout>
 </template>

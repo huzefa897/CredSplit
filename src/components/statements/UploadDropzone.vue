@@ -34,27 +34,31 @@ function onDrop(event: DragEvent) {
 </script>
 
 <template>
-  <div>
+  <div class="h-full">
     <div
-      class="flex flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-10 text-center transition-colors"
-      :class="dragging ? 'border-ring bg-muted/50' : 'border-border'"
+      class="flex h-full min-h-48 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-3 py-6 text-center transition-colors"
+      :class="dragging ? 'border-ring bg-accent' : 'glass border-border-strong'"
       data-testid="dropzone"
       @dragover.prevent="dragging = true"
       @dragleave="dragging = false"
       @drop.prevent="onDrop"
     >
-      <PhFilePdf class="size-9 text-muted-foreground" weight="duotone" />
-      <p class="text-sm">
-        Drop a statement PDF here, or
-        <Button
-          type="button"
-          variant="link"
-          class="h-auto p-0 align-baseline"
-          :disabled="busy"
-          @click="input?.click()"
-        >
-          choose a file
-        </Button>
+      <PhFilePdf class="size-9 text-primary" weight="duotone" aria-hidden="true" />
+      <p class="text-sm font-semibold">Statement PDF</p>
+      <p class="text-sm" data-state-text>
+        <template v-if="dragging">Release to attach it</template>
+        <template v-else-if="busy">Reading…</template>
+        <template v-else>
+          Drop it here or
+          <Button
+            type="button"
+            variant="link"
+            class="h-auto p-0 align-baseline"
+            @click="input?.click()"
+          >
+            choose a file
+          </Button>
+        </template>
       </p>
       <p class="text-xs text-muted-foreground">PDF only, up to 10 MB and 30 pages.</p>
       <input
