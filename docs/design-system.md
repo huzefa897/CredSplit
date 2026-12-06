@@ -75,7 +75,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
 
 ## The transactions list
 
-On a phone each transaction is a small card under a day heading (`Tue, 11 Aug`), so the date is not repeated; the description and amount lead, a tag (a word in a pill) marks anything that is not a plain purchase (payment, refund, fee, interest), credits are green, and the running balance is left out unless the statement is in review or the row is flagged. A search box filters by description, kind or amount and says how many match. From the `md` width up it is the full table with its date, kind and balance columns.
+On a phone each transaction is a small card under a day heading (`Tue, 11 Aug`), so the date is not repeated; the description and amount lead, a tag (a word in a pill) marks anything that is not a plain purchase (payment, refund, fee, interest), credits are green, and the running balance is left out unless the statement is in review or the row is flagged. A search box filters by description, kind or amount and says how many match. The search box has a thin line of the Create gradient running around it (`border-run`; still under reduced motion). Only the first 15 rows show: the rest sit behind a blurred fade with a small down arrow and "Show more · N left", and each tap opens 15 more (a search pages the same way). While a statement is in review every row stays shown, so a failed row is never hidden. From the `md` width up it is the full table with its date, kind and balance columns.
 
 ## The statement reading card
 

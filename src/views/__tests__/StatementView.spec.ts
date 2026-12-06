@@ -9,6 +9,7 @@ import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import { resetGroupService } from '@/test/mocks/groupService'
 import {
   resetStatementService,
+  testRows,
   testReviewDetail,
   testStatementDetail,
 } from '@/test/mocks/statementService'
@@ -235,5 +236,54 @@ describe('StatementView transaction search', () => {
     expect(view.findAll('[data-row]').length).toBeLessThanOrEqual(total)
     await view.get('input[type="search"]').setValue('zzzz-nothing')
     expect(view.text()).toContain('No transactions match')
+  })
+})
+
+describe('StatementView paging', () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({
+    ...testRows[0]!,
+    id: 100 + i,
+    description: `SHOP ${i}`,
+  }))
+
+  it('shows the first rows and opens more behind a Show more arrow', async () => {
+    vi.mocked(statementService.rows).mockResolvedValue(many)
+    const view = await mountView()
+
+    expect(view.findAll('[data-row]')).toHaveLength(15)
+    const more = view.get('[data-testid="show-more"]')
+    expect(more.text()).toContain('Show more')
+    expect(more.text()).toContain('25 left')
+
+    await more.get('button').trigger('click')
+    expect(view.findAll('[data-row]')).toHaveLength(30)
+    await view.get('[data-testid="show-more"] button').trigger('click')
+    expect(view.findAll('[data-row]')).toHaveLength(40)
+    expect(view.find('[data-testid="show-more"]').exists()).toBe(false)
+  })
+
+  it('pages the search results too, starting again from the first rows', async () => {
+    vi.mocked(statementService.rows).mockResolvedValue(many)
+    const view = await mountView()
+    await view.get('[data-testid="show-more"] button').trigger('click')
+    await view.get('input[type="search"]').setValue('shop')
+
+    expect(view.findAll('[data-row]')).toHaveLength(15)
+  })
+
+  it('keeps every row shown while the statement is in review', async () => {
+    vi.mocked(statementService.get).mockResolvedValue(testReviewDetail)
+    vi.mocked(statementService.rows).mockResolvedValue(many)
+    const view = await mountView()
+
+    expect(view.findAll('[data-row]')).toHaveLength(40)
+    expect(view.find('[data-testid="show-more"]').exists()).toBe(false)
+  })
+
+  it('gives the search field the running border', async () => {
+    const view = await mountView()
+    expect(view.get('input[type="search"]').element.parentElement!.classList).toContain(
+      'border-run',
+    )
   })
 })

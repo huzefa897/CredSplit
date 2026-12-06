@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { PhArrowsClockwise, PhFilePdf, PhMagnifyingGlass, PhTrash } from '@phosphor-icons/vue'
+import {
+  PhArrowsClockwise,
+  PhCaretDown,
+  PhFilePdf,
+  PhMagnifyingGlass,
+  PhTrash,
+} from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -95,6 +101,16 @@ const shownRows = computed(() => {
       formatCents(r.amountCents).toLowerCase().includes(q),
   )
 })
+
+// A long statement shows its first rows and the person opens more. In review every row stays
+// shown, so a failed one is never behind a button.
+const PAGE = 15
+const limit = ref(PAGE)
+const visibleRows = computed(() =>
+  inReview.value ? shownRows.value : shownRows.value.slice(0, limit.value),
+)
+const hiddenCount = computed(() => shownRows.value.length - visibleRows.value.length)
+watch(query, () => (limit.value = PAGE))
 
 const kindRows = computed(() =>
   store.rows.filter((r) => statement.value?.kindReviewRowIds.includes(r.id)),
@@ -387,15 +403,15 @@ function discard() {
             {{ query.trim() ? `${shownRows.length} of ${store.rows.length}` : store.rows.length }}
           </p>
         </div>
-        <div class="relative mb-3">
+        <div class="border-run mb-3">
           <PhMagnifyingGlass
-            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            class="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
           <input
             v-model="query"
             type="search"
-            class="field w-full pl-9"
+            class="field w-full bg-card pl-9"
             placeholder="Search transactions"
             aria-label="Search transactions"
           />
@@ -406,17 +422,42 @@ function discard() {
         >
           No transactions match “{{ query.trim() }}”.
         </p>
-        <RowTable
-          v-show="shownRows.length"
-          ref="rowTable"
-          :rows="shownRows"
-          :checks="statement.checks"
-          :editable="inReview"
-          :busy="busy"
-          :error="formError"
-          @edit="editRow"
-          @remove="removeRow"
-        />
+        <div class="relative">
+          <RowTable
+            v-show="shownRows.length"
+            ref="rowTable"
+            :rows="visibleRows"
+            :checks="statement.checks"
+            :editable="inReview"
+            :busy="busy"
+            :error="formError"
+            @edit="editRow"
+            @remove="removeRow"
+          />
+          <!-- The rest is behind a blurred fade with a small arrow: opening it shows the next rows. -->
+          <div
+            v-if="hiddenCount > 0"
+            class="absolute inset-x-0 bottom-0 flex h-28 items-end justify-center rounded-b-lg"
+            data-testid="show-more"
+          >
+            <div
+              class="pointer-events-none absolute inset-0 rounded-b-lg bg-gradient-to-t from-background via-background/70 to-transparent backdrop-blur-sm [mask-image:linear-gradient(to_top,black_45%,transparent)]"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="relative mb-2 flex min-h-11 flex-col items-center gap-0.5 rounded-full px-4 text-[11px] font-medium text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              @click="limit += PAGE"
+            >
+              <PhCaretDown
+                class="size-5 animate-bounce motion-reduce:animate-none"
+                weight="bold"
+                aria-hidden="true"
+              />
+              Show more · {{ hiddenCount }} left
+            </button>
+          </div>
+        </div>
         <p class="mt-2 text-xs text-muted-foreground tabular-nums">
           Opening {{ formatCents(statement.openingBalanceCents) }} · closing
           {{ formatCents(statement.closingBalanceCents) }}
