@@ -107,6 +107,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "accounts",
     "statements",
+    "groups",
 ]
 
 MIDDLEWARE = [

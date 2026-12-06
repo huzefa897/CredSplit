@@ -1,0 +1,44 @@
+# Groups & members
+
+The `groups` app and its screens. The product rules (G1 to G5, M1 to M6, P1 to P3, D1, H1, H2) are in [phases/02-groups-and-members.md](phases/02-groups-and-members.md); this is how they are built. Read [security.md](security.md) before changing access.
+
+## Model (`backend/groups/models.py`)
+
+- **`ExpenseGroup`**: UUID id, `owner` (a person), `name`, `time_zone` (an IANA name), `archived_at` (null while active). Unique `(owner, lower(name))` among active groups. Named so it never clashes with Django's auth `Group`.
+- **`Member`**: UUID id, `group`, `name`, `is_active`, and a nullable `user`. `user` is the extension point for linking a member to an account (phase 08): today only the owner's member has it, set to the owner, and `is_owner` is computed from it. It is never in the API. Unique `(group, lower(name))` and `(group, user)`.
+- **`GroupActivity`**: who changed what and when (`group_created`, `member_renamed`, …). Written by `services.py` only; read-only in admin; no API yet (the audit screen is phase 07).
+
+## Rules in code
+
+- **Access:** `queries.groups_for_user(user)` is the only access rule and every view starts from it, so another person's group or member is a 404 and never in a list. Phase 08 widens it for linked members.
+- **Logic:** `services.py`, one transaction per call, each writing its activity row. Views and serializers stay thin.
+- **Conflicts** are 409 with a `code`: `group_archived`, `name_taken` (restoring into a name an active group now uses), `owner_member`, `last_active_member`, `member_in_use`. Duplicate names on create or rename are 400 on `name`.
+- **`member_in_use`:** phase 03's participant rows will point at `Member` with `on_delete=PROTECT`; deleting such a member raises `ProtectedError`, which the service already turns into this 409.
+- The owner's member is named after the profile name, else "Me", never the email.
+
+## API
+
+All under `/api/v1/`, signed in, throttled like every endpoint.
+
+| Method and path                            | Body                 | Answer                                         |
+| ------------------------------------------ | -------------------- | ---------------------------------------------- |
+| `GET groups/?archived=true\|false`         |                      | paginated `Group` list (default active)        |
+| `POST groups/`                             | `name`, `timeZone`   | 201 `GroupDetail`, owner's member included     |
+| `GET groups/{id}/`                         |                      | `GroupDetail`                                  |
+| `PATCH groups/{id}/`                       | `name?`, `timeZone?` | `GroupDetail`; 409 `group_archived`            |
+| `POST groups/{id}/archive/` and `restore/` |                      | `GroupDetail`; restore can be 409 `name_taken` |
+| `POST groups/{id}/members/`                | `name`               | 201 `Member`                                   |
+| `PATCH groups/{id}/members/{memberId}/`    | `name?`, `isActive?` | `Member`                                       |
+| `DELETE groups/{id}/members/{memberId}/`   |                      | 204                                            |
+
+`Group`: `id, name, timeZone, isArchived, archivedAt, activeMemberCount, createdAt`. `GroupDetail` adds `members` (active first, then by name). `Member`: `id, name, isActive, isOwner, createdAt`. There is no group `DELETE` (405).
+
+## Frontend
+
+- `types/group.ts`, `services/group.service.ts` (validates every response; `parseGroup`, `parseGroupDetail`), fake in `test/mocks/groupService.ts`.
+- `stores/groups.ts`: the active list, the archived list (loaded when asked), and the open group, each with a status and error. Writes call the service and change state only from its answer; a refused write throws an `Error` with a person-readable message (`groupErrorMessage` maps the 409 codes). Member writes refetch the group, since the backend owns ordering and counts. Cleared when the signed-in account changes, like the me store.
+- Screens: `/groups` (`GroupsView`: list, create form, archived section) and `/groups/:id` (`GroupView`: rename and time zone, archive with confirmation, restore, members). Components are in `components/groups/`. An archived group is read-only. A "Groups" link sits in the header.
+
+## Statement participants
+
+Phase 03 gives each statement its own participant list (P1 to P3); phases 04 and 05 assign and split among them (D1). Nothing in this app needs to change for that, except that `Member` gets `PROTECT` references.

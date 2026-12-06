@@ -26,6 +26,18 @@ const router = createRouter({
       component: LoginView,
       meta: { guestOnly: true },
     },
+    {
+      path: '/groups',
+      name: 'groups',
+      component: () => import('@/views/GroupsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/groups/:id',
+      name: 'group',
+      component: () => import('@/views/GroupView.vue'),
+      meta: { requiresAuth: true },
+    },
     // Add routes here. Lazy-load screens other than the first ones people see:
     //   { path: '/things', name: 'things', component: () => import('@/views/ThingsView.vue'),
     //     meta: { requiresAuth: true } },
