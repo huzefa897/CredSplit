@@ -74,24 +74,24 @@
    Names after the first group are CredSplit's own. Subtle fills for success and warning are
    derived (the design system gives them for primary and danger only). */
 :root {
-  --background: #f6f7f9;
+  --background: #fbf9ff;
   --foreground: #131820;
   --card: #ffffff;
   --card-foreground: #131820;
   --popover: #ffffff;
   --popover-foreground: #131820;
-  --primary: #2350c8;
+  --primary: #8c56d4;
   --primary-foreground: #ffffff;
-  --primary-hover: #1b3fa3;
-  --primary-subtle: #e8eefc;
-  --primary-border: #c3d2f7;
+  --primary-hover: #7442ba;
+  --primary-subtle: #f3eafd;
+  --primary-border: #dcc3f5;
   --secondary: #eef1f4;
   --secondary-foreground: #131820;
   --muted: #eef1f4;
   --muted-foreground: #4a5563;
   --text-subtle: #5f6977;
-  --accent: #e8eefc;
-  --accent-foreground: #1b3fa3;
+  --accent: #f3eafd;
+  --accent-foreground: #5a2fa0;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --destructive-hover: #8f1c13;
@@ -103,32 +103,38 @@
   --border: #dce1e7;
   --border-strong: #c3cad3;
   --input: #7d8797;
-  --ring: #2350c8;
-  --chart-1: #2350c8;
+  --ring: #8c56d4;
+  --chart-1: #8c56d4;
   --chart-2: #1e7a46;
   --chart-3: #b25e09;
   --chart-4: #b42318;
   --chart-5: #4a5563;
-  --brand: #6d3fd6;
-  --brand-to: #5b2fc4;
+  --brand: #8c56d4;
+  --brand-to: #6b3bb8;
+  --brand-from: #dc95ff;
+  --wash-1: #ffbefb;
+  --wash-2: #fff4bf;
   --brand-foreground: #ffffff;
   --brand-subtle: #c9b5e0;
   --brand-subtle-foreground: #2a1556;
   --radius: 14px;
   --sidebar: #ffffff;
   --sidebar-foreground: #131820;
-  --sidebar-primary: #2350c8;
+  --sidebar-primary: #8c56d4;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8eefc;
-  --sidebar-accent-foreground: #1b3fa3;
+  --sidebar-accent: #f3eafd;
+  --sidebar-accent-foreground: #5a2fa0;
   --sidebar-border: #dce1e7;
-  --sidebar-ring: #2350c8;
+  --sidebar-ring: #8c56d4;
   color-scheme: light;
 }
 
 .dark {
   --brand: #b79cff;
   --brand-to: #9d7bf5;
+  --brand-from: #dc95ff;
+  --wash-1: #8c56d4;
+  --wash-2: #5a4a10;
   --brand-foreground: #0e1116;
   --brand-subtle: #3a2a66;
   --brand-subtle-foreground: #efe7ff;
@@ -138,18 +144,18 @@
   --card-foreground: #e8ecf1;
   --popover: #151a21;
   --popover-foreground: #e8ecf1;
-  --primary: #6e93f5;
+  --primary: #c9a0f5;
   --primary-foreground: #0e1116;
-  --primary-hover: #8faef8;
-  --primary-subtle: #1a2644;
-  --primary-border: #2f4a8f;
+  --primary-hover: #dcbdfa;
+  --primary-subtle: #261a3d;
+  --primary-border: #5a3d8f;
   --secondary: #1c232c;
   --secondary-foreground: #e8ecf1;
   --muted: #1c232c;
   --muted-foreground: #a9b3bf;
   --text-subtle: #8692a0;
-  --accent: #1a2644;
-  --accent-foreground: #8faef8;
+  --accent: #261a3d;
+  --accent-foreground: #dcc3f5;
   --destructive: #ff8a80;
   --destructive-foreground: #0e1116;
   --destructive-hover: #ffa59d;
@@ -161,20 +167,20 @@
   --border: #2a333e;
   --border-strong: #3a4552;
   --input: #6b7685;
-  --ring: #6e93f5;
-  --chart-1: #6e93f5;
+  --ring: #c9a0f5;
+  --chart-1: #c9a0f5;
   --chart-2: #86d7a6;
   --chart-3: #f5c470;
   --chart-4: #ff8a80;
   --chart-5: #a9b3bf;
   --sidebar: #151a21;
   --sidebar-foreground: #e8ecf1;
-  --sidebar-primary: #6e93f5;
+  --sidebar-primary: #c9a0f5;
   --sidebar-primary-foreground: #0e1116;
-  --sidebar-accent: #1a2644;
-  --sidebar-accent-foreground: #8faef8;
+  --sidebar-accent: #261a3d;
+  --sidebar-accent-foreground: #dcc3f5;
   --sidebar-border: #2a333e;
-  --sidebar-ring: #6e93f5;
+  --sidebar-ring: #c9a0f5;
   color-scheme: dark;
 }
 
@@ -301,26 +307,27 @@ body {
     ),
     radial-gradient(
       50rem 32rem at 100% 30%,
-      color-mix(in oklab, var(--success) 10%, transparent),
+      color-mix(in oklab, var(--wash-1) 22%, transparent),
       transparent 70%
     ),
     radial-gradient(
       44rem 30rem at 0% 100%,
-      color-mix(in oklab, var(--warning) 9%, transparent),
+      color-mix(in oklab, var(--wash-2) 30%, transparent),
       transparent 70%
     );
   background-attachment: fixed;
 }
 
-/* The create button: the one purple in the app (--brand), with a slow shine that sweeps across
+/* The create button: a pink-to-purple gradient (--brand-from to --brand-to) with a soft pink halo, so it stands out from the plain purple of the rest of the app, with a slow shine that sweeps across
    it. The sweep stops for people who prefer reduced motion. */
 @utility brand-shine {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  background-image: linear-gradient(135deg, var(--brand), var(--brand-to));
+  background-image: linear-gradient(135deg, var(--brand-from), var(--brand) 45%, var(--brand-to));
   color: var(--brand-foreground);
   box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--wash-1) 60%, transparent),
     0 8px 20px -6px color-mix(in oklab, var(--brand) 70%, transparent),
     inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
   &::after {
