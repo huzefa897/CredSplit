@@ -61,6 +61,22 @@ Each returns pass/fail plus the offending row indices.
    order, and the structured fields agree with the row's own source text (the amount and balance are the row's last two
    figures, as whole numbers, in that order; the description's words appear in order; the date is the row's first word).
 
+## What the product flow needs from extraction (phase 03)
+
+All pure code in `statements/extraction/`, so the checks and the parser still have no Django import.
+
+- **`identify_issuer(text_lines)`** (`issuers.py`) returns the registered issuer whose page-1 markers are all present, or `None`
+  (the upload is refused as `unsupported_format`). Each `Issuer` has an `identifies()` method; ANZ's markers are the period line and the five summary labels.
+- **Kind confidence** (`kinds.classify_with_confidence`): a debit that matches no rule is a purchase and is _not_ a guess; a
+  credit that matches no rule (refund? payment? bank credit?) is. The parser sets `Transaction.kind_needs_review` on those, which is what kind review (C6) asks a person to confirm.
+- **Unmatched lines**: the `coverage` check returns `unmatched_lines` (page, index into that page's plain text lines, text): the
+  PDF lines that look like rows and that no row accounts for. A person adds a row by picking one.
+- **`StatementHeader` and `statement_from_rows(header, rows)`** (`reconcile.py`) rebuild a `Statement` from stored values so
+  the five checks run again without the PDF. The header keeps only deliberately skipped dated lines; a dated line the parser
+  could not read is _not_ kept, so after a rebuild it is an unmatched line (still failing coverage until a row is added from it).
+- **`align_to_text_lines`** gives every row the index of its line in the PDF's plain text (the parser's own index is in its clustering of words). Rows a person adds are positioned by the same index, so the page-order check treats both alike.
+- **`PARSER_VERSION`** (`extraction/__init__.py`) is stored on each statement. Bump it when a parser or check change could read a statement differently.
+
 ## Commands
 
 From `backend/` (needs `backend/.env`; no database is touched):

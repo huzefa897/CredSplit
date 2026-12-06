@@ -7,11 +7,22 @@ line looks like, which totals must be present) come from the statement's issuer,
 
 from __future__ import annotations
 
+import dataclasses
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import date
 
 from .issuers import get_issuer
-from .model import UNPARSED, Kind, Statement, Transaction, to_jsonable
+from .model import (
+    UNPARSED,
+    Kind,
+    SkippedLine,
+    Statement,
+    Transaction,
+    UnmatchedLine,
+    to_jsonable,
+)
 
 
 @dataclass(frozen=True)
@@ -20,6 +31,7 @@ class CheckResult:
     passed: bool
     detail: str
     rows: list[int] = field(default_factory=list)  # indices into statement.transactions
+    unmatched_lines: list[UnmatchedLine] = field(default_factory=list)  # coverage only
 
 
 @dataclass(frozen=True)
@@ -112,9 +124,9 @@ def coverage(stmt: Statement, raw_pages: list[list[str]]) -> CheckResult:
     ]
     unparsed = [s for s in stmt.skipped if s.reason.startswith(UNPARSED)]
     pool += [(s.page, _norm(s.text), None) for s in stmt.skipped if dated_line.match(s.text)]
-    missing = 0
+    unmatched: list[UnmatchedLine] = []
     for pno, lines in enumerate(raw_pages, 1):
-        for line in lines:
+        for index, line in enumerate(lines):
             if not dated_line.match(line.strip()):
                 continue
             raw = _norm(line)
@@ -127,19 +139,25 @@ def coverage(stmt: Statement, raw_pages: list[list[str]]) -> CheckResult:
                 None,
             )
             if hit is None:
-                missing += 1
+                unmatched.append(UnmatchedLine(pno, index, line))
             else:
                 pool.pop(hit)
     phantom = [i for (_, _, i) in pool if i is not None]
     problems = []
-    if missing:
-        problems.append(f"{missing} dated line(s) in the PDF text are neither parsed nor logged")
+    if unmatched:
+        problems.append(
+            f"{len(unmatched)} dated line(s) in the PDF text are neither parsed nor logged"
+        )
     if phantom:
         problems.append(f"{len(phantom)} parsed row(s) have no matching line in the PDF text")
     if unparsed:
         problems.append(f"{len(unparsed)} dated line(s) could not be parsed")
     return CheckResult(
-        name, not problems, "; ".join(problems) or "every dated line is accounted for", phantom
+        name,
+        not problems,
+        "; ".join(problems) or "every dated line is accounted for",
+        phantom,
+        unmatched,
     )
 
 
@@ -204,3 +222,82 @@ def reconcile(stmt: Statement, raw_pages: list[list[str]]) -> ReconciliationRepo
             row_sanity(stmt),
         ]
     )
+
+
+@dataclass(frozen=True)
+class StatementHeader:
+    """What a stored statement keeps besides its rows: enough to rebuild it and check it again.
+
+    `skipped` holds only the deliberately skipped dated lines (the coverage check accounts for
+    them). Dated lines the parser could not read are not kept: after a rebuild they show as
+    unmatched PDF lines, which is how a person adds them as rows."""
+
+    issuer: str
+    account_last4: str | None
+    period_start: date
+    period_end: date
+    opening_balance_cents: int | None
+    closing_balance_cents: int | None
+    declared_totals: dict[str, int] = field(default_factory=dict)
+    skipped: tuple[SkippedLine, ...] = ()
+
+    @classmethod
+    def of(cls, stmt: Statement) -> StatementHeader:
+        dated_line = get_issuer(stmt.issuer).dated_line
+        return cls(
+            issuer=stmt.issuer,
+            account_last4=stmt.card_last4,
+            period_start=stmt.period_start,
+            period_end=stmt.period_end,
+            opening_balance_cents=stmt.opening_balance_cents,
+            closing_balance_cents=stmt.closing_balance_cents,
+            declared_totals=dict(stmt.declared_totals),
+            skipped=tuple(
+                s
+                for s in stmt.skipped
+                if dated_line.match(s.text) and not s.reason.startswith(UNPARSED)
+            ),
+        )
+
+
+def statement_from_rows(header: StatementHeader, rows: Sequence[Transaction]) -> Statement:
+    """Rebuild a Statement from stored values, so the checks can run again without the PDF."""
+    return Statement(
+        issuer=header.issuer,
+        card_last4=header.account_last4,
+        period_start=header.period_start,
+        period_end=header.period_end,
+        opening_balance_cents=header.opening_balance_cents,
+        closing_balance_cents=header.closing_balance_cents,
+        declared_totals=dict(header.declared_totals),
+        transactions=list(rows),
+        skipped=list(header.skipped),
+    )
+
+
+def align_to_text_lines(stmt: Statement, raw_pages: list[list[str]]) -> Statement:
+    """Give every row the index of its line in the PDF's plain text, not in the parser's own
+    clustering of words. A row a person adds from an unmatched line is positioned by that same
+    index, so the page-order check treats parsed and added rows alike."""
+    dated_line = get_issuer(stmt.issuer).dated_line
+    next_from: dict[int, int] = {}
+    aligned: list[Transaction] = []
+    for t in stmt.transactions:
+        lines = raw_pages[t.page - 1] if 0 < t.page <= len(raw_pages) else []
+        first = _norm(t.source_text.split("\n")[0])
+        found = next(
+            (
+                i
+                for i in range(next_from.get(t.page, 0), len(lines))
+                if dated_line.match(lines[i].strip())
+                and first
+                and _norm(lines[i]).startswith(first)
+            ),
+            None,
+        )
+        if found is None:
+            aligned.append(t)
+            continue
+        next_from[t.page] = found + 1
+        aligned.append(dataclasses.replace(t, line_index=found))
+    return dataclasses.replace(stmt, transactions=aligned)
