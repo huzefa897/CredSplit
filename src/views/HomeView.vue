@@ -61,7 +61,7 @@ onMounted(() => {
         />
         <p
           v-else
-          class="flex items-center gap-2 rounded-lg border bg-card p-4 text-sm text-muted-foreground"
+          class="flex items-center gap-2 rounded-lg border glass p-4 text-sm text-muted-foreground"
         >
           <PhCheckCircle class="size-5 shrink-0 text-success" weight="bold" aria-hidden="true" />
           Nothing needs your attention.
@@ -83,7 +83,7 @@ onMounted(() => {
           :groups="overview.groups.slice(0, GLANCE)"
           @open="(id) => router.push({ name: 'group', params: { id } })"
         />
-        <p v-else class="rounded-lg border bg-card p-4 text-sm">
+        <p v-else class="rounded-lg border glass p-4 text-sm">
           You have no groups yet.
           <RouterLink to="/groups" class="font-medium text-primary underline underline-offset-4">
             Create one

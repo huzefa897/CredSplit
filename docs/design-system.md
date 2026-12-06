@@ -40,6 +40,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
   zoom, 14px from `md`).
 - **Focus:** one ring everywhere: 2px in `--ring` with a 2px offset (`:focus-visible` in
   `style.css`; components use `focus-visible:ring-2 ring-ring ring-offset-2`).
+- **Glass:** surfaces (`glass` utility, used for cards and the floating nav) are translucent with a blur over a soft colour wash on the page; solid under `prefers-contrast: more` or without `backdrop-filter`.
 - **Dark theme:** the `dark` class on `<html>`. `composables/useTheme.ts` sets it from the saved
   choice (Account screen: System, Light, Dark) and follows the system while the choice is System.
 

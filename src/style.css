@@ -260,3 +260,40 @@
     animation: none;
   }
 }
+
+/* Frosted glass: a translucent surface that blurs what is behind it. The page behind carries a
+   soft colour wash so the blur has something to show. A solid fill stays where the browser can't
+   blur (and for people who ask for more contrast). */
+@utility glass {
+  background-color: color-mix(in oklab, var(--card) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  border-color: color-mix(in oklab, var(--card) 50%, var(--border));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 45%, transparent);
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--card);
+  }
+  @media (prefers-contrast: more) {
+    background-color: var(--card);
+  }
+}
+
+body {
+  background-image:
+    radial-gradient(
+      60rem 36rem at 12% -8%,
+      color-mix(in oklab, var(--primary) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      50rem 32rem at 100% 30%,
+      color-mix(in oklab, var(--success) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      44rem 30rem at 0% 100%,
+      color-mix(in oklab, var(--warning) 9%, transparent),
+      transparent 70%
+    );
+  background-attachment: fixed;
+}

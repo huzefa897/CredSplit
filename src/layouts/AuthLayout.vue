@@ -5,7 +5,7 @@ const appName = import.meta.env.VITE_APP_NAME || 'App'
 <template>
   <main class="flex min-h-screen items-center justify-center bg-muted p-4">
     <section
-      class="w-full max-w-[480px] animate-page-in rounded-lg bg-card px-6 py-10 text-card-foreground shadow-lg sm:px-10"
+      class="w-full max-w-[480px] animate-page-in rounded-lg glass px-6 py-10 text-card-foreground shadow-lg sm:px-10"
     >
       <p class="mb-8 text-center text-sm font-semibold tracking-wide text-muted-foreground">
         {{ appName }}

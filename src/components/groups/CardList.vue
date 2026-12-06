@@ -21,7 +21,7 @@ function words(card: GroupCard): string {
       v-for="card in cards"
       :key="card.id"
       class="flex items-center gap-3 rounded-lg border px-4 py-3"
-      :class="card.confirmed ? 'bg-card' : 'border-dashed border-warning bg-warning-subtle'"
+      :class="card.confirmed ? 'glass' : 'border-dashed border-warning bg-warning-subtle'"
       :data-unconfirmed="card.confirmed ? undefined : true"
     >
       <PhCreditCard v-if="card.confirmed" class="size-5 text-muted-foreground" aria-hidden="true" />

@@ -56,7 +56,7 @@ const WORDS = { done: 'done', current: 'in progress', pending: 'waiting' } as co
 
   <section
     v-else
-    class="flex flex-col items-center rounded-lg border bg-card px-6 py-8 text-center"
+    class="flex flex-col items-center rounded-lg border glass px-6 py-8 text-center"
     role="status"
     aria-live="polite"
   >

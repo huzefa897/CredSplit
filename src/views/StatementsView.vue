@@ -43,7 +43,7 @@ const open = (id: string) => void router.push({ name: 'statement', params: { id 
       <SkeletonRows :rows="4" bordered />
     </LoadingRegion>
 
-    <p v-else-if="!overview.entries.length" class="rounded-lg border bg-card p-4 text-sm">
+    <p v-else-if="!overview.entries.length" class="rounded-lg border glass p-4 text-sm">
       No statements yet. Open a
       <RouterLink to="/groups" class="font-medium text-primary underline underline-offset-4">
         group

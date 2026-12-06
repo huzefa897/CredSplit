@@ -68,7 +68,7 @@ defineExpose({ close: () => (editingId.value = null) })
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-lg border bg-card">
+  <div class="overflow-x-auto rounded-lg border glass">
     <!-- One table everywhere; on a phone each row becomes a small card (date, description and
          kind on the left, amount and balance on the right) and the header row is for screen
          readers only. -->

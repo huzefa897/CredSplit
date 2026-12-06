@@ -10,7 +10,7 @@ const emit = defineEmits<{ open: [id: string] }>()
 </script>
 
 <template>
-  <ul class="divide-y rounded-lg border bg-card" aria-label="Statements">
+  <ul class="divide-y rounded-lg border glass" aria-label="Statements">
     <li v-for="{ statement, groupName } in entries" :key="statement.id">
       <button
         type="button"

@@ -45,7 +45,7 @@ onMounted(() => void meStore.load())
 
     <section
       v-else-if="meStore.status === 'ready' && meStore.me"
-      class="animate-rise-in rounded-lg border bg-card p-4"
+      class="animate-rise-in rounded-lg border glass p-4"
       aria-label="Signed in as"
     >
       <dl class="space-y-3 text-sm">
@@ -77,7 +77,7 @@ onMounted(() => void meStore.load())
           :class="
             preference === theme.value
               ? 'border-primary bg-accent text-accent-foreground'
-              : 'border-border-strong bg-card hover:bg-muted'
+              : 'border-border-strong glass hover:bg-muted'
           "
           @click="setPreference(theme.value)"
         >
