@@ -214,7 +214,11 @@ class ParticipantsView(APIView):
 
 class ReprocessView(APIView):
     def post(self, request, statement_id):
-        return _detail(services.reprocess(_statement(request, statement_id), request.user))
+        statement = _statement(request, statement_id)
+        serializer = VersionedSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        version = serializer.validated_data["version"]
+        return _detail(services.reprocess(statement, request.user, version))
 
 
 class PdfView(APIView):

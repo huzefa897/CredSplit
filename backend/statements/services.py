@@ -66,9 +66,12 @@ def extract_and_reconcile(
 EDITABLE_FIELDS = ("date", "description", "amount_cents", "balance_cents", "kind")
 
 
-def _lock_statement(statement, actor, version: int | None = None) -> Statement:
+def _lock_statement(
+    statement, actor, version: int | None = None, *, allow_archived: bool = False
+) -> Statement:
     """Row-lock the statement (only if `actor` may see it) and re-read it. A stale `version`
-    means someone else changed it since this person loaded it."""
+    means someone else changed it since this person loaded it. An archived group is read-only,
+    so nothing may change its statements (only discarding, to clean up, passes `allow_archived`)."""
     try:
         locked = (
             Statement.objects.select_for_update(of=("self",))
@@ -77,6 +80,8 @@ def _lock_statement(statement, actor, version: int | None = None) -> Statement:
         )
     except Statement.DoesNotExist:
         raise NotFound() from None
+    if locked.group.is_archived and not allow_archived:
+        raise conflict("group_archived", "This group is archived. Restore it to change it.")
     if version is not None and version != locked.version:
         raise conflict(
             "stale", "This statement changed somewhere else. Reload it to see the latest."
@@ -582,11 +587,11 @@ def confirm_kinds(statement, actor, version: int, row_ids) -> Statement:
 # --- reprocess, participants, discard --------------------------------------------------------
 
 
-def reprocess(statement, actor) -> Statement:
+def reprocess(statement, actor, version: int) -> Statement:
     """Re-read the kept PDF with the current parser. Only for a statement in review; the
     corrections made so far are dropped (and counted in the history)."""
     with transaction.atomic():
-        statement = _lock_statement(statement, actor)
+        statement = _lock_statement(statement, actor, version)
         _require_in_review(statement)
         with statement.pdf.open("rb") as handle:
             data = handle.read()
@@ -676,7 +681,7 @@ def discard(statement, actor) -> None:
     """Delete a statement, its rows, corrections, participants and PDF. The history keeps a
     line. A finalised statement can't be discarded."""
     with transaction.atomic():
-        statement = _lock_statement(statement, actor)
+        statement = _lock_statement(statement, actor, allow_archived=True)
         _discard(statement, actor, UploadAttempt.Result.DISCARDED)
 
 

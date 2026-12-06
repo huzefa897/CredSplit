@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import AccountSwitchConfirm from '@/components/statements/AccountSwitchConfirm.vue'
 import DiscardDialog from '@/components/statements/DiscardDialog.vue'
+import ReprocessConfirm from '@/components/statements/ReprocessConfirm.vue'
 import ReplaceDialog from '@/components/statements/ReplaceDialog.vue'
 
 const mounted: { unmount(): void }[] = []
@@ -64,6 +65,17 @@ describe('DiscardDialog', () => {
     const wrapper = await show(DiscardDialog)
     expect(dialog()!.textContent).toContain('kept PDF are deleted for good')
     button('Discard statement')!.click()
+    button('Cancel')!.click()
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+  })
+})
+
+describe('ReprocessConfirm', () => {
+  it('says corrections are dropped and confirms or cancels', async () => {
+    const wrapper = await show(ReprocessConfirm)
+    expect(dialog()!.textContent).toContain('Every correction made so far is dropped')
+    button('Re-read the PDF')!.click()
     button('Cancel')!.click()
     expect(wrapper.emitted('confirm')).toHaveLength(1)
     expect(wrapper.emitted('cancel')).toHaveLength(1)

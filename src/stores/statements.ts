@@ -283,7 +283,7 @@ export const useStatementsStore = defineStore('statements', () => {
     write(id, () => statementService.confirmKinds(open(id), version(), rowIds))
   const setParticipants = (id: string, memberIds: string[]) =>
     write(id, () => statementService.setParticipants(open(id), version(), memberIds))
-  const reprocess = (id: string) => write(id, () => statementService.reprocess(open(id)))
+  const reprocess = (id: string) => write(id, () => statementService.reprocess(open(id), version()))
 
   async function discard(id: string, groupId: string) {
     const mine = epoch

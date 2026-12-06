@@ -370,7 +370,7 @@ def test_another_persons_statement_is_not_found():
         lambda: services.edit_row(bad, row.pk, stranger, bad.version, amount_cents=1),
         lambda: services.remove_row(bad, row.pk, stranger, bad.version),
         lambda: services.confirm_kinds(bad, stranger, bad.version, []),
-        lambda: services.reprocess(bad, stranger),
+        lambda: services.reprocess(bad, stranger, bad.version),
         lambda: services.discard(bad, stranger),
         lambda: services.set_participants(bad, stranger, bad.version, []),
     ):
@@ -419,7 +419,7 @@ def test_reprocess_rereads_the_pdf_and_drops_corrections():
     Statement.objects.filter(pk=bad.pk).update(status="in_review")
     bad = services._recheck(reload(bad))
     assert bad.status == Statement.Status.IN_REVIEW
-    fixed = services.reprocess(bad, bad.group.owner)
+    fixed = services.reprocess(bad, bad.group.owner, bad.version)
     assert fixed.status == Statement.Status.VERIFIED
     assert fixed.corrections.count() == 0
     last = fixed.attempts.order_by("-at", "-id").first()
@@ -429,5 +429,54 @@ def test_reprocess_rereads_the_pdf_and_drops_corrections():
 def test_a_verified_statement_is_not_reprocessed():
     good = make_statement()
     with pytest.raises(StatementError) as caught:
-        services.reprocess(good, good.group.owner)
+        services.reprocess(good, good.group.owner, good.version)
     assert caught.value.code == "statement_locked"
+
+
+def test_reprocess_with_a_stale_version_is_refused_and_keeps_the_corrections():
+    bad = make_statement(mutate=damaged("digit", 3))
+    edited = edit(bad, row_at(bad, 3), description="CHANGED")
+    with pytest.raises(StatementError) as caught:
+        services.reprocess(edited, edited.group.owner, bad.version)  # loaded before the edit
+    assert caught.value.code == "stale"
+    assert reload(edited).corrections.count() == 1
+
+
+# --- an archived group is read-only ---
+
+
+def archive(statement):
+    from django.utils import timezone
+
+    statement.group.__class__.objects.filter(pk=statement.group_id).update(
+        archived_at=timezone.now()
+    )
+
+
+def test_an_archived_groups_statement_cannot_be_changed_or_verified():
+    bad = make_statement(mutate=damaged("digit", 3))
+    row = row_at(bad, 3)
+    archive(bad)
+    owner, version = bad.group.owner, bad.version
+    calls = [
+        lambda: services.edit_row(bad, row.pk, owner, version, description="X"),
+        lambda: services.remove_row(bad, row.pk, owner, version),
+        lambda: services.set_declared_total(bad, owner, version, name="debits", cents=1),
+        lambda: services.confirm_kinds(bad, owner, version, [row.pk]),
+        lambda: services.set_participants(bad, owner, version, [bad.group.members.first().pk]),
+        lambda: services.reprocess(bad, owner, version),
+    ]
+    for call in calls:
+        with pytest.raises(Exception) as caught:
+            call()
+        assert getattr(caught.value, "code", None) == "group_archived", call
+    after = reload(bad)
+    assert after.version == version and after.status == Statement.Status.IN_REVIEW
+    assert not after.corrections.exists()
+
+
+def test_an_archived_groups_statement_can_still_be_discarded():
+    bad = make_statement(mutate=damaged("digit", 3))
+    archive(bad)
+    services.discard(bad, bad.group.owner)
+    assert not Statement.objects.filter(pk=bad.pk).exists()

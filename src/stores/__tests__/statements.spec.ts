@@ -220,7 +220,7 @@ describe('writes', () => {
     const store = useStatementsStore()
     await store.loadStatement('s-1')
     await store.reprocess('s-1')
-    expect(statementService.reprocess).toHaveBeenCalledWith('s-1')
+    expect(statementService.reprocess).toHaveBeenCalledWith('s-1', testStatementDetail.version)
   })
 
   it('keep the list row in step with the statement', async () => {

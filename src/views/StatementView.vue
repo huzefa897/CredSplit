@@ -12,6 +12,7 @@ import KindReview from '@/components/statements/KindReview.vue'
 import RowTable from '@/components/statements/RowTable.vue'
 import CorrectionLog from '@/components/statements/CorrectionLog.vue'
 import NewCardsPrompt from '@/components/statements/NewCardsPrompt.vue'
+import ReprocessConfirm from '@/components/statements/ReprocessConfirm.vue'
 import ParticipantPicker from '@/components/statements/ParticipantPicker.vue'
 import StatementSummary from '@/components/statements/StatementSummary.vue'
 import UnmatchedLines from '@/components/statements/UnmatchedLines.vue'
@@ -43,8 +44,11 @@ const newCards = computed(() => groupsStore.cards.filter((c) => !c.confirmed))
 const pdfError = ref<string | null>(null)
 
 const busy = ref(false)
+// Errors of writes made in a form show in that form (which keeps what was typed); the rest at the top.
 const actionError = ref<string | null>(null)
+const formError = ref<string | null>(null)
 const confirmingDiscard = ref(false)
+const confirmingReprocess = ref(false)
 const rowTable = ref<InstanceType<typeof RowTable> | null>(null)
 const unmatched = ref<InstanceType<typeof UnmatchedLines> | null>(null)
 
@@ -70,6 +74,8 @@ watch(
 
 watch(id, (next) => {
   actionError.value = null
+  formError.value = null
+  confirmingReprocess.value = false
   confirmingDiscard.value = false
   void store.loadStatement(next)
 })
@@ -87,13 +93,16 @@ const missingTotals = computed(() => {
 
 const failedCount = computed(() => statement.value?.checks.filter((c) => !c.passed).length ?? 0)
 
-async function run(action: () => Promise<void>) {
+async function run(action: () => Promise<void>, inForm = false) {
   busy.value = true
   actionError.value = null
+  formError.value = null
   try {
     await action()
   } catch (err) {
-    actionError.value = err instanceof Error ? err.message : 'Something went wrong.'
+    const message = err instanceof Error ? err.message : 'Something went wrong.'
+    if (inForm) formError.value = message
+    else actionError.value = message
   } finally {
     busy.value = false
   }
@@ -103,17 +112,17 @@ const editRow = (rowId: number, changes: RowChanges) =>
   run(async () => {
     await store.editRow(id.value, rowId, changes)
     rowTable.value?.close()
-  })
+  }, true)
 const removeRow = (rowId: number) =>
   run(async () => {
     await store.removeRow(id.value, rowId)
     rowTable.value?.close()
-  })
+  }, true)
 const addRow = (row: NewRow) =>
   run(async () => {
     await store.addRow(id.value, row)
     unmatched.value?.close()
-  })
+  }, true)
 const confirmKinds = (rowIds: number[]) =>
   run(() => store.confirmKinds(id.value, rowIds).then(() => {}))
 const changeKind = (rowId: number, kind: TransactionKind) =>
@@ -121,25 +130,43 @@ const changeKind = (rowId: number, kind: TransactionKind) =>
 const saveTotals = (totals: Record<string, number>) =>
   run(() => store.setDeclaredTotals(id.value, totals).then(() => {}))
 const saveParticipants = (ids: string[]) =>
-  run(() => store.setParticipants(id.value, ids).then(() => {}))
+  run(() => store.setParticipants(id.value, ids).then(() => {}), true)
 const saveCard = (
   cardId: string,
   value: { default: CardDefault; defaultMemberId: string | null },
-) => run(() => groupsStore.updateCard(statement.value!.groupId, cardId, value).then(() => {}))
+) => run(() => groupsStore.updateCard(statement.value!.groupId, cardId, value).then(() => {}), true)
 
 // The PDF is fetched with the person's sign-in and shown from a temporary object URL: it is never a public link.
 async function viewPdf() {
   pdfError.value = null
+  // Opened now, while the click still counts: a window opened after the fetch is blocked as a popup.
+  const tab = window.open('', '_blank')
+  if (tab) tab.opener = null
   try {
     const blob = await store.fetchPdf(id.value)
     const url = URL.createObjectURL(blob)
-    window.open(url, '_blank', 'noopener')
+    if (tab) {
+      tab.location.href = url
+    } else {
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'statement.pdf'
+      link.click()
+    }
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
   } catch (err) {
+    tab?.close()
     pdfError.value = err instanceof Error ? err.message : 'The PDF could not be opened.'
   }
 }
-const reprocess = () => run(() => store.reprocess(id.value).then(() => {}))
+const reprocess = () =>
+  run(async () => {
+    try {
+      await store.reprocess(id.value)
+    } finally {
+      confirmingReprocess.value = false
+    }
+  })
 
 function discard() {
   const groupId = statement.value!.groupId
@@ -219,7 +246,15 @@ function discard() {
         @cancel="confirmingDiscard = false"
       />
 
-      <section class="mb-6 rounded-lg border p-4 sm:p-6" aria-labelledby="checks-heading">
+      <ReprocessConfirm
+        v-if="confirmingReprocess"
+        class="mb-6"
+        :busy="busy"
+        @confirm="reprocess"
+        @cancel="confirmingReprocess = false"
+      />
+
+      <section class="mb-6 glass rounded-lg border p-4 sm:p-6" aria-labelledby="checks-heading">
         <h2 id="checks-heading" class="mb-3 font-semibold">
           {{
             inReview
@@ -265,7 +300,7 @@ function discard() {
             ref="unmatched"
             :lines="statement.unmatchedLines"
             :busy="busy"
-            :error="actionError"
+            :error="formError"
             @add="addRow"
           />
         </section>
@@ -284,7 +319,7 @@ function discard() {
             :members="members"
             :selected-ids="statement.participantIds"
             :busy="busy"
-            :error="actionError"
+            :error="formError"
             @save="saveParticipants"
           />
         </section>
@@ -297,7 +332,7 @@ function discard() {
             :cards="newCards"
             :members="members"
             :busy="busy"
-            :error="actionError"
+            :error="formError"
             @save="saveCard"
           />
         </section>
@@ -311,7 +346,7 @@ function discard() {
           :checks="statement.checks"
           :editable="inReview"
           :busy="busy"
-          :error="actionError"
+          :error="formError"
           @edit="editRow"
           @remove="removeRow"
         />
@@ -328,7 +363,12 @@ function discard() {
 
       <div class="mt-8 flex flex-wrap gap-2 border-t pt-4">
         <Button variant="outline" @click="viewPdf">View the PDF</Button>
-        <Button v-if="inReview" variant="outline" :disabled="busy" @click="reprocess">
+        <Button
+          v-if="inReview"
+          variant="outline"
+          :disabled="busy"
+          @click="confirmingReprocess = true"
+        >
           Re-read with latest parser
         </Button>
         <Button
