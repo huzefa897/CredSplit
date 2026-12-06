@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowsClockwise, PhFilePdf, PhHouse, PhTrash } from '@phosphor-icons/vue'
+import { PhArrowsClockwise, PhFilePdf, PhArrowUUpLeft, PhTrash } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -191,10 +191,11 @@ function discard() {
         <Button
           class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
           variant="ghost"
-          @click="router.push({ name: 'home' })"
+          title="Back to the group"
+          @click="router.push({ name: 'group', params: { id: statement.groupId } })"
         >
-          <PhHouse class="size-5" aria-hidden="true" />
-          Home
+          <PhArrowUUpLeft class="size-5" aria-hidden="true" />
+          Back
         </Button>
         <Button
           class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
