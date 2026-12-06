@@ -1,0 +1,79 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+
+import RowTable from '@/components/statements/RowTable.vue'
+import { testChecks, testRows } from '@/test/mocks/statementService'
+import type { StatementCheck } from '@/types/statement'
+
+const failing: StatementCheck[] = testChecks.map((c) =>
+  c.name === 'balance_chain' ? { ...c, passed: false, detail: 'broken', rowIds: [2] } : c,
+)
+
+function mountTable(props: Record<string, unknown> = {}) {
+  return mount(RowTable, { props: { rows: testRows, checks: testChecks, ...props } })
+}
+
+describe('RowTable', () => {
+  it('shows each row with its date, kind and money', () => {
+    const wrapper = mountTable()
+    const first = wrapper.get('[data-row="1"]')
+    expect(first.text()).toContain('4 Dec 2025')
+    expect(first.text()).toContain('ACME GROCER 0001 TESTVILLE')
+    expect(first.text()).toContain('purchase')
+    expect(first.text()).toContain('$45.90')
+    expect(first.text()).toContain('$1,045.90')
+    expect(wrapper.get('[data-row="2"]').text()).toContain('-$500.00')
+  })
+
+  it('highlights a row a check fails, says which check, and shows its PDF line', () => {
+    const wrapper = mountTable({ checks: failing })
+    expect(wrapper.get('[data-row="1"]').attributes('data-flagged')).toBeUndefined()
+    const flagged = wrapper.get('[data-row="2"]')
+    expect(flagged.attributes('data-flagged')).toBeDefined()
+    expect(flagged.text()).toContain('Check failed: balance')
+    expect(wrapper.get('[data-pdf-line="2"]').text()).toContain(testRows[1]!.sourceText)
+    expect(wrapper.find('[data-pdf-line="1"]').exists()).toBe(false)
+  })
+
+  it('is read-only unless editable', () => {
+    expect(mountTable().findAll('button')).toHaveLength(0)
+    expect(mountTable({ editable: true }).findAll('button')).toHaveLength(2)
+  })
+
+  it('emits only the fields that changed', async () => {
+    const wrapper = mountTable({ editable: true })
+    await wrapper.get('button[aria-label="Edit ACME GROCER 0001 TESTVILLE"]').trigger('click')
+    const amount = wrapper
+      .findAll('label')
+      .find((l) => l.text().startsWith('Amount'))!
+      .attributes('for')!
+    await wrapper.get(`#${amount}`).setValue('45.91')
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.emitted('edit')).toEqual([[1, { amountCents: 4591 }]])
+  })
+
+  it('closes the editor without a request when nothing changed', async () => {
+    const wrapper = mountTable({ editable: true })
+    await wrapper.get('button[aria-label="Edit PAYMENT - THANK YOU"]').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('edit')).toBeUndefined()
+    expect(wrapper.find('form').exists()).toBe(false)
+  })
+
+  it('emits a removal, and shows the backend’s refusal inside the editor', async () => {
+    const wrapper = mountTable({ editable: true, error: 'This statement changed.' })
+    await wrapper.get('button[aria-label="Edit PAYMENT - THANK YOU"]').trigger('click')
+    expect(wrapper.get('form [role="alert"]').text()).toContain('This statement changed.')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Remove row')!
+      .trigger('click')
+    expect(wrapper.emitted('remove')).toEqual([[2]])
+  })
+
+  it('marks a row that was added from a PDF line', () => {
+    const rows = [{ ...testRows[0]!, origin: 'added' as const }]
+    expect(mountTable({ rows }).text()).toContain('(added)')
+  })
+})

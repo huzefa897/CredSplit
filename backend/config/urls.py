@@ -17,5 +17,6 @@ urlpatterns = [
     path("api/v1/health/", health_check, name="health"),
     path("api/v1/ready/", readiness_check, name="ready"),
     path("api/v1/me/", me, name="me"),
+    path("api/v1/", include("statements.urls")),
     path("api/v1/", include(router.urls)),
 ]

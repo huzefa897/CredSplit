@@ -8,16 +8,21 @@ import SkeletonRows from '@/components/common/SkeletonRows.vue'
 import AddMemberForm from '@/components/groups/AddMemberForm.vue'
 import ArchiveConfirm from '@/components/groups/ArchiveConfirm.vue'
 import GroupForm from '@/components/groups/GroupForm.vue'
+import CardList from '@/components/groups/CardList.vue'
 import MemberList from '@/components/groups/MemberList.vue'
+import StatementList from '@/components/statements/StatementList.vue'
+import UploadHistory from '@/components/statements/UploadHistory.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
 import { useLogout } from '@/composables/useLogout'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
+import { useStatementsStore } from '@/stores/statements'
 
 const groupsStore = useGroupsStore()
 const meStore = useMeStore()
+const statementsStore = useStatementsStore()
 const route = useRoute()
 const router = useRouter()
 const logout = useLogout()
@@ -42,13 +47,21 @@ useAutoRetry(
 onMounted(() => {
   void meStore.load()
   void groupsStore.loadGroup(groupId.value)
+  loadStatementParts(groupId.value)
 })
+
+function loadStatementParts(id: string) {
+  void statementsStore.loadStatements(id)
+  void statementsStore.loadAttempts(id)
+  void groupsStore.loadCards(id)
+}
 
 watch(groupId, (id) => {
   editing.value = false
   confirmingArchive.value = false
   groupError.value = memberError.value = null
   void groupsStore.loadGroup(id)
+  loadStatementParts(id)
 })
 
 function messageOf(err: unknown) {
@@ -205,6 +218,68 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
       <div v-if="!group.isArchived" class="mt-6">
         <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
       </div>
+
+      <section class="mt-10" aria-labelledby="statements-heading">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 id="statements-heading" class="font-semibold">Statements</h2>
+          <Button
+            v-if="!group.isArchived"
+            size="sm"
+            @click="router.push({ name: 'statement-upload', params: { id: groupId } })"
+          >
+            Upload a statement
+          </Button>
+        </div>
+        <p
+          v-if="statementsStore.statementsStatus === 'error'"
+          class="text-sm text-destructive"
+          role="alert"
+        >
+          {{ statementsStore.statementsError }}
+          <Button variant="link" size="sm" @click="statementsStore.loadStatements(groupId)">
+            Try again
+          </Button>
+        </p>
+        <LoadingRegion
+          v-else-if="statementsStore.statementsStatus !== 'ready'"
+          label="Loading statements…"
+        >
+          <SkeletonRows :rows="2" bordered />
+        </LoadingRegion>
+        <p v-else-if="!statementsStore.statements.length" class="text-sm text-muted-foreground">
+          No statements yet.
+        </p>
+        <StatementList
+          v-else
+          :statements="statementsStore.statements"
+          @open="(id) => router.push({ name: 'statement', params: { id } })"
+        />
+        <details v-if="statementsStore.attempts.length" class="mt-4">
+          <summary class="cursor-pointer text-sm text-muted-foreground">Upload history</summary>
+          <UploadHistory class="mt-2" :attempts="statementsStore.attempts" />
+        </details>
+      </section>
+
+      <section class="mt-10" aria-labelledby="cards-heading">
+        <h2 id="cards-heading" class="mb-3 font-semibold">
+          Cards<span v-if="group.accountLast4" class="font-normal text-muted-foreground">
+            · account ••{{ group.accountLast4 }}</span
+          >
+        </h2>
+        <p v-if="groupsStore.cardsStatus === 'error'" class="text-sm text-destructive" role="alert">
+          {{ groupsStore.cardsError }}
+          <Button variant="link" size="sm" @click="groupsStore.loadCards(groupId)"
+            >Try again</Button
+          >
+        </p>
+        <LoadingRegion v-else-if="groupsStore.cardsStatus !== 'ready'" label="Loading cards…">
+          <SkeletonRows :rows="2" bordered />
+        </LoadingRegion>
+        <p v-else-if="!groupsStore.cards.length" class="text-sm text-muted-foreground">
+          Cards appear once a statement is verified.
+        </p>
+        <CardList v-else :cards="groupsStore.cards" :members="group.members" />
+      </section>
     </template>
 
     <LoadingRegion v-else label="Loading the group…">

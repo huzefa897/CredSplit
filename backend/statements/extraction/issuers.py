@@ -19,6 +19,8 @@ class Issuer(Protocol):
     dated_line: re.Pattern[str]  # a plain-text line that starts a transaction row
     required_totals: tuple[str, ...]  # summary totals this issuer prints; each must be read
 
+    def identifies(self, text_lines: list[list[str]]) -> bool: ...
+
     def parse(self, pages: list[list[Word]]) -> Statement: ...
 
 
@@ -34,3 +36,8 @@ def get_issuer(name: str) -> Issuer:
         return ISSUERS[name]
     except KeyError:
         raise UnknownIssuerError(f"unknown issuer {name!r}; known: {sorted(ISSUERS)}") from None
+
+
+def identify_issuer(text_lines: list[list[str]]) -> Issuer | None:
+    """Which registered issuer's layout this PDF text is, or None (an unsupported format)."""
+    return next((i for i in ISSUERS.values() if i.identifies(text_lines)), None)

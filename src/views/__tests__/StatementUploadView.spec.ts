@@ -1,0 +1,80 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import router from '@/router'
+import { ApiError } from '@/services/apiError'
+import { statementService } from '@/services/statement.service'
+import { resetAuthService, signInAs } from '@/test/mocks/authService'
+import { resetStatementService } from '@/test/mocks/statementService'
+import StatementUploadView from '@/views/StatementUploadView.vue'
+
+vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
+vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
+
+const mounted: { unmount(): void }[] = []
+
+async function mountView() {
+  signInAs()
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  await router.push({ name: 'statement-upload', params: { id: 'g-1' }, force: true })
+  const view = mount(StatementUploadView, {
+    global: { plugins: [pinia, router] },
+    attachTo: document.body,
+  })
+  mounted.push(view)
+  await flushPromises()
+  return view
+}
+
+const pdf = () => new File(['%PDF-1.4'], 'december.pdf', { type: 'application/pdf' })
+
+async function choose(view: Awaited<ReturnType<typeof mountView>>) {
+  const input = view.get('input[type="file"]')
+  Object.defineProperty(input.element, 'files', { value: [pdf()], configurable: true })
+  await input.trigger('change')
+  await flushPromises()
+}
+
+afterEach(() => mounted.splice(0).forEach((view) => view.unmount()))
+beforeEach(() => {
+  resetAuthService()
+  resetStatementService()
+})
+
+describe('StatementUploadView', () => {
+  it('uploads the chosen file and opens the statement', async () => {
+    const view = await mountView()
+    await choose(view)
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+
+    expect(statementService.upload).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(statementService.upload).mock.calls[0]?.[0]).toBe('g-1')
+    expect(router.currentRoute.value.name).toBe('statement')
+  })
+
+  it('shows a refusal inline and stays on the page', async () => {
+    vi.mocked(statementService.upload).mockRejectedValueOnce(
+      new ApiError('invalid-request', 'x', 'not_pdf'),
+    )
+    const view = await mountView()
+    await choose(view)
+
+    expect(view.get('[role="alert"]').text()).toMatch(/PDF/i)
+    expect(router.currentRoute.value.name).toBe('statement-upload')
+  })
+
+  it('offers the existing statement when the file was uploaded before', async () => {
+    vi.mocked(statementService.upload).mockRejectedValueOnce(
+      new ApiError('conflict', 'x', 'duplicate_file', {}, { statementId: 's-9' }),
+    )
+    const view = await mountView()
+    await choose(view)
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Open the existing statement')!
+      .trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.params.id).toBe('s-9'))
+  })
+})

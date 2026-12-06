@@ -26,10 +26,18 @@ RULES: list[tuple[re.Pattern[str], int, Kind]] = [
 ]
 
 
-def classify(description: str, amount_cents: int) -> Kind:
+def classify_with_confidence(description: str, amount_cents: int) -> tuple[Kind, bool]:
+    """The kind, and whether it is a guess that a person should confirm (kind review).
+
+    A debit that matches no rule is a purchase: that is the ordinary case, not a guess. A credit
+    that matches no rule could be a refund, a payment or a bank credit, so its kind is a guess."""
     sign = CREDIT if amount_cents < 0 else DEBIT
     text = re.sub(r"\s+", " ", description.upper()).strip()
     for pattern, required_sign, kind in RULES:
         if required_sign == sign and pattern.search(text):
-            return kind
-    return Kind.REFUND if sign == CREDIT else Kind.PURCHASE
+            return kind, False
+    return (Kind.REFUND, True) if sign == CREDIT else (Kind.PURCHASE, False)
+
+
+def classify(description: str, amount_cents: int) -> Kind:
+    return classify_with_confidence(description, amount_cents)[0]

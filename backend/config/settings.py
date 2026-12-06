@@ -194,6 +194,14 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 # Uploads up to 5 MB stay in memory; larger ones go to a temporary file. Validate every upload's
 # size and type where it's accepted (docs/security.md).
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+# Non-file request data (JSON bodies, form fields). A file's bytes do not count here: the statement
+# upload limits its own size (statements/limits.py).
+DATA_UPLOAD_MAX_MEMORY_SIZE = 1024 * 1024
+
+# Where uploaded statement PDFs are kept: outside the web root, never served as static or media
+# files, only streamed to their owner by the statements API. Production must point this at a
+# persistent volume (docs/security.md, "Validate uploads").
+PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_media")))
 
 # The app sends no email yet. Development prints it; production uses SMTP unless set.
 MAILERS = {
@@ -249,6 +257,9 @@ LOGGING = {
     },
     "root": {"handlers": ["console"], "level": os.getenv("DJANGO_LOG_LEVEL", "INFO")},
     "loggers": {
+        # PDF libraries log the text they read at DEBUG: statement content must never reach logs.
+        "pdfminer": {"level": "WARNING"},
+        "pdfplumber": {"level": "WARNING"},
         "django": {
             "handlers": ["console"],
             "level": os.getenv("DJANGO_LOG_LEVEL", "INFO"),
@@ -283,6 +294,8 @@ REST_FRAMEWORK = {
         # /health/ and /ready/, per address and process: room for monitors (and Docker's own
         # check every 30 seconds), not for floods.
         "health": os.getenv("DJANGO_THROTTLE_HEALTH", "10/minute"),
+        # Statement PDF uploads (parsing is the costliest request), per person.
+        "uploads": os.getenv("DJANGO_THROTTLE_UPLOADS", "10/minute"),
     },
     # How many proxies sit in front of Django, so a client's address is read from
     # X-Forwarded-For rather than the proxy's. 0 (the default) ignores X-Forwarded-For, which

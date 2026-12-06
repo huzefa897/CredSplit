@@ -6,7 +6,8 @@ from django.db.models import ProtectedError
 from django.utils import timezone
 from rest_framework.exceptions import APIException, NotFound, ValidationError
 
-from .models import ExpenseGroup, GroupActivity, Member
+from .models import ExpenseGroup, GroupActivity, GroupCard, Member
+from .queries import groups_for_user
 
 
 class Conflict(APIException):
@@ -195,6 +196,7 @@ def delete_member(member, actor) -> None:
         ):
             raise Conflict("last_active_member", "A group needs at least one active member.")
         name = member.name
+        _reset_card_defaults(member, actor)
         try:
             with transaction.atomic():
                 member.delete()
@@ -204,3 +206,83 @@ def delete_member(member, actor) -> None:
                 "This member is part of a statement, so it can only be deactivated.",
             ) from None
         _record(group, actor, "member_deleted", name=name)
+
+
+# --- the group's account and its cards (phase 03) -----------------------------------------------
+
+
+def record_verified_statement(group, actor, *, account_last4: str, card_last4s) -> None:
+    """What a verified statement tells the group: its account (the first one sets it; a different
+    one switches it, which the upload already asked the person to confirm) and any card seen for
+    the first time, which starts out as "ask each time" until a person answers (K2). Digits that
+    are the account's own are payments and credits, never a card (K4)."""
+    with transaction.atomic():
+        group = _lock(group)
+        if account_last4 and account_last4 != group.account_last4:
+            old, group.account_last4 = group.account_last4, account_last4
+            group.save(update_fields=["account_last4", "updated_at"])
+            if old:
+                _record(group, actor, "account_changed", old=old, new=account_last4)
+            else:
+                _record(group, actor, "account_set", account=account_last4)
+        wanted = {c for c in card_last4s if c and c != group.account_last4}
+        known = set(group.cards.filter(last4__in=wanted).values_list("last4", flat=True))
+        new = sorted(wanted - known)
+        GroupCard.objects.bulk_create(GroupCard(group=group, last4=last4) for last4 in new)
+        if new:
+            _record(group, actor, "cards_added", cards=new)
+
+
+_UNSET = object()
+
+
+def _lock_card(card, actor) -> GroupCard:
+    """Lock the card's group (a 404 unless `actor` owns it) and re-read the card."""
+    if not groups_for_user(actor).filter(pk=card.group_id).exists():
+        raise NotFound()
+    group = _lock(card.group)
+    try:
+        card.refresh_from_db()
+    except GroupCard.DoesNotExist:
+        raise NotFound() from None
+    card.group = group
+    return card
+
+
+def update_card(card, actor, *, label=None, default=None, default_member=_UNSET) -> GroupCard:
+    """Name a card and say what it is for. Answering at all confirms it (skipping is "ask")."""
+    with transaction.atomic():
+        card = _lock_card(card, actor)
+        _require_editable(card.group)
+        before = (card.label, card.default, card.default_member_id)
+        if label is not None:
+            card.label = clean_name(label)
+        if default is not None:
+            card.default = default
+        if default_member is not _UNSET:
+            card.default_member = default_member
+        if card.default != GroupCard.Default.MEMBER:
+            card.default_member = None
+        try:
+            card.full_clean(validate_unique=False, validate_constraints=False)
+        except DjangoValidationError as exc:
+            raise ValidationError(exc.message_dict) from None
+        card.confirmed = True
+        card.save()
+        _record(
+            card.group,
+            actor,
+            "card_updated",
+            last4=card.last4,
+            old={"label": before[0], "default": before[1]},
+            new={"label": card.label, "default": card.default},
+        )
+    return card
+
+
+def _reset_card_defaults(member, actor) -> None:
+    """A member about to be deleted can't stay a card's default: those cards ask each time."""
+    for card in member.group.cards.filter(default_member=member):
+        card.default, card.default_member = GroupCard.Default.ASK, None
+        card.save(update_fields=["default", "default_member", "updated_at"])
+        _record(member.group, actor, "card_default_reset", last4=card.last4, member=member.name)

@@ -56,6 +56,7 @@ class Transaction:
     cardholder: str | None = None  # not on the statement; only card_last4 is
     transaction_date: date | None = None  # "date of transaction" column
     card_last4: str | None = None  # "card used" column
+    kind_needs_review: bool = False  # the kind came from the fallback: a person should confirm it
 
     def __post_init__(self) -> None:
         require_cents(self.amount_cents, "amount_cents")
@@ -81,6 +82,15 @@ class SkippedLine:
     line_index: int
     text: str
     reason: str
+
+
+@dataclass(frozen=True)
+class UnmatchedLine:
+    """A line of the PDF's own text that starts like a row but that no row accounts for."""
+
+    page: int
+    line_index: int  # index into that page's plain text lines
+    text: str
 
 
 @dataclass

@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from . import services
-from .models import ExpenseGroup, Member, validate_time_zone
+from .models import ExpenseGroup, GroupCard, Member, validate_time_zone
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -24,6 +24,7 @@ class GroupSerializer(serializers.ModelSerializer):
     isArchived = serializers.BooleanField(source="is_archived", read_only=True)
     archivedAt = serializers.DateTimeField(source="archived_at", read_only=True)
     activeMemberCount = serializers.SerializerMethodField()
+    accountLast4 = serializers.SerializerMethodField()
     createdAt = serializers.DateTimeField(source="created_at", read_only=True)
 
     class Meta:
@@ -35,9 +36,13 @@ class GroupSerializer(serializers.ModelSerializer):
             "isArchived",
             "archivedAt",
             "activeMemberCount",
+            "accountLast4",
             "createdAt",
         )
         read_only_fields = ("id",)
+
+    def get_accountLast4(self, group) -> str | None:
+        return group.account_last4 or None
 
     def get_activeMemberCount(self, group) -> int:
         return sum(1 for m in group.members.all() if m.is_active)
@@ -54,3 +59,18 @@ class GroupDetailSerializer(GroupSerializer):
 
     class Meta(GroupSerializer.Meta):
         fields = (*GroupSerializer.Meta.fields, "members")
+
+
+class GroupCardSerializer(serializers.ModelSerializer):
+    """What a card is for. `default` is only a suggestion (phase 04 asks a person to confirm)."""
+
+    defaultMemberId = serializers.UUIDField(
+        source="default_member_id", required=False, allow_null=True
+    )
+    label = serializers.CharField(max_length=40, required=False, allow_blank=True)
+    default = serializers.ChoiceField(choices=GroupCard.Default.choices, required=False)
+
+    class Meta:
+        model = GroupCard
+        fields = ("id", "last4", "label", "default", "defaultMemberId", "confirmed")
+        read_only_fields = ("id", "last4", "confirmed")

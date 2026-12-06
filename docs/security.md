@@ -4,23 +4,23 @@ The rules every change follows and what's already in place. Read it before any b
 
 ## Checklist
 
-| #   | Item                             | In place                                                                                        |
-| --- | -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 1   | Protect admin routes             | In Django (separate login, configurable path, throttled); network limits are a hosting decision |
-| 2   | Server-side access, always       | Rule; authentication required by default                                                        |
-| 3   | Row-level security               | Rule: scope querysets in the app; PostgreSQL RLS not used                                       |
-| 4   | Hash passwords                   | Argon2 for admin; the app has no passwords                                                      |
-| 5   | No auth tokens stored by the app | Firebase keeps its own session                                                                  |
-| 6   | Secrets stay server-side         | Rule; `.env` files gitignored, images hold no secrets                                           |
-| 7   | No secrets in logs               | Rule + logging config                                                                           |
-| 8   | Parameterised SQL                | Rule: ORM only                                                                                  |
-| 9   | Validate form inputs             | Rule: the backend is the authority                                                              |
-| 10  | Block XSS                        | Vue escaping, no `v-html` with user data, Django's security headers; CSP at the host            |
-| 11  | Validate uploads                 | No uploads yet; rules below                                                                     |
-| 12  | Rate-limit all requests          | Per address, per person, writes, health checks, admin login                                     |
-| 13  | Tighten CORS                     | Explicit origins, `/api/` only, no credentials                                                  |
-| 14  | Production settings, DEBUG off   | From the environment; `check --deploy` in CI                                                    |
-| 15  | Patch dependencies               | pnpm and pip audits in CI, Dependabot weekly                                                    |
+| #   | Item                             | In place                                                                                          |
+| --- | -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 1   | Protect admin routes             | In Django (separate login, configurable path, throttled); network limits are a hosting decision   |
+| 2   | Server-side access, always       | Rule; authentication required by default                                                          |
+| 3   | Row-level security               | Rule: scope querysets in the app; PostgreSQL RLS not used                                         |
+| 4   | Hash passwords                   | Argon2 for admin; the app has no passwords                                                        |
+| 5   | No auth tokens stored by the app | Firebase keeps its own session                                                                    |
+| 6   | Secrets stay server-side         | Rule; `.env` files gitignored, images hold no secrets                                             |
+| 7   | No secrets in logs               | Rule + logging config                                                                             |
+| 8   | Parameterised SQL                | Rule: ORM only                                                                                    |
+| 9   | Validate form inputs             | Rule: the backend is the authority                                                                |
+| 10  | Block XSS                        | Vue escaping, no `v-html` with user data, Django's security headers; CSP at the host              |
+| 11  | Validate uploads                 | Statement PDFs: size, content type, page limit, private storage, owner-only download (section 11) |
+| 12  | Rate-limit all requests          | Per address, per person, writes, health checks, admin login                                       |
+| 13  | Tighten CORS                     | Explicit origins, `/api/` only, no credentials                                                    |
+| 14  | Production settings, DEBUG off   | From the environment; `check --deploy` in CI                                                      |
+| 15  | Patch dependencies               | pnpm and pip audits in CI, Dependabot weekly                                                      |
 
 All settings below come from the environment; `backend/.env.example` lists every variable.
 
@@ -104,13 +104,15 @@ All settings below come from the environment; `backend/.env.example` lists every
 
 ## 11. Validate uploads
 
-There are no uploads yet. For the first one:
+The one upload is a statement PDF (`POST groups/{id}/statements/`, [statements.md](statements.md)). The rules, and where each is enforced:
 
-- Check size on the server, and set `DATA_UPLOAD_MAX_MEMORY_SIZE` and `FILE_UPLOAD_MAX_MEMORY_SIZE`.
-- Check the type by content, not the name or `Content-Type`, and allow a short list of types. Parse XML with `defusedxml`.
-- Store files under random names outside the web root, or in object storage.
-- Serve them from another origin, with `Content-Disposition: attachment` where possible.
-- Scope them like any other record (item 3).
+- **Size is checked on the server.** A request body over 10.25 MB is refused before it is read (`MAX_BODY_BYTES`); the file itself is limited to 10 MB (`statements/limits.py`, `pdfinfo.check_pdf`). `DATA_UPLOAD_MAX_MEMORY_SIZE` (1 MB, for non-file data) and `FILE_UPLOAD_MAX_MEMORY_SIZE` (5 MB, larger files go to a temporary file) are set in `config/settings.py`.
+- **The type is checked by content**, never by the file name or `Content-Type`: the bytes must start with `%PDF-` and open as a PDF. Encrypted files, files over 30 pages and PDFs with no text layer are refused, each with its own code. Nothing else is accepted, and no XML is parsed.
+- **Stored under a random name, outside the web root**: `PRIVATE_MEDIA_ROOT` (`statements/storage.py`). The storage has no URL and nothing serves it as static or media. The uploaded name is personal: it is kept only in the owner's upload history, never in the file name and never in logs. A refused file is not kept. Production must point `PRIVATE_MEDIA_ROOT` at a persistent volume the app can write to; object storage replaces it in phase 07.
+- **Served only to the owner, as a download**: `GET statements/{id}/pdf/` is authenticated, scoped through `groups_for_user` (another person's statement is a 404) and answers with `Content-Disposition: attachment`, `nosniff` and `no-store`. The app fetches it as a blob. Another origin for downloads comes with object storage.
+- **Scoped like any other record** (item 3): every statement, row, PDF and history query starts from `groups_for_user`.
+- **Rate-limited**: uploads have their own limit per person (`DJANGO_THROTTLE_UPLOADS`, 10/minute).
+- **No statement content in logs or errors**: error bodies carry codes and ids only, and `pdfminer` and `pdfplumber` are held at WARNING because they print the PDF's text at DEBUG.
 
 ## 12. Rate-limit all requests
 

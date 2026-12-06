@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { ApiError, apiErrorMessage } from '@/services/apiError'
 import { groupService } from '@/services/group.service'
 import { useAuthStore } from '@/stores/auth'
-import type { Group, GroupDetail, Member } from '@/types/group'
+import type { CardDefault, Group, GroupCard, GroupDetail, Member } from '@/types/group'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -48,6 +48,13 @@ export const useGroupsStore = defineStore('groups', () => {
   const current = ref<GroupDetail | null>(null)
   const currentStatus = ref<LoadStatus>('idle')
   const currentError = ref<string | null>(null)
+
+  // The open group's cards (what each last-four-digits is for).
+  const cards = ref<GroupCard[]>([])
+  const cardsGroupId = ref<string | null>(null)
+  const cardsStatus = ref<LoadStatus>('idle')
+  const cardsError = ref<string | null>(null)
+  let cardsRequest = 0
 
   // Bumped by clear(): a response that started before it is for a previous person.
   let epoch = 0
@@ -103,6 +110,25 @@ export const useGroupsStore = defineStore('groups', () => {
       current.value = null
       currentError.value = groupErrorMessage(err)
       currentStatus.value = 'error'
+    }
+  }
+
+  async function loadCards(groupId: string) {
+    const mine = epoch
+    const request = ++cardsRequest
+    if (cardsGroupId.value !== groupId) cards.value = []
+    cardsGroupId.value = groupId
+    cardsStatus.value = 'loading'
+    cardsError.value = null
+    try {
+      const result = await groupService.listCards(groupId)
+      if (mine !== epoch || request !== cardsRequest) return
+      cards.value = result
+      cardsStatus.value = 'ready'
+    } catch (err) {
+      if (mine !== epoch || request !== cardsRequest) return
+      cardsError.value = groupErrorMessage(err)
+      cardsStatus.value = 'error'
     }
   }
 
@@ -199,8 +225,24 @@ export const useGroupsStore = defineStore('groups', () => {
     await refreshCurrent(groupId).catch(() => undefined)
   }
 
+  async function updateCard(
+    groupId: string,
+    cardId: string,
+    input: { label?: string; default?: CardDefault; defaultMemberId?: string | null },
+  ): Promise<GroupCard> {
+    const card = await write(() => groupService.updateCard(groupId, cardId, input))
+    if (cardsGroupId.value === groupId) {
+      cards.value = cards.value.map((c) => (c.id === card.id ? card : c))
+    }
+    return card
+  }
+
   function clear() {
     epoch += 1
+    cards.value = []
+    cardsGroupId.value = null
+    cardsStatus.value = 'idle'
+    cardsError.value = null
     groups.value = []
     groupsStatus.value = 'idle'
     groupsError.value = null
@@ -233,6 +275,11 @@ export const useGroupsStore = defineStore('groups', () => {
     currentError,
     loadGroups,
     loadArchived,
+    cards,
+    cardsStatus,
+    cardsError,
+    loadCards,
+    updateCard,
     loadGroup,
     createGroup,
     updateGroup,

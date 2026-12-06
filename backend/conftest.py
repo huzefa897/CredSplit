@@ -50,3 +50,9 @@ def signed_in_client(api_client, user):
     """A DRF client signed in as `user`, skipping Firebase."""
     api_client.force_authenticate(user)
     return api_client
+
+
+@pytest.fixture(autouse=True)
+def _private_media(settings, tmp_path_factory):
+    """Statement PDFs go to a throwaway folder, never to the real PRIVATE_MEDIA_ROOT."""
+    settings.PRIVATE_MEDIA_ROOT = tmp_path_factory.mktemp("private-media")

@@ -12,7 +12,7 @@ from datetime import date
 
 from .dates import parse_date
 from .extract import Coord, Word, cluster_lines
-from .kinds import classify
+from .kinds import classify_with_confidence
 from .model import UNPARSED, SkippedLine, Statement, Transaction
 from .money import parse_money
 
@@ -155,17 +155,19 @@ def _parse_row(
 
 def _transaction(r: _Row) -> Transaction:
     description = " ".join([r.description, *r.extra]).strip()
+    kind, needs_review = classify_with_confidence(description, r.amount)
     return Transaction(
         date=r.processed,
         description_raw=description,
         amount_cents=r.amount,
-        kind=classify(description, r.amount),
+        kind=kind,
         page=r.page,
         line_index=r.line_index,
         source_text="\n".join([r.source, *r.extra]),
         balance_cents=r.balance,
         transaction_date=r.txn_date,
         card_last4=r.card,
+        kind_needs_review=needs_review,
     )
 
 
@@ -175,6 +177,12 @@ class AnzParser:
     # if the parser's pattern is ever loosened, the checks must still disagree with it.
     dated_line = re.compile(r"^\d{2}/\d{2}/\d{4}\b")
     required_totals = ("debits", "interest", "credits")
+    # Markers on page 1 (the summary page): the period line and the five summary labels.
+    markers = ("statement period:", *SUMMARY_LABELS)
+
+    def identifies(self, text_lines: list[list[str]]) -> bool:
+        first_page = " ".join(text_lines[0]).lower() if text_lines else ""
+        return all(marker in first_page for marker in self.markers)
 
     def parse(self, pages: list[list[Word]]) -> Statement:
         all_lines = [cluster_lines(p) for p in pages]
