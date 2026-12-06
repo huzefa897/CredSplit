@@ -11,7 +11,7 @@ Decisions (2026-12-06):
 - Combined expenses split **equally**.
 - **Who shares a statement is chosen per statement**, not derived from dates: when a statement is set up, the user ticks which group members are included (pre-ticked: the active members). This replaces membership effective dates. It is simpler, handles leaving and rejoining for free, and fits the starting case of 2 members.
 - History shows a member's **current name** everywhere, finalised statements included.
-- Each group has its **own time zone** (default: the owner's), used for dates in later phases.
+- Each group has its **own time zone** (default: the owner's browser time zone when the group is created), used for dates in later phases.
 - Card details are **left to phase 03**. A group is just people.
 
 ## Objective and scope
@@ -35,17 +35,17 @@ In scope: create, edit and archive groups; add, edit and deactivate members; any
 Groups
 
 - G1. A group has one owner, the user who created it. Only the owner can see or change it in phase 02.
-- G2. A user may own any number of groups. A group name is required and unique among that owner's active groups.
+- G2. A user may own any number of groups. A group name is required and unique (case-insensitive) among that owner's active groups. Restoring an archived group whose name an active group now uses is refused until one of them is renamed.
 - G3. Groups are archived, never deleted, in phase 02. An archived group is read-only (no new statements, no member changes) and can be restored.
 - G4. A group always has at least one active member.
-- G5. A group has a time zone, defaulting to the owner's, editable.
+- G5. A group has a time zone, defaulting to the owner's browser time zone, editable.
 
 Members
 
 - M1. A member is a named participant of exactly one group. A name is required, unique (case-insensitive) within the group, including inactive members.
 - M2. A member is a stable identity: statements and allocations point at the member, not its name. Renaming shows the new name everywhere, finalised statements included.
 - M3. Members are names only now. A member may later be linked to a CredSplit account. Nothing else may depend on whether a member is linked. (For the technical design: keep "member" separate from "user", with the link as an optional addition.)
-- M4. The owner is added as a member on group creation, named after their profile (editable). The owner's member can be renamed but not deactivated.
+- M4. The owner is added as a member on group creation, named after their profile (editable). The owner's member can be renamed but never deactivated or deleted.
 - M5. No maximum number of members. The UI must stay usable with many (e.g. 20+), though the first real use has 2.
 - M6. Active/inactive only controls pre-selection and day-to-day lists. It never changes past statements.
 
@@ -85,7 +85,8 @@ History
 - Statement set up while a member is inactive: they're unticked by default but can be ticked (P1).
 - Renaming after finalisation: the finalised statement shows the new name, with unchanged amounts (M2, H1).
 - Archiving a group with an unfinished statement: blocked until it's finalised or discarded (applies once phase 03 exists).
-- Long, unicode or emoji names: allowed within a length limit.
+- Long, unicode or emoji names: allowed within a length limit (groups 80 characters, members 60). An owner's profile name longer than 60 is shortened for their member.
+- Restoring an archived group whose name is now used by an active group: refused with a message to rename one first (G2).
 
 ## Acceptance criteria
 
@@ -106,7 +107,6 @@ Member accounts, invitations and shared access; membership date ranges; custom, 
 None. Decided:
 
 1. The owner's member is named after the owner's profile name, falling back to "Me" (an email must never become a member name). It can be renamed.
-2. The template boilerplate landed on `main` first, so phase 02 branched from `origin/main`.
 
 ## Definition of done
 

@@ -28,7 +28,7 @@ Each candidate feature has one user story and the rule that must hold.
 
 ## Business rules
 
-- B1. **Planning rule:** before any item is built, record the evidence that it's needed (how often the user hit the limitation), and write its spec in the same ten-section format as the other phases.
+- B1. **Planning rule:** before any item is built, record the evidence that it's needed (how often the user hit the limitation), and write its spec in the same format as the other phases.
 - B2. The rules in the table's third column hold for the item they belong to.
 - B3. The rules of every earlier phase keep holding: integer cents, no deduplication of rows, nothing applied without confirmation, server-side access checks.
 

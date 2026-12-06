@@ -15,10 +15,10 @@ In scope: individual and combined totals; equal split; rounding; refunds, paymen
 1. I see, for a statement, each participant's total: their own transactions plus an equal share of Combined.
 2. I see the split of each Combined transaction, and the cents that were rounded.
 3. I see refunds reduce what the right person owes.
-4. I see how card payments, fees and interest were treated, and can change that treatment before finalising.
+4. I see that card payments were left out of what's owed, and who fees and interest were assigned to; I can reassign fees and interest before finalising.
 5. I see spending by category, overall and per person.
-6. I'm told exactly what's blocking finalising (unassigned, skipped or suggested rows, uncategorised rows if required).
-7. I finalise the statement, and it can no longer change.
+6. I'm told exactly what's blocking finalising (unassigned, skipped or suggested rows).
+7. I finalise the statement after a confirmation, and it can no longer change.
 8. I export a summary (to share with the people I split with).
 9. I open any past statement and see the same numbers.
 
@@ -28,20 +28,20 @@ In scope: individual and combined totals; equal split; rounding; refunds, paymen
 - C2. A transaction's amount is attributed fully to its owner. For **Combined**, it's divided **equally among the statement's participants**.
 - C3. **Rounding:** a Combined amount that doesn't divide exactly leaves remainder cents. They're distributed one cent each, in a fixed participant order (stable per group, e.g. member creation order), so results are deterministic and repeatable. The shares always sum to the exact amount. The same rule applies per transaction, not per statement total, and the per-transaction split is shown.
 - C4. **Refunds** are negative amounts with the owner and category of the purchase they reverse (phase 04, A7). A refund reduces the owner's total. A refund assigned to Combined is split like any Combined row.
-- C5. **Payments to the card** (the person paying the bill) are not expenses. They're excluded from "owed" totals and shown separately as "payments received on the account". They never change anyone's share.
-- C6. **Fees and interest** are rows like any other (kind fee/interest). They're assigned to an owner or Combined. Default suggestion: Combined (fees and interest are usually shared). The user can reassign. They're reported in their own category, "Fees & interest", so they're visible.
+- C5. **Payments to the card** (the person paying the bill) are not expenses. They're excluded from "owed" totals and shown separately as "payments received on the account". They never change anyone's share. Other credits that aren't refunds (e.g. cashback or a reversed fee) are not payments: they're assigned like any row and reduce their owner's share.
+- C6. **Fees and interest** are rows like any other (kind fee/interest). They're assigned to an owner or Combined like any row. They get no suggestion of their own: suggestions come only from card defaults (phase 04, A5). They're reported in their own category, "Fees & interest", so they're visible.
 - C7. **Validation before finalising:** no unassigned, skipped or suggested transactions; all rows have an owner who is a participant; all five phase 03 checks still hold; totals recomputed from the stored rows match the statement's declared totals. If anything fails, finalising is blocked and the reasons are listed.
 - C8. **Finalising** freezes: the rows, owners, categories, participants, treatment choices and the computed totals. It records who and when. Participant names still follow renames (phase 02, M2). A finalised statement can't be edited, re-assigned, replaced (phase 03, D2) or discarded (phase 03, R2).
-- C9. **Reopen:** a finalised statement may be reopened by its owner while nothing downstream depends on it (nothing in phase 05 does). Reopening is recorded and clears the frozen totals. _(Open question below.)_
+- C9. **Finalising is permanent** in this phase, as phase 02 (H1) and phase 03 (D2, R2) assume. Reopening is an open question below; adopting it would need its own rules and would relax those.
 - C10. **The totals are calculated on the server.** The client never sends a total.
-- C11. Total checks: the sum of all members' shares plus excluded payments equals the statement's net movement (closing minus opening balance). A mismatch is an internal error and blocks finalising, never shown as a result.
+- C11. Total checks: the sum of all members' shares plus the excluded payments (signed, so negative) equals the statement's net movement (closing minus opening balance). A mismatch is an internal error and blocks finalising, never shown as a result.
 
 ## Functional requirements
 
 - FR1. Statement summary page: each participant's total, Combined total, grand total, with drill-down to the transactions behind each number.
 - FR2. Combined split view: per-transaction shares and the cents distribution.
 - FR3. Category breakdown (table and chart): overall, per person, with Combined shown separately and as shares.
-- FR4. Treatment panel for payments, fees and interest (what's included in "owed").
+- FR4. Treatment panel: payments shown as excluded from "owed" (C5), fees and interest shown with their owners, reassignable until finalising (C6).
 - FR5. Finalise flow: a checklist of blockers, a confirmation that says what will be frozen, then done.
 - FR6. Export: a printable summary (PDF) and a spreadsheet file (CSV) with per-person totals and every transaction. Exports contain private financial data and are generated on demand and not stored.
 - FR7. History: a list of the group's statements with period, status, per-person totals, and the previous numbers unchanged.
@@ -77,7 +77,7 @@ Unequal and percentage splits; settling up and recording who has paid whom; budg
 
 Each has a proposed default so nothing blocks the roadmap.
 
-- Should "reopen" exist at all, or is finalise permanent? Default: allowed, with a warning and a recorded reason.
+- Should "reopen" exist at all? Default: no, finalise is permanent (C9). If it's added later, it's recorded with a reason, and the rules it relaxes (phase 02 H1, phase 03 D2 and R2) are rewritten with it.
 - Export formats: PDF and CSV both (default), or one?
 - Should the rounding extra cent rotate between statements to be fair? Default: no; fixed order, keep it simple.
 

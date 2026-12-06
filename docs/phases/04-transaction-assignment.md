@@ -24,7 +24,7 @@ In scope: transaction cards; one-click and swipe assignment; keyboard shortcuts;
 
 - A1. Every transaction ends with exactly one **owner**: a participant of this statement, or **Combined**. A transaction can't be partly assigned in this phase.
 - A2. Only the statement's participants (P3) can own transactions.
-- A3. **Category is independent of owner.** A category is optional until the statement is finalised, and any transaction can have one. Categories belong to the owner's account: a starter list (e.g. Groceries, Dining, Transport, Utilities, Shopping, Entertainment, Travel, Health, Fees & interest, Other), editable. Deleting a category in use is blocked; archiving is allowed.
+- A3. **Category is independent of owner.** A category is optional, also when finalising (phase 05, C7), and any transaction can have one. Categories belong to the owner's account: a starter list (e.g. Groceries, Dining, Transport, Utilities, Shopping, Entertainment, Travel, Health, Fees & interest, Other), editable. Deleting a category in use is blocked; archiving is allowed.
 - A4. Statuses per transaction: **unassigned**, **suggested** (from a card default; not yet counting), **assigned**, **skipped**. Progress counts only _assigned_. Skipped and suggested are shown separately and block finalising.
 - A5. Suggestions come only from the card's default (K3). A suggestion is never applied silently. A default pointing at a non-participant is dropped (K5).
 - A6. **Payments and credits.** Payments and other credits carry the account's last 4, not a card's, so they get no suggestion. They're assigned like any row, and phase 05 decides how they're treated.
@@ -43,7 +43,7 @@ In scope: transaction cards; one-click and swipe assignment; keyboard shortcuts;
 - FR6. Autosave with a visible "saved" state; a failed save is shown inline and retried, never silently lost.
 - FR7. Bulk actions confirm how many rows will change.
 - FR8. Writes are confirmed by the server before the screen treats them as done, but the UI is optimistic enough to feel instant (assigned state rolls back with a message if the server refuses).
-- FR9. Several tabs or devices on one statement: last save wins per row, with a refresh notice (no merge).
+- FR9. Several tabs or devices on one statement: each save carries the statement's `version` (as in phase 03); a save based on an older version is refused with a conflict and a refresh notice, so nothing is overwritten silently.
 
 ## Edge cases
 

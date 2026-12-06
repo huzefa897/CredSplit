@@ -65,7 +65,7 @@ Statement details
 
 - S1. Each statement records its issuer, account (last 4), period start and end, opening and closing balance, declared totals, due date, row count, and a file fingerprint.
 - S2. A group tracks one account in phase 03. The first verified statement sets it. A statement for a different account asks for confirmation ("This group uses account ••1234. Use ••5678 from now on?") and the change is recorded. Several accounts per group is phase 08.
-- S3. Statuses: **processing → in review → verified → assigning (phase 04) → finalised (phase 05)**. A failed upload is an attempt, not a statement.
+- S3. Statuses: **in review → verified → assigning (phase 04) → finalised (phase 05)**. Processing is synchronous, so "processing" is only what the screen shows while the upload request runs; it is never stored. A failed upload is an attempt, not a statement.
 
 Duplicates
 
@@ -179,14 +179,14 @@ The five checks take `(Statement, raw text lines)`. At upload, the PDF's plain t
 - **`StatementRow`**:
   - `statement` FK (CASCADE); `position`; `date`, `transaction_date`; `description`; `amount_cents`, `balance_cents` (BigInteger).
   - `kind`, `kind_needs_review`; `card_last4`; `page`, `line_index`, `source_text`; `origin` (`parsed` | `added`).
-- **`Correction`**: `statement` FK; `row` FK (SET_NULL); `action` (`edit` | `add` | `remove` | `total` | `kind`); `field`; `before`, `after` (JSON); `actor`; `at`.
-- **`UploadAttempt`**: `group` FK; `actor`; `file_name`; `size`; `fingerprint`; `result` (`verified` | `in_review` | `refused` | `replaced` | `discarded`); `reason_code`; `checks_summary` (pass/fail per check, no content); `statement` FK (SET_NULL); `at`.
+- **`Correction`**: `statement` FK (CASCADE, so discarding removes them, R2); `row` FK (SET_NULL); `action` (`edit` | `add` | `remove` | `total` | `kind`); `field`; `before`, `after` (JSON); `actor`; `at`.
+- **`UploadAttempt`**: `group` FK (PROTECT; groups are never deleted); `actor`; `file_name`; `size`; `fingerprint`; `result` (`verified` | `in_review` | `refused` | `replaced` | `discarded`); `reason_code`; `checks_summary` (pass/fail per check, no content); `statement` FK (SET_NULL); `at`.
 - **`StatementParticipant`**: `statement` FK (CASCADE); `member` FK (**PROTECT**, which enables phase 02's `member_in_use`). Unique `(statement, member)`.
 
 `groups` app (a new migration):
 
 - `ExpenseGroup.account_last4` (nullable). A switch writes a `GroupActivity` row (`account_changed`).
-- **`GroupCard`**: `group` FK; `last4`; `label`; `default` (`combined` | `member` | `ask`); `default_member` FK (PROTECT, nullable). Unique `(group, last4)`. Its `clean()` requires `default_member` exactly when `default` is `member`.
+- **`GroupCard`**: `group` FK; `last4`; `label`; `default` (`combined` | `member` | `ask`); `default_member` FK (PROTECT, nullable). Unique `(group, last4)`. Its `clean()` requires `default_member` exactly when `default` is `member`. Phase 02's `delete_member` first resets any card defaulting to the member to `ask` (recorded as activity), so a card default never blocks deleting a member and PROTECT only fires for statement participation (`member_in_use`, H2).
 
 ### Services (`statements/services.py`; each is one transaction, scoped through `groups_for_user`)
 
@@ -197,7 +197,7 @@ The five checks take `(Statement, raw text lines)`. At upload, the PDF's plain t
   4. The status becomes `verified` only if every check passes and no row has `kind_needs_review`; otherwise `in_review`.
 - `edit_row`, `add_row(from_line)`, `remove_row`, `set_declared_total`, `confirm_kinds`: each checks `version`, writes a `Correction`, re-runs the checks, updates the status and increments `version`. All are refused once the statement is verified.
 - `reprocess(statement)`: only for statements in review. It re-reads the kept PDF with the current parser and drops earlier corrections, which are logged and warned about.
-- `set_participants(statement, member_ids)`: only for verified or assigning statements, and only with the group's own members (at least one).
+- `set_participants(statement, member_ids)`: checks `version` like the correction services; only for verified or assigning statements, and only with the group's own members (at least one).
 - `discard(statement)`: refused for finalised statements. It deletes the rows and the file and logs the attempt.
 - `replace` (inside `ingest`) discards the old statement and creates the new one atomically, refusing if the old one is finalised.
 - Parser and PDF exceptions are mapped to codes. **Statement text never reaches logs or error bodies** (A2).
@@ -214,7 +214,7 @@ The five checks take `(Statement, raw text lines)`. At upload, the PDF's plain t
 | `PATCH statements/{id}/rows/{rowId}/`, `POST statements/{id}/rows/`, `DELETE …/rows/{rowId}/` | Body includes `version`. Returns `StatementDetail`. 409 `stale` or `statement_locked`                                                                                                                                                                                      |
 | `PATCH statements/{id}/` (`declaredTotals`, `version`)                                        | Same as the row endpoints                                                                                                                                                                                                                                                  |
 | `POST statements/{id}/confirm-kinds/` (`rowIds`, `version`)                                   | Same as the row endpoints                                                                                                                                                                                                                                                  |
-| `PUT statements/{id}/participants/` (`memberIds`)                                             | `StatementDetail`                                                                                                                                                                                                                                                          |
+| `PUT statements/{id}/participants/` (`memberIds`, `version`)                                  | `StatementDetail`. 409 `stale` or `statement_finalised`                                                                                                                                                                                                                    |
 | `POST statements/{id}/reprocess/`                                                             | `StatementDetail`                                                                                                                                                                                                                                                          |
 | `DELETE statements/{id}/`                                                                     | 204; 409 `statement_finalised`                                                                                                                                                                                                                                             |
 | `GET statements/{id}/pdf/`                                                                    | The PDF, `Content-Disposition: attachment`, auth required (the app fetches it as a blob)                                                                                                                                                                                   |
@@ -248,16 +248,16 @@ Settings:
 
 ## Tickets
 
-| #   | Ticket                                                                                                                                                                               | Depends on     | Fork |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---- |
-| T1  | Extraction: issuer identification, kind confidence, unmatched lines in checks, `statement_from_rows`, `PARSER_VERSION`, tests                                                        | —              | A    |
-| T2  | Statements models, migration, private storage, `ingest` / correction / verify / replace / discard / reprocess / participants services, tests (including mutation-through-correction) | T1, phase 02   | A    |
-| T3  | Groups: `account_last4`, `GroupCard`, cards API, activity rows, tests                                                                                                                | phase 02       | B    |
-| T4  | Statements API, upload limits and throttle, PDF endpoint, API tests (every code, cross-user 404s)                                                                                    | T2             | A    |
-| T5  | Frontend data: types, services, fakes, store, specs                                                                                                                                  | API table      | C    |
-| T6  | Frontend upload and review: dropzone, checks, rows, editor, unmatched lines, kind review, dialogs                                                                                    | T5             | C    |
-| T7  | Frontend after verification: summary, participants, new-cards prompt, group Statements and Cards sections, history, PDF view                                                         | T5             | C    |
-| T8  | Docs: this file, `statements.md` (models, flow, API), `groups.md` (cards, account), `security.md` uploads section filled in, roadmap status                                          | —              | D    |
-| T9  | Integration: run locally with a real statement from `private/` (never committed), walk every story, try the mutation cases through the UI                                            | A, B, C merged | last |
+| #   | Ticket                                                                                                                                                                               | Depends on   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| T1  | Extraction: issuer identification, kind confidence, unmatched lines in checks, `statement_from_rows`, `PARSER_VERSION`, tests                                                        | —            |
+| T2  | Statements models, migration, private storage, `ingest` / correction / verify / replace / discard / reprocess / participants services, tests (including mutation-through-correction) | T1, phase 02 |
+| T3  | Groups: `account_last4`, `GroupCard`, cards API, `delete_member` resets card defaults, activity rows, tests                                                                          | phase 02     |
+| T4  | Statements API, upload limits and throttle, PDF endpoint, API tests (every code, cross-user 404s)                                                                                    | T2           |
+| T5  | Frontend data: types, services, fakes, store, specs                                                                                                                                  | API table    |
+| T6  | Frontend upload and review: dropzone, checks, rows, editor, unmatched lines, kind review, dialogs                                                                                    | T5           |
+| T7  | Frontend after verification: summary, participants, new-cards prompt, group Statements and Cards sections, history, PDF view                                                         | T5           |
+| T8  | Docs: this file, `statements.md` (models, flow, API), `groups.md` (cards, account), `security.md` uploads section filled in, roadmap status                                          | —            |
+| T9  | Integration: run locally with a real statement from `private/` (never committed), walk every story, try the mutation cases through the UI                                            | T1 to T8     |
 
-**One branch and one fork per phase.** Phase 03 is a single fork on `feature/phase-03-statement-processing`, branched from `origin/main` once phase 02 (PR #6) is merged, ending in one PR against `main`. Tickets are done in order inside it: T1 → T2 → T3 → T4 → T5 → T6 → T7, with T8 docs updated alongside each step and T9 integration last. Commit per ticket so the PR reads in steps.
+**One branch per phase.** Phase 03 is built on `feature/phase-03-statement-processing`, branched from `origin/main` once phase 02 (PR #6) is merged, ending in one PR against `main`. Tickets are done in order inside it: T1 → T2 → T3 → T4 → T5 → T6 → T7, with T8 docs updated alongside each step and T9 integration last. Commit per ticket so the PR reads in steps.

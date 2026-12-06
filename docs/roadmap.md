@@ -34,8 +34,8 @@ Statuses: **Done** (built and merged), **In review** (built, PR open), **Specifi
 ## Rules for every phase
 
 - **Security, financial accuracy and tests are built into every phase.** Server-side access checks, integer cents, no row deduplication, private data kept out of logs and the repository, and tests written first ship with each phase. Phase 07 hardens and proves them; it doesn't introduce them.
-- **One branch, one fork and one PR per phase.** A phase is built on `feature/phase-NN-<name>`, branched from `origin/main`, in a single session, and ends in one PR against `main` (never `prod`). Work is committed per ticket so the PR reads in steps. Planning stays in the main chat.
-- **Every phase spec has the same ten sections:** status, objective and scope, user stories, business rules, functional requirements, edge cases, acceptance criteria, out of scope, open questions, and definition of done. Phase files open with their status.
+- **One branch and one PR per phase.** A phase is built on `feature/phase-NN-<name>`, branched from `origin/main`, and ends in one PR against `main` (never `prod`). Work is committed per ticket so the PR reads in steps.
+- **Every phase spec opens with its status, then has the same nine sections:** objective and scope, user stories, business rules, functional requirements, edge cases, acceptance criteria, out of scope, open questions, and definition of done.
 - **The technical design and tickets are written when a phase starts**, not in advance. Phase 03 has them already because it is next; phases 04 to 08 deliberately don't.
 - **Decisions already made are fixed.** A later phase builds on the rules of the earlier ones (for example, suggestions never apply themselves, and a statement is verified only when all five checks pass).
 - **Docs move with the code.** A phase updates its own doc under `docs/` and this table in the same change.

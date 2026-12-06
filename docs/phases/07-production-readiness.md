@@ -27,7 +27,7 @@ In scope: authorisation hardening; data isolation; secure PDF storage; retention
 - R2. **Files:** PDFs live in private object storage, encrypted at rest, with random names; access only through authenticated, short-lived requests; never public URLs. Uploads are scanned by content type and size (phase 03 rules), with malware scanning considered.
 - R3. **Retention:** the user chooses how long source PDFs are kept (default: kept until the statement is deleted or after finalising plus a period they pick); extracted data can outlive the PDF. Deleting is permanent and cascades (PDF, rows, corrections, assignments, history of that statement); backups age out within a stated window.
 - R4. **Account deletion** removes all owned groups, members, statements, files, rules and memory, and is irreversible after a confirmation and a short grace period.
-- R5. **Audit trail:** security-relevant and data-changing events (sign-in, sharing, upload, correction, finalise, reopen, delete, export) are recorded with who/when/what, without statement content, and are visible to the owner.
+- R5. **Audit trail:** security-relevant and data-changing events (sign-in, sharing, upload, correction, finalise, delete, export) are recorded with who/when/what, without statement content, and are visible to the owner.
 - R6. **No statement content in logs, errors, analytics or error reports**, enforced by tests that scan log output of a full flow.
 - R7. **Background work** (PDF processing, exports) runs on a queue with retries, time limits, idempotency (a retry never creates a second statement) and a visible status for the user.
 - R8. **Performance budgets** (set at planning): upload to verified, page load times, assignment screen responsiveness at 500+ rows; load-tested.
