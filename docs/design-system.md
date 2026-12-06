@@ -1,0 +1,90 @@
+# Design system: "Clinical utilitarian"
+
+The look of the app, taken from the PMS design system (Figma file `Yg5zoNhJms1UTo4k2f2xew`, node
+`9:273`). It is phone first: every screen is designed at 375px and adapts upward. The tokens live
+in `src/style.css`; this page is the rules and how to use them.
+
+## Tokens
+
+`style.css` defines the design system's colours as CSS variables and maps them onto the names
+shadcn-vue's components already use, so `bg-card`, `text-muted-foreground`, `border-border` and
+the rest of the Tailwind theme just work. **Use these names, never raw colours.**
+
+| Design token (light / dark)                | Variable and Tailwind name                                   |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| bg `#F6F7F9` / `#0E1116`                   | `--background` (`bg-background`)                             |
+| surface `#FFFFFF` / `#151A21`              | `--card`, `--popover` (`bg-card`)                            |
+| surface-2 `#EEF1F4` / `#1C232C`            | `--muted`, `--secondary` (`bg-muted`)                        |
+| border `#DCE1E7` / `#2A333E`               | `--border` (`border-border`)                                 |
+| border-strong `#C3CAD3` / `#3A4552`        | `--border-strong` (`border-border-strong`)                   |
+| border-input `#7D8797` / `#6B7685`         | `--input` (`border-input`; 3:1 against the surface)          |
+| text `#131820` / `#E8ECF1`                 | `--foreground` (`text-foreground`)                           |
+| text-2 `#4A5563` / `#A9B3BF`               | `--muted-foreground` (`text-muted-foreground`)               |
+| text-3 `#5F6977` / `#8692A0`               | `--text-subtle` (`text-subtle`)                              |
+| primary `#2350C8` / `#6E93F5`              | `--primary`, `--ring`; `-hover`, `-subtle`, `-border`        |
+| success `#1E7A46` / `#86D7A6`              | `--success` (`text-success`), `--success-subtle`             |
+| warning `#B25E09` / `#F5C470`              | `--warning` (`text-warning`), `--warning-subtle`             |
+| danger `#B42318` / `#FF8A80`               | `--destructive`; `-hover`, `-subtle`, `-foreground`          |
+
+The design system gives subtle fills for primary and danger only; the success and warning ones
+(and the dark `-subtle` fills) are derived. Text on a fill uses `foreground`, never the status
+colour (warning text on its own subtle fill is under 4.5:1).
+
+- **Fonts:** IBM Plex Sans for the interface and IBM Plex Mono (`font-mono`) for amounts, card
+  digits, codes and percentages. Self-hosted from `@fontsource/*` (no font service is contacted).
+  Sizes 13, 14 and 16; headings at weight 600 (`text-2xl` 24/32, `text-xl` 20/28, `text-lg`).
+- **Spacing:** 4px base (Tailwind's default scale). **Radius:** 6px (`rounded-lg`); pills are
+  `rounded-full`. Strokes are 1px; the focus ring is 2px.
+- **Controls:** 44px tall (`h-11`). Compact buttons (`size="sm"`) are 44px on phones and 36px from
+  the `md` breakpoint. Text fields use the `field` class (44px, 16px text on phones so iOS doesn't
+  zoom, 14px from `md`).
+- **Focus:** one ring everywhere: 2px in `--ring` with a 2px offset (`:focus-visible` in
+  `style.css`; components use `focus-visible:ring-2 ring-ring ring-offset-2`).
+- **Dark theme:** the `dark` class on `<html>`. `composables/useTheme.ts` sets it from the saved
+  choice (Account screen: System, Light, Dark) and follows the system while the choice is System.
+
+## Rules
+
+1. **Never colour alone.** Every status carries a glyph and a word (`StatementStatusTag`,
+   `CheckList`, the unconfirmed card). The current nav item is marked with a bar and a filled icon.
+2. **Contrast.** Text pairs reach 4.5:1 and a control's border 3:1, in both themes.
+   `src/__tests__/tokens.spec.ts` checks the token pairs from `style.css`; add a pair there when
+   you use a new combination.
+3. **Red is for destructive actions and a failed reconciliation check** (and a read that failed).
+   **Amber is for warnings and for suggested or unconfirmed things**, drawn with a dashed outline
+   and a glyph (`border-dashed border-warning bg-warning-subtle`). Blue is the one primary colour.
+4. **Numbers** are right-aligned, tabular and in Plex Mono (`font-mono tabular-nums`).
+5. **Loading** is a skeleton in the content's place. The one exception is the statement read
+   (below), which has its own card.
+6. **Motion** is off under `prefers-reduced-motion` (see `style.css`); the reading ring and the
+   spinner stop.
+
+## Phone first
+
+- Single column, centred in `max-w-2xl` on every screen size. `AppLayout` pads the page so
+  nothing sits behind the floating nav (`pb-[calc(6.5rem+env(safe-area-inset-bottom))]`).
+- **The floating bottom nav** (`components/layout/BottomNav.vue`, placed by `AppLayout`): Home,
+  Groups, Statements, Account. A rounded bar inset from the edges, centred and floating on desktop
+  too, above the device's safe area. Each item is an icon plus a word, at least 44px tall.
+- Tables become stacked cards on a phone (`RowTable`: the cells keep their `data-label`, the
+  header row stays for screen readers).
+- The app has no modal dialogs yet; confirmations are inline panels. When one is added, show it
+  as a bottom sheet on phones and a centred dialog from `md` up.
+
+## The statement reading card
+
+`StatementReadingCard` replaces the plain wait while a PDF is read (title "Reading your
+statement", the ring, and the stages Uploading, Reading pages, Checking totals, Verifying rows).
+Reading is one request, so progress is **stage-based**: 25% per finished stage, stepped on a
+timer by `useReadingStages` and held on the last stage until the answer arrives. It never shows
+100%. It is `role="status"` with `aria-live="polite"`; a failed read replaces it with a
+`role="alert"` message and Retry (no Retry when the backend refused the file itself).
+
+## Adding a component
+
+1. Use the theme names above; check `components/ui/` for a shadcn-vue component first
+   (`pnpm dlx shadcn-vue@latest add <name>`) and edit it only where it differs from this page.
+2. Make every touch target 44px on a phone, give every status a glyph and a word, and give it the
+   focus ring.
+3. Test the rendered words, roles and emitted events; add colour pairs to `tokens.spec.ts`.
+4. Look at it at 375px and at desktop width, light and dark.
