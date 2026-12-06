@@ -151,5 +151,5 @@ The database-backed limits **fail open**: if the counts can't be read, the reque
 ## 15. Patch dependencies
 
 - **CI** fails on high or critical advisories in the frontend packages that ship to browsers (`pnpm audit --prod --audit-level high`), and on any known vulnerability in the locked Python packages (`pip-audit`).
-- **Dependabot** (`.github/dependabot.yml`) opens weekly grouped updates for the frontend (pnpm), pip and GitHub Actions against `main`, and security updates as advisories appear.
+- **Dependabot** (`.github/dependabot.yml`) opens weekly grouped updates for the frontend (pnpm), pip and GitHub Actions against `main`, and security updates as advisories appear. TypeScript major versions are ignored until typescript-eslint, vue-tsc and `@vue/compiler-sfc` support them; remove that `ignore` entry when they do.
 - **`overrides` in `pnpm-workspace.yaml`** pin patched versions of two transitive packages: `@grpc/grpc-js` (from Firebase's Firestore, which the app doesn't use or bundle) and `stylus` (an optional Vite peer; the app has no Stylus files). Without them `pnpm audit` fails. Remove each once its parent moves past the affected versions.

@@ -11,6 +11,11 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 (the Go compiler) has no JS API yet: typescript-eslint, vue-tsc and
+      # @vue/compiler-sfc can't run on it. Lift this once they support it (see PR #5).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: pip
     directory: /backend
