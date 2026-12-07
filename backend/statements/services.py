@@ -676,8 +676,11 @@ def set_participants(
         have = set(statement.participants.values_list("member_id", flat=True))
         assignments.resolve_removed_members(statement, actor, have - keep, keep, resolution)
         statement.participants.exclude(member_id__in=keep).delete()
+        # Added oldest member first: the order shares are split in (assignments.split).
         StatementParticipant.objects.bulk_create(
-            StatementParticipant(statement=statement, member_id=pk) for pk in keep - have
+            StatementParticipant(statement=statement, member_id=m.pk)
+            for m in sorted(members, key=lambda m: (m.created_at, m.pk))
+            if m.pk in keep - have
         )
         statement.version += 1
         statement.save(update_fields=["version", "updated_at"])

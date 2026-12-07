@@ -475,7 +475,7 @@ def resolve_removed_members(statement, actor, removed, remaining, resolution) ->
     if resolution is None:
         raise conflict(
             "members_hold_shares",
-            "Some transactions are assigned to people you are removing. Choose what to do with them.",
+            "Some transactions belong to people you are removing. Choose what to do with them.",
             holders=[{"memberId": str(m), "rows": n} for m, n in sorted(counts.items(), key=str)],
         )
     mode = resolution.get("mode") if isinstance(resolution, dict) else None

@@ -241,3 +241,5 @@ class ConfirmKindsSerializer(VersionedSerializer):
 
 class ParticipantsSerializer(VersionedSerializer):
     memberIds = serializers.ListField(child=serializers.UUIDField())
+    # What to do with shares held by a member being removed (assignments.services).
+    resolution = serializers.JSONField(required=False, allow_null=True)
