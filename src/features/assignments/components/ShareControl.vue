@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { PhCheck, PhMinus, PhPlus, PhUsersThree } from '@phosphor-icons/vue'
+import { PhCheck, PhMinus, PhPlus } from '@phosphor-icons/vue'
 
 import { Button } from '@/shared/ui/button'
 import { formatCents } from '@/shared/utils/money'
@@ -99,7 +99,6 @@ function applyCustom() {
         aria-keyshortcuts="g"
         @click="emit('assign', { combined: true })"
       >
-        <PhUsersThree aria-hidden="true" />
         <span class="truncate">Combined</span>
         <PhCheck v-if="isCombined" class="ml-auto" weight="bold" aria-hidden="true" />
       </Button>
