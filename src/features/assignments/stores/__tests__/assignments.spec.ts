@@ -76,10 +76,10 @@ describe('assigning', () => {
         { memberId: 'm-2', shares: 1, amountCents: 1400 },
       ],
     })
-    const confirmed = { ...store.rows[1], version: 1 }
+    const confirmed = { ...store.rows[1]!, version: 1 }
     answer(result([confirmed], { version: 2 }))
     expect(await done).toBe(true)
-    expect(store.rows[1].version).toBe(1)
+    expect(store.rows[1]!.version).toBe(1)
     expect(store.version).toBe(2)
     expect(store.saveState).toBe('saved')
     expect(store.canUndo).toBe(true)
@@ -89,9 +89,9 @@ describe('assigning', () => {
     const store = await loaded()
     vi.mocked(assignmentService.assign).mockReturnValue(new Promise(() => {}))
     void store.assign([1], { combined: true })
-    expect(store.rows[0].shares.map((s) => s.amountCents)).toEqual([2295, 2295])
+    expect(store.rows[0]!.shares.map((s) => s.amountCents)).toEqual([2295, 2295])
     void store.assign([2], { member: 'm-2' })
-    expect(store.rows[1].shares).toEqual([{ memberId: 'm-2', shares: 1, amountCents: 14000 }])
+    expect(store.rows[1]!.shares).toEqual([{ memberId: 'm-2', shares: 1, amountCents: 14000 }])
   })
 
   it('sends the statement and row versions, never an amount', async () => {
@@ -112,8 +112,8 @@ describe('assigning', () => {
       new ApiError('conflict', 'x', 'statement_finalised'),
     )
     expect(await store.assign([1], { member: 'm-1' })).toBe(false)
-    expect(store.rows[0].status).toBe('unassigned')
-    expect(store.rows[0].shares).toEqual([])
+    expect(store.rows[0]!.status).toBe('unassigned')
+    expect(store.rows[0]!.shares).toEqual([])
     expect(store.notice).toMatch(/finalised/)
     expect(store.saveState).toBe('error')
   })
@@ -124,11 +124,11 @@ describe('assigning', () => {
       new ApiError('conflict', 'x', 'stale_rows'),
     )
     vi.mocked(assignmentService.rows).mockResolvedValueOnce([
-      { ...testAssignedRows[0], status: 'skipped' },
+      { ...testAssignedRows[0]!, status: 'skipped' },
     ])
     await store.assign([1], { member: 'm-1' })
     expect(store.rows).toHaveLength(1)
-    expect(store.rows[0].status).toBe('skipped')
+    expect(store.rows[0]!.status).toBe('skipped')
     expect(store.notice).toMatch(/changed somewhere else/)
   })
 
@@ -149,10 +149,10 @@ describe('assigning', () => {
     const b = store.assign([1], { member: 'm-2' })
     await Promise.resolve()
     expect(order).toEqual(['start 1'])
-    first(result([{ ...store.rows[0], version: 1 }], { version: 5 }))
+    first(result([{ ...store.rows[0]!, version: 1 }], { version: 5 }))
     await Promise.all([a, b])
     expect(order).toEqual(['start 1', 'start 2'])
-    expect(vi.mocked(assignmentService.assign).mock.calls[1][3]).toEqual({
+    expect(vi.mocked(assignmentService.assign).mock.calls[1]![3]).toEqual({
       version: 5,
       rowVersions: { '1': 1 },
     })
@@ -167,7 +167,7 @@ describe('skip, category, suggestions, undo', () => {
     expect(store.rows[2]).toMatchObject({ status: 'skipped', shares: [], suggestedBy: null })
     vi.mocked(assignmentService.unskip).mockReturnValue(new Promise(() => {}))
     void store.unskip([3])
-    expect(store.rows[2].status).toBe('unassigned')
+    expect(store.rows[2]!.status).toBe('unassigned')
   })
 
   it('sets and clears a category without touching the owner', async () => {
@@ -181,7 +181,7 @@ describe('skip, category, suggestions, undo', () => {
     const store = await loaded()
     vi.mocked(assignmentService.acceptSuggestions).mockReturnValue(new Promise(() => {}))
     void store.acceptSuggestions()
-    expect(store.rows[2].status).toBe('assigned')
+    expect(store.rows[2]!.status).toBe('assigned')
     await vi.waitFor(() =>
       expect(assignmentService.acceptSuggestions).toHaveBeenCalledWith(
         's-1',
@@ -194,10 +194,10 @@ describe('skip, category, suggestions, undo', () => {
   it('takes what the backend says for undo and redo', async () => {
     const store = await loaded()
     vi.mocked(assignmentService.undo).mockResolvedValueOnce(
-      result([{ ...testAssignedRows[0], version: 3 }], { canUndo: false, canRedo: true }),
+      result([{ ...testAssignedRows[0]!, version: 3 }], { canUndo: false, canRedo: true }),
     )
     await store.undo()
-    expect(store.rows[0].version).toBe(3)
+    expect(store.rows[0]!.version).toBe(3)
     expect(store.canUndo).toBe(false)
     expect(store.canRedo).toBe(true)
   })
@@ -216,7 +216,10 @@ describe('categories', () => {
   it('adds, renames, archives and deletes after the backend confirms', async () => {
     const store = await loaded()
     await store.createCategory('Pets')
-    expect(store.categories.at(-1)).toMatchObject({ id: 'c-new', name: 'Pets' })
+    expect(store.categories[store.categories.length - 1]).toMatchObject({
+      id: 'c-new',
+      name: 'Pets',
+    })
     await store.updateCategory('c-1', { archived: true })
     expect(store.categories.find((c) => c.id === 'c-1')?.archived).toBe(true)
     await store.deleteCategory('c-2')

@@ -281,7 +281,7 @@ describe('AssignView list', () => {
     expect(assignmentService.assign).not.toHaveBeenCalled()
     ;[...document.body.querySelectorAll('[role=alertdialog] button')]
       .find((b) => b.textContent === 'Do it')!
-      .click()
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
     expect(assignmentService.assign).toHaveBeenCalledWith(
       's-1',
@@ -304,7 +304,7 @@ describe('AssignView list', () => {
     expect(document.body.textContent).toContain('Skip 1 transaction?')
     ;[...document.body.querySelectorAll('[role=alertdialog] button')]
       .find((b) => b.textContent === 'Do it')!
-      .click()
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
     await flushPromises()
     expect(assignmentService.skip).toHaveBeenCalledWith('s-1', [2], expect.anything())
   })

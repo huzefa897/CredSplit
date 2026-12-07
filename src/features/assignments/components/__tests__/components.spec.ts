@@ -146,7 +146,7 @@ describe('ShareControl', () => {
     expect(wrapper.get('form button[type=submit]').attributes('disabled')).toBeDefined()
     for (let i = 0; i < 101; i++)
       await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
-    expect(wrapper.get('[role=alert]').exists()).toBe(true)
+    expect(wrapper.find('[role=alert]').exists()).toBe(true)
     expect(wrapper.get('form button[type=submit]').attributes('disabled')).toBeDefined()
   })
 

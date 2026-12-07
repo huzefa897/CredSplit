@@ -99,7 +99,7 @@ describe('FilterBar', () => {
     mount(FilterBar, {
       props: { filters, cards: ['9001', '9002'], categories: testCategories.slice(0, 2) },
     })
-  const last = (wrapper: ReturnType<typeof mountBar>) => wrapper.emitted('change')!.at(-1)![0]
+  const last = (wrapper: ReturnType<typeof mountBar>) => wrapper.emitted('change')!.slice(-1)[0]![0]
 
   it('searches after a pause, not on every key', async () => {
     vi.useFakeTimers()

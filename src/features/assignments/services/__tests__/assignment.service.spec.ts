@@ -82,13 +82,13 @@ describe('assignmentService', () => {
       minAmountCents: 100,
     })
     expect(rows.map((r) => r.id)).toEqual([1, 2])
-    const first = String(get.mock.calls[0][0])
+    const first = String(get.mock.calls[0]![0])
     expect(first).toContain('/statements/s-1/assignments/?')
     expect(first).toContain('pageSize=500')
     expect(first).toContain('status=assigned%2Cskipped')
     expect(first).toContain('q=cafe')
     expect(first).toContain('minAmount=100')
-    expect(String(get.mock.calls[1][0])).toContain('page=2')
+    expect(String(get.mock.calls[1]![0])).toContain('page=2')
   })
 
   it('sends the allocation and versions, never an amount', async () => {
@@ -116,9 +116,9 @@ describe('assignmentService', () => {
   it('leaves the category out of an assign that does not name one, and accepts all without rowIds', async () => {
     const request = vi.spyOn(api, 'request').mockResolvedValue({ data: result([]) })
     await assignmentService.assign('s-1', [1], { combined: true }, { version: 1 })
-    expect(request.mock.calls[0][0]?.data).not.toHaveProperty('categoryId')
+    expect(request.mock.calls[0]![0]?.data).not.toHaveProperty('categoryId')
     await assignmentService.acceptSuggestions('s-1', { version: 1 })
-    expect(request.mock.calls[1][0]?.data).toEqual({ version: 1 })
+    expect(request.mock.calls[1]![0]?.data).toEqual({ version: 1 })
   })
 
   it('turns a 409 into an ApiError with its code and details', async () => {
@@ -138,7 +138,7 @@ describe('assignmentService', () => {
   it('reads and writes categories', async () => {
     vi.spyOn(api, 'get').mockResolvedValue({ data: [{ id: 'c', name: 'x', archived: false }] })
     expect(await assignmentService.categories(true)).toHaveLength(1)
-    expect(vi.mocked(api.get).mock.calls[0][0]).toBe('/categories/?includeArchived=1')
+    expect(vi.mocked(api.get).mock.calls[0]![0]).toBe('/categories/?includeArchived=1')
     const del = vi.spyOn(api, 'delete').mockResolvedValue({ data: undefined })
     await assignmentService.deleteCategory('c')
     expect(del).toHaveBeenCalledWith('/categories/c/')
