@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "accounts",
     "statements",
     "groups",
+    "assignments",
 ]
 
 MIDDLEWARE = [
@@ -296,6 +297,10 @@ REST_FRAMEWORK = {
         "health": os.getenv("DJANGO_THROTTLE_HEALTH", "10/minute"),
         # Statement PDF uploads (parsing is the costliest request), per person.
         "uploads": os.getenv("DJANGO_THROTTLE_UPLOADS", "10/minute"),
+        # Assigning transactions is many small writes (one per card or key press); suggesting
+        # and accepting all are whole-statement operations.
+        "assignments": os.getenv("DJANGO_THROTTLE_ASSIGNMENTS", "240/minute"),
+        "assignment_bulk": os.getenv("DJANGO_THROTTLE_ASSIGNMENT_BULK", "30/minute"),
     },
     # How many proxies sit in front of Django, so a client's address is read from
     # X-Forwarded-For rather than the proxy's. 0 (the default) ignores X-Forwarded-For, which

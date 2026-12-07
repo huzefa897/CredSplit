@@ -13,6 +13,16 @@ export const TRANSACTION_KINDS: readonly TransactionKind[] = [
   'other',
 ]
 
+// What to do with the transactions a removed participant holds shares of: give those shares to
+// one who stays, or unassign the transactions.
+export type ShareResolution = { mode: 'give'; memberId: string } | { mode: 'unassign' }
+
+// A participant who holds shares, and on how many transactions.
+export interface ShareHolder {
+  memberId: string
+  rows: number
+}
+
 // A line of the PDF's own text that looks like a row and that no row accounts for.
 export interface UnmatchedLine {
   page: number

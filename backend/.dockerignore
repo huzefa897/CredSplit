@@ -8,6 +8,7 @@
 !accounts/
 !statements/
 !groups/
+!assignments/
 **/__pycache__
 **/*.py[cod]
 **/tests/

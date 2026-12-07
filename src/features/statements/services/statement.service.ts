@@ -5,6 +5,7 @@ import {
   type Correction,
   type NewRow,
   type RowChanges,
+  type ShareResolution,
   type Statement,
   type StatementCheck,
   type StatementDetail,
@@ -287,8 +288,19 @@ export const statementService = {
     apiSend('patch', `/statements/${id}/`, { version, declaredTotals }, parseStatementDetail),
   confirmKinds: (id: string, version: number, rowIds: number[]): Promise<StatementDetail> =>
     apiSend('post', `/statements/${id}/confirm-kinds/`, { version, rowIds }, parseStatementDetail),
-  setParticipants: (id: string, version: number, memberIds: string[]): Promise<StatementDetail> =>
-    apiSend('put', `/statements/${id}/participants/`, { version, memberIds }, parseStatementDetail),
+  // `resolution` says what happens to shares held by a member being removed (phase 04).
+  setParticipants: (
+    id: string,
+    version: number,
+    memberIds: string[],
+    resolution?: ShareResolution,
+  ): Promise<StatementDetail> =>
+    apiSend(
+      'put',
+      `/statements/${id}/participants/`,
+      { version, memberIds, ...(resolution ? { resolution } : {}) },
+      parseStatementDetail,
+    ),
   reprocess: (id: string, version: number): Promise<StatementDetail> =>
     apiSend('post', `/statements/${id}/reprocess/`, { version }, parseStatementDetail),
   discard: (id: string): Promise<void> =>

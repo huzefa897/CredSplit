@@ -3,12 +3,15 @@ import {
   PhArrowsClockwise,
   PhCaretDown,
   PhFilePdf,
+  PhListChecks,
   PhMagnifyingGlass,
   PhTrash,
+  PhUsers,
 } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import JourneySteps from '@/features/statements/components/JourneySteps.vue'
 import BackBar from '@/shared/components/layout/BackBar.vue'
 import LoadingRegion from '@/shared/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/shared/components/common/SkeletonLines.vue'
@@ -22,6 +25,7 @@ import CorrectionLog from '@/features/statements/components/CorrectionLog.vue'
 import NewCardsPrompt from '@/features/statements/components/NewCardsPrompt.vue'
 import ReprocessConfirm from '@/features/statements/components/ReprocessConfirm.vue'
 import ParticipantPicker from '@/features/statements/components/ParticipantPicker.vue'
+import ParticipantResolutionDialog from '@/features/statements/components/ParticipantResolutionDialog.vue'
 import StatementStatusTag from '@/features/statements/components/StatementStatusTag.vue'
 import StatementSummary from '@/features/statements/components/StatementSummary.vue'
 import UnmatchedLines from '@/features/statements/components/UnmatchedLines.vue'
@@ -35,6 +39,12 @@ const route = useRoute()
 const router = useRouter()
 
 const id = computed(() => String(route.params.id))
+const peopleNames = computed(() =>
+  members.value
+    .filter((m) => statement.value?.participantIds.includes(m.id))
+    .map((m) => m.name)
+    .join(', '),
+)
 const rowTable = ref<InstanceType<typeof RowTable> | null>(null)
 const unmatched = ref<InstanceType<typeof UnmatchedLines> | null>(null)
 
@@ -67,6 +77,9 @@ const {
   changeKind,
   saveTotals,
   saveParticipants,
+  resolveShares,
+  changingPeople,
+  resolving,
   saveCard,
   viewPdf,
   reprocess,
@@ -114,6 +127,32 @@ const {
           <PhTrash class="size-5" aria-hidden="true" />
           Discard
         </Button>
+        <template v-if="isVerified && statement.participantIds.length && !changingPeople">
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 bg-success-solid px-1 py-1.5 text-xs text-success-solid-foreground hover:bg-success-solid/85"
+            as-child
+          >
+            <RouterLink
+              :to="{ name: 'assign', params: { id: statement.id } }"
+              title="Assign transactions"
+              aria-label="Assign transactions"
+              data-testid="assign-link"
+            >
+              <PhListChecks class="size-5" aria-hidden="true" />
+              Assign
+            </RouterLink>
+          </Button>
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 bg-success-solid px-1 py-1.5 text-xs text-success-solid-foreground hover:bg-success-solid/85"
+            title="Change people"
+            aria-label="Change people"
+            :disabled="busy"
+            @click="changingPeople = true"
+          >
+            <PhUsers class="size-5" aria-hidden="true" />
+            People
+          </Button>
+        </template>
       </BackBar>
     </template>
 
@@ -171,6 +210,11 @@ const {
         :busy="busy"
         @confirm="reprocess"
         @cancel="confirmingReprocess = false"
+      />
+
+      <JourneySteps
+        v-if="isVerified"
+        :current="statement.participantIds.length ? 'assign' : 'members'"
       />
 
       <section v-if="isVerified" class="mb-6" aria-labelledby="summary-heading">
@@ -233,7 +277,7 @@ const {
 
       <template v-if="isVerified">
         <section
-          v-if="!statement.participantIds.length"
+          v-if="!statement.participantIds.length || changingPeople"
           class="mb-6"
           aria-labelledby="people-heading"
         >
@@ -244,10 +288,40 @@ const {
             :members="members"
             :selected-ids="statement.participantIds"
             :busy="busy"
-            :error="formError"
-            @save="saveParticipants"
+            :error="resolving ? null : formError"
+            @save="(ids) => saveParticipants(ids)"
           />
+          <Button
+            v-if="changingPeople"
+            class="mt-2"
+            variant="ghost"
+            size="sm"
+            @click="changingPeople = false"
+          >
+            Cancel
+          </Button>
         </section>
+        <section v-else class="mb-6" aria-labelledby="people-heading">
+          <h2 id="people-heading" class="mb-1 font-semibold">People</h2>
+          <p class="text-sm text-muted-foreground" data-testid="people">
+            {{ peopleNames }}
+          </p>
+        </section>
+        <ParticipantResolutionDialog
+          v-if="resolving"
+          :open="true"
+          :holders="
+            resolving.holders.map((h) => ({
+              ...h,
+              name: members.find((m) => m.id === h.memberId)?.name ?? 'Someone who left',
+            }))
+          "
+          :remaining="members.filter((m) => resolving?.ids.includes(m.id))"
+          :busy="busy"
+          :error="formError"
+          @resolve="resolveShares"
+          @cancel="resolving = null"
+        />
         <section v-if="newCards.length" class="mb-6" aria-labelledby="cards-heading">
           <h2 id="cards-heading" class="mb-1 font-semibold">New cards</h2>
           <p class="mb-3 text-sm text-muted-foreground">

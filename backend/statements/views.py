@@ -208,7 +208,9 @@ class ParticipantsView(APIView):
         serializer = ParticipantsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
-        statement = services.set_participants(statement, request.user, d["version"], d["memberIds"])
+        statement = services.set_participants(
+            statement, request.user, d["version"], d["memberIds"], resolution=d.get("resolution")
+        )
         return _detail(statement)
 
 

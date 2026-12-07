@@ -37,4 +37,20 @@ describe('StatementEntryList', () => {
     const list = mount(StatementEntryList, { props: { entries } })
     for (const button of list.findAll('button')) expect(button.classes()).toContain('min-h-11')
   })
+
+  it('offers a per-person view once people have started splitting, not before', async () => {
+    const splitting = [
+      {
+        statement: { ...testStatement, id: 's-3', status: 'assigning' as const },
+        groupName: 'Flat 12',
+      },
+      ...entries,
+    ]
+    const list = mount(StatementEntryList, { props: { entries: splitting } })
+    const links = list.findAll('button').filter((b) => b.text() === 'By person')
+    expect(links).toHaveLength(1)
+    await links[0]!.trigger('click')
+    expect(list.emitted('people')).toEqual([['s-3']])
+    expect(list.emitted('open')).toBeUndefined()
+  })
 })

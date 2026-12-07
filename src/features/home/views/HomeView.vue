@@ -69,6 +69,14 @@ onMounted(() => {
         </p>
       </section>
 
+      <section v-if="overview.toAssign.length" aria-label="Ready to assign">
+        <h2 class="mb-2 text-sm font-semibold">Ready to assign</h2>
+        <StatementEntryList
+          :entries="overview.toAssign"
+          @open="(id) => router.push({ name: 'assign', params: { id } })"
+        />
+      </section>
+
       <section aria-label="Your groups">
         <div class="mb-2 flex items-center justify-between gap-4">
           <h2 class="text-sm font-semibold">Your groups</h2>

@@ -74,6 +74,30 @@ const router = createRouter({
       component: () => import('@/features/statements/views/StatementView.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/statements/:id/assign',
+      name: 'assign',
+      component: () => import('@/features/assignments/views/AssignView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/statements/:id/summary',
+      name: 'statement-summary',
+      component: () => import('@/features/assignments/views/StatementSummaryView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/statements/:id/people/:memberId',
+      name: 'person-statement',
+      component: () => import('@/features/assignments/views/PersonStatementView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/categories',
+      name: 'categories',
+      component: () => import('@/features/assignments/views/CategoriesView.vue'),
+      meta: { requiresAuth: true },
+    },
     // Add routes here. Lazy-load screens other than the first ones people see:
     //   { path: '/things', name: 'things', component: () => import('@/views/ThingsView.vue'),
     //     meta: { requiresAuth: true } },

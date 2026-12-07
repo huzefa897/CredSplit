@@ -108,7 +108,8 @@ class StatementDetailSerializer(StatementSerializer):
         return list(statement.rows.filter(kind_needs_review=True).values_list("id", flat=True))
 
     def get_participantIds(self, statement) -> list[str]:
-        return [str(p.member_id) for p in statement.participants.all()]
+        # In the order shares are split in (the order they were added: oldest member first).
+        return [str(p.member_id) for p in sorted(statement.participants.all(), key=lambda p: p.pk)]
 
     def get_warnings(self, statement) -> list[dict]:
         """A period that overlaps another statement's without matching it (D3): a warning."""
@@ -241,3 +242,5 @@ class ConfirmKindsSerializer(VersionedSerializer):
 
 class ParticipantsSerializer(VersionedSerializer):
     memberIds = serializers.ListField(child=serializers.UUIDField())
+    # What to do with shares held by a member being removed (assignments.services).
+    resolution = serializers.JSONField(required=False, allow_null=True)
