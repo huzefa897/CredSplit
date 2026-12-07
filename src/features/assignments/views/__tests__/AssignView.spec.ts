@@ -164,6 +164,12 @@ describe('AssignView', () => {
     )
     await view.get('[data-testid=suggestions-banner] button').trigger('click')
     await flushPromises()
+    expect(document.body.textContent).toContain('Accept 1 suggestion?')
+    expect(assignmentService.acceptSuggestions).not.toHaveBeenCalled()
+    ;[...document.body.querySelectorAll('[role=alertdialog] button')]
+      .find((b) => b.textContent === 'Do it')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
     expect(assignmentService.acceptSuggestions).toHaveBeenCalledWith(
       's-1',
       expect.anything(),

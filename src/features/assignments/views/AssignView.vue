@@ -73,6 +73,7 @@ type Pending =
   | { kind: 'assign'; allocation: Allocation }
   | { kind: 'category'; categoryId: string | null }
   | { kind: 'skip' }
+  | { kind: 'accept' }
 const bulkOwnerOpen = ref(false)
 const bulkCategoryOpen = ref(false)
 const pending = ref<Pending | null>(null)
@@ -83,6 +84,10 @@ const plural = (n: number) => `${n} ${n === 1 ? 'transaction' : 'transactions'}`
 const pendingTitle = computed(() => {
   const p = pending.value
   if (!p) return ''
+  if (p.kind === 'accept') {
+    const n = store.progress.suggested
+    return `Accept ${n} ${n === 1 ? 'suggestion' : 'suggestions'}?`
+  }
   if (p.kind === 'skip') return `Skip ${plural(count.value)}?`
   if (p.kind === 'category') return `Change the category of ${plural(count.value)}?`
   return `Assign ${plural(count.value)}?`
@@ -90,6 +95,8 @@ const pendingTitle = computed(() => {
 const pendingDescription = computed(() => {
   const p = pending.value
   if (!p) return ''
+  if (p.kind === 'accept')
+    return 'Each goes to the owner its card suggests and then counts as assigned. You can undo this.'
   if (p.kind === 'skip') return 'They are set aside to come back to. You can undo this.'
   if (p.kind === 'category') {
     const name = store.categories.find((c) => c.id === p.categoryId)?.name
@@ -111,6 +118,10 @@ async function confirmPending() {
   const p = pending.value
   const ids = list.selectedIds.value
   pending.value = null
+  if (p?.kind === 'accept') {
+    await session.acceptAll()
+    return
+  }
   if (!p || ids.length === 0) return
   if (p.kind === 'assign') await store.assign(ids, p.allocation)
   else if (p.kind === 'category') await store.setCategory(ids, p.categoryId)
@@ -271,7 +282,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           {{ store.progress.suggested === 1 ? 'transaction is' : 'transactions are' }} suggested
           from card defaults. They count once you accept them.
         </span>
-        <Button size="sm" variant="outline" @click="session.acceptAll()"
+        <Button size="sm" variant="outline" @click="pending = { kind: 'accept' }"
           >Accept all suggestions</Button
         >
       </div>
