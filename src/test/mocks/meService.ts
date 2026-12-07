@@ -1,9 +1,9 @@
 import { vi } from 'vitest'
 
-import type { Me } from '@/types/me'
+import type { Me } from '@/features/auth/types/me'
 
 // A fake meService. Use it with
-//   vi.mock('@/services/me.service', () => import('@/test/mocks/meService'))
+//   vi.mock('@/features/auth/services/me.service', () => import('@/test/mocks/meService'))
 // and call resetMeService() in beforeEach. By default the backend knows the signed-in person.
 
 export const testMe: Me = { id: 1, name: 'Test Person', email: 'person@example.com' }

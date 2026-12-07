@@ -5,9 +5,9 @@ import {
   readDevSession,
   startDevSession,
   subscribeToDevSession,
-} from '@/services/devLogin'
+} from '@/features/auth/services/devLogin'
 import type { AuthProvider } from '@/services/authProviders/types'
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
 // Dev login (local development only) as an adapter of its own: it wraps the real provider, and
 // while a dev session is active it answers instead of it. Everything dev-specific lives here, so

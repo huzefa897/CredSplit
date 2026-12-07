@@ -5,33 +5,47 @@ API in `backend/`. They meet only over HTTP at `/api/v1/`. In development Vite p
 Django, so the app always calls its own origin.
 
 ```
-Browser ── Vue app ── services/api.ts ──HTTP /api/v1──▶ Django (DRF) ── PostgreSQL
+Browser ── Vue app ── shared/services/api.ts ──HTTP /api/v1──▶ Django (DRF) ── PostgreSQL
               │                                              │
               └── authService ─ authProviders/ ─ Firebase ◀──┘ (verifies ID tokens)
 ```
 
 ## Frontend (`src/`)
 
-Each layer only calls the one below it:
+Grouped by feature: each area owns its screens, components, store, service, types and tests under `src/features/<feature>/`; what several features use is in `src/shared/`.
+
+| Folder                         | Holds                                                                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `features/auth/`               | Sign-in and the account: `LoginView`, `AccountView`, the sign-in buttons, `auth` and `me` stores, `auth.service`, `me.service`, `devLogin`, `AuthError`, `useLogout`, `useInactivityTimer` |
+| `features/groups/`             | Groups and members: the five group views and components, `groups` store, `group.service`, `timeZones`                                                                                      |
+| `features/statements/`         | The statement journey and reading: views, components, `statements` and `createStatement` stores, `statement.service`, `useReadingStages`, bank/flow/line utils                             |
+| `features/home/`               | `HomeView` and the `overview` store (Home and Statements read each active group's statements through it)                                                                                   |
+| `shared/ui/`                   | shadcn-vue primitives (generated; edited only where the [design system](design-system.md) differs)                                                                                         |
+| `shared/components/`           | `common/` (skeletons, `ConfirmDialog`), `brand/` (the mark, Google logo), `layout/` (bottom nav, back bar)                                                                                 |
+| `shared/layouts/`              | `AuthLayout`; `AppLayout` with the floating bottom nav: props in, events out, no navigation or services                                                                                    |
+| `shared/composables/`          | `useAutoRetry` (backoff, online/visibility retries, respects 429s), `useTheme` (light, dark or system)                                                                                     |
+| `shared/utils/`, `shared/lib/` | Pure helpers (`money`, `dates`, `banks`); `shared/lib/utils.ts` is shadcn-vue's `cn()` class-merging helper                                                                                |
+| `shared/services/`             | The API client: `api` (Axios, attaches the token), `ApiError`, `rateLimit`                                                                                                                 |
+| `services/authProviders/`      | The auth SDK adapters (Firebase, the dev-login wrapper); the only code that imports an auth SDK                                                                                            |
+| `router/`, `test/`             | Routes and the async auth guards ([auth-and-access.md](auth-and-access.md#route-guards)); the shared service fakes                                                                         |
+
+Inside a feature (only the folders it needs, each with its own `__tests__/`), each layer only calls the one below it:
 
 | Layer              | Does                                                                                                   | Doesn't                                 |
 | ------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------- |
 | `views/`           | Route-level screens: own navigation (`router.push`), load stores, wire them to components and layouts  | Call services directly                  |
-| `layouts/`         | The frame around screens (`AuthLayout`; `AppLayout` with the floating bottom nav); props in, events out | Navigate or call services               |
-| `components/`      | Forms and UI: props in, events out                                                                     | Use the router, stores or services      |
+| `components/`      | Forms and UI: props in, events out                                                                     | Use the router or services              |
 | `stores/`          | Pinia setup stores for **shared** state; actions call services and own status/error                    | Hold state only one screen uses         |
 | `services/`        | The only code that talks to external systems (the API, Firebase); returns app types, throws app errors | Leak Axios or Firebase types and errors |
 | `types/`, `utils/` | App types; pure functions                                                                              | Side effects                            |
 
-- `components/` is flat by default; a feature's components move into `components/<feature>/` once it has several (e.g. `components/auth/`), whether or not the backend has an app for it.
-- `components/ui/` is generated by shadcn-vue (`pnpm dlx shadcn-vue@latest add <name>`; edited only where the [design system](design-system.md) differs); `components/common/` holds the shared skeleton components; `components/layout/` holds the bottom nav.
-- `composables/` hold reusable component logic: `useLogout`, `useAutoRetry` (backoff, online/visibility retries, respects 429s), `useInactivityTimer`, `useTheme` (light, dark or system), `useReadingStages` (the statement reading card's steps).
-- `router/index.ts` holds the routes and the async auth guards ([auth-and-access.md](auth-and-access.md#route-guards)).
-- `utils/` doesn't exist yet: create it with the first pure helper. `lib/utils.ts` is shadcn-vue's `cn()` class-merging helper.
+ESLint enforces the boundaries (`eslint.config.ts`): components may not import services (type imports are fine) or views; services may not import stores, components or views; stores may not import components, views or the router; only services may import `axios`; only `services/authProviders/<provider>/` may import an auth SDK; and `shared/` may not import from a feature (the exception is `shared/services/api.ts`, which attaches the signed-in person's token). A feature may use another feature's stores, types and components (Home composes the groups and statements features), but keep that to what the screen needs.
+
 - `main.ts` installs Pinia **before** the router, so route guards can use stores.
 - `App.vue` watches the signed-in user and clears per-user stores when it changes.
+- Import with the `@/` alias (`@/features/groups/stores/groups`, `@/shared/ui/button`), never `../../`.
 
-**The shell.** Screens render inside `AppLayout`: one centred column with a floating bottom nav (Home, Groups, Statements, Account), designed at 375px first ([design-system.md](design-system.md)). Home and Statements are read-only views over `stores/overview.ts`, which reads each active group's statement list and puts them together (the API has no cross-group statements endpoint, so this is one request per group); each statement opens on its own screen, and writes stay in the groups and statements stores.
+**The shell.** Screens render inside `AppLayout`: one centred column with a floating bottom nav (Home, Groups, Statements, Account), designed at 375px first ([design-system.md](design-system.md)). Home and Statements are read-only views over `features/home/stores/overview.ts`, which reads each active group's statement list and puts them together (the API has no cross-group statements endpoint, so this is one request per group); each statement opens on its own screen, and writes stay in the groups and statements stores.
 
 **Errors and loading.** Services turn every failure into `ApiError` (with a `kind`: `unauthorized`, `forbidden`, `not-found`, `invalid-request` with `fieldErrors`, `conflict` with `details`, `rate-limited`, `unavailable`, `network`, `invalid-response`, `unknown`) or `AuthError`. Stores keep a `status` (`idle | loading | ready | error`) and a user-facing `error`; a failed load is an error with Retry, never empty data. Screens show skeletons while loading (`LoadingRegion` + `SkeletonLines`/`SkeletonRows`).
 

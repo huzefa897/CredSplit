@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
 
-import { AuthError } from '@/services/authErrors'
+import { AuthError } from '@/features/auth/services/authErrors'
 import { firebaseAuthProvider, toAuthError } from '@/services/authProviders/firebase'
 
 const fakeAuth = {

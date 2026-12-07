@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app'
 import { getAuth, type Auth } from 'firebase/auth'
 
-import { AuthError } from '@/services/authErrors'
+import { AuthError } from '@/features/auth/services/authErrors'
 
 // The Firebase web config is public by design (it names the project); access is enforced by
 // Firebase Auth and the backend. Values come from .env.local (see .env.example).

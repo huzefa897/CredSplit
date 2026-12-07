@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { AuthError } from '@/services/authErrors'
+import { AuthError } from '@/features/auth/services/authErrors'
 import type { AuthProvider } from '@/services/authProviders/types'
 import { withDevLogin, type DevLoginProvider } from '@/services/authProviders/withDevLogin'
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
 // The dev adapter wraps whichever real provider the app uses, so a fake one stands in.
 const base = {

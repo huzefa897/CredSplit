@@ -41,7 +41,7 @@ colour (warning text on its own subtle fill is under 4.5:1).
 - **Focus:** one ring everywhere: 2px in `--ring` with a 2px offset (`:focus-visible` in
   `style.css`; components use `focus-visible:ring-2 ring-ring ring-offset-2`).
 - **Glass:** surfaces (`glass` utility, used for cards and the floating nav) are translucent with a blur over a soft colour wash on the page; solid under `prefers-contrast: more` or without `backdrop-filter`.
-- **Dark theme:** the `dark` class on `<html>`. `composables/useTheme.ts` sets it from the saved
+- **Dark theme:** the `dark` class on `<html>`. `shared/composables/useTheme.ts` sets it from the saved
   choice (Account screen: System, Light, Dark) and follows the system while the choice is System.
 
 ## Rules
@@ -64,8 +64,8 @@ colour (warning text on its own subtle fill is under 4.5:1).
 
 - Single column, centred in `max-w-2xl` on every screen size. `AppLayout` pads the page so
   nothing sits behind the floating nav (`pb-[calc(6.5rem+env(safe-area-inset-bottom))]`).
-- **The floating bottom nav** (`components/layout/BottomNav.vue`, placed by `AppLayout`): Home,
-- **The create button** sits raised in the middle of the nav, in the one purple of the app (`--brand`, `brand-shine`: a slow shine that stops under reduced motion). It opens a row of banks (`utils/banks.ts`: ANZ now, the rest greyed out as "coming soon"). Choosing one starts the **new-statement journey**: Bank (the menu), Group (`NewStatementView`, `/create?bank=anz`: choosing a group opens it in place as a list of members to tick, each a row that takes the primary purple (a purple border and check on a faint purple tint) with the word "Sharing"; no extra colour; the chosen people are saved on the statement once it is read, so the statement page no longer asks), Files (`StatementUploadView`, `/create/:groupId/files`: a PDF box and a CSV box side by side; CSV is "coming soon" because only PDFs are read) and Members (next phase; for now the journey ends on the statement page). `JourneySteps` shows the four steps with a glyph and a word each. The statement read shows its reading card in a modal over the page. The journey is its own workflow: routes `create-group` and `create-files` under `/create`, its own store (`stores/createStatement.ts`, which loads the groups it offers and sends the file) and path helpers in `utils/createFlow.ts`; it never uses the Groups or Statements screens' routes or stores. The group page's "Upload a statement" button enters it at the Files step. Refusal handling is shared through `utils/statementErrors.ts`.
+- **The floating bottom nav** (`shared/components/layout/BottomNav.vue`, placed by `AppLayout`): Home,
+- **The create button** sits raised in the middle of the nav, in the one purple of the app (`--brand`, `brand-shine`: a slow shine that stops under reduced motion). It opens a row of banks (`shared/utils/banks.ts`: ANZ now, the rest greyed out as "coming soon"). Choosing one starts the **new-statement journey**: Bank (the menu), Group (`NewStatementView`, `/create?bank=anz`: choosing a group opens it in place as a list of members to tick, each a row that takes the primary purple (a purple border and check on a faint purple tint) with the word "Sharing"; no extra colour; the chosen people are saved on the statement once it is read, so the statement page no longer asks), Files (`StatementUploadView`, `/create/:groupId/files`: a PDF box and a CSV box side by side; CSV is "coming soon" because only PDFs are read) and Members (next phase; for now the journey ends on the statement page). `JourneySteps` shows the four steps with a glyph and a word each. The statement read shows its reading card in a modal over the page. The journey is its own workflow: routes `create-group` and `create-files` under `/create`, its own store (`features/statements/stores/createStatement.ts`, which loads the groups it offers and sends the file) and path helpers in `features/statements/utils/createFlow.ts`; it never uses the Groups or Statements screens' routes or stores. The group page's "Upload a statement" button enters it at the Files step. Refusal handling is shared through `features/statements/utils/statementErrors.ts`.
   Groups, Statements, Account. A rounded bar inset from the edges, centred and floating on desktop
   too, above the device's safe area. Each item is an icon plus a word, at least 44px tall.
 - Tables become stacked cards on a phone (`RowTable`: the cells keep their `data-label`, the
@@ -103,7 +103,7 @@ backdrop covers the whole screen (a fixed overlay inside the animated page would
 
 ## Adding a component
 
-1. Use the theme names above; check `components/ui/` for a shadcn-vue component first
+1. Use the theme names above; check `shared/ui/` for a shadcn-vue component first
    (`pnpm dlx shadcn-vue@latest add <name>`) and edit it only where it differs from this page.
 2. Make every touch target 44px on a phone, give every status a glyph and a word, and give it the
    focus ring.

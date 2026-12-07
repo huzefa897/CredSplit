@@ -1,8 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { useAuthStore } from '@/stores/auth'
-import HomeView from '@/views/HomeView.vue'
-import LoginView from '@/views/LoginView.vue'
+import { useAuthStore } from '@/features/auth/stores/auth'
+import HomeView from '@/features/home/views/HomeView.vue'
+import LoginView from '@/features/auth/views/LoginView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -23,19 +23,19 @@ const router = createRouter({
     {
       path: '/create',
       name: 'create-group',
-      component: () => import('@/views/NewStatementView.vue'),
+      component: () => import('@/features/statements/views/NewStatementView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/statements',
       name: 'statements',
-      component: () => import('@/views/StatementsView.vue'),
+      component: () => import('@/features/statements/views/StatementsView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/account',
       name: 'account',
-      component: () => import('@/views/AccountView.vue'),
+      component: () => import('@/features/auth/views/AccountView.vue'),
       meta: { requiresAuth: true },
     },
     {
@@ -47,31 +47,31 @@ const router = createRouter({
     {
       path: '/groups',
       name: 'groups',
-      component: () => import('@/views/GroupsView.vue'),
+      component: () => import('@/features/groups/views/GroupsView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/groups/:id',
       name: 'group',
-      component: () => import('@/views/GroupView.vue'),
+      component: () => import('@/features/groups/views/GroupView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/groups/:id/edit',
       name: 'group-edit',
-      component: () => import('@/views/GroupEditView.vue'),
+      component: () => import('@/features/groups/views/GroupEditView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/create/:id/files',
       name: 'create-files',
-      component: () => import('@/views/StatementUploadView.vue'),
+      component: () => import('@/features/statements/views/StatementUploadView.vue'),
       meta: { requiresAuth: true },
     },
     {
       path: '/statements/:id',
       name: 'statement',
-      component: () => import('@/views/StatementView.vue'),
+      component: () => import('@/features/statements/views/StatementView.vue'),
       meta: { requiresAuth: true },
     },
     // Add routes here. Lazy-load screens other than the first ones people see:

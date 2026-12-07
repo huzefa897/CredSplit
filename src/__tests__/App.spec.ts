@@ -4,16 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '@/App.vue'
 import router from '@/router'
-import { authService } from '@/services/auth.service'
-import { useMeStore } from '@/stores/me'
+import { authService } from '@/features/auth/services/auth.service'
+import { useMeStore } from '@/features/auth/stores/me'
 import { resetAuthService, testUser } from '@/test/mocks/authService'
 import { meService, resetMeService } from '@/test/mocks/meService'
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
-vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
-vi.mock('@/services/me.service', () => import('@/test/mocks/meService'))
-vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
-vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
+vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
+vi.mock('@/features/auth/services/me.service', () => import('@/test/mocks/meService'))
+vi.mock('@/features/groups/services/group.service', () => import('@/test/mocks/groupService'))
+vi.mock(
+  '@/features/statements/services/statement.service',
+  () => import('@/test/mocks/statementService'),
+)
 
 let notify: (user: AuthUser | null) => void = () => {}
 

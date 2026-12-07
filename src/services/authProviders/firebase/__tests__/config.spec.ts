@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { AuthError } from '@/services/authErrors'
+import { AuthError } from '@/features/auth/services/authErrors'
 import { readFirebaseConfig } from '@/services/authProviders/firebase/config'
 
 const env = {
