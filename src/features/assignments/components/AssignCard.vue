@@ -89,21 +89,20 @@ const drag = ref<HTMLElement | null>(null)
 
     <h2 class="mt-2 text-lg leading-snug font-semibold break-words">{{ row.description }}</h2>
 
-    <p
-      class="mt-1 font-mono text-3xl font-semibold tabular-nums"
-      :aria-label="`${isCredit ? 'Credit' : 'Charge'} ${formatCents(Math.abs(row.amountCents))}`"
-    >
-      {{ formatCents(row.amountCents) }}
-    </p>
-
-    <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-      <span v-if="row.cardLast4" class="font-mono text-muted-foreground"
+    <div class="mt-1 flex items-baseline justify-between gap-3">
+      <p
+        class="font-mono text-3xl font-semibold tabular-nums"
+        :aria-label="`${isCredit ? 'Credit' : 'Charge'} ${formatCents(Math.abs(row.amountCents))}`"
+      >
+        {{ formatCents(row.amountCents) }}
+      </p>
+      <span v-if="row.cardLast4" class="font-mono text-sm text-muted-foreground"
         >••{{ row.cardLast4 }}</span
       >
-      <span
-        v-if="categoryName"
-        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs"
-      >
+    </div>
+
+    <div v-if="categoryName" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+      <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
         <PhTag class="size-3.5" aria-hidden="true" />{{ categoryName }}
       </span>
     </div>
