@@ -75,25 +75,26 @@ describe('AssignmentList', () => {
 
 describe('BulkBar', () => {
   it('says how many are selected and offers each action', async () => {
-    const wrapper = mount(BulkBar, { props: { count: 3 } })
+    const wrapper = mount(BulkBar, { props: { count: 3, matching: 10 } })
     expect(wrapper.text()).toContain('3 selected')
-    for (const label of ['Assign…', 'Category…', 'Skip', 'Clear']) {
+    for (const label of ['Assign…', 'Category…', 'Skip', 'Select all 10', 'Clear']) {
       await wrapper
         .findAll('button')
         .find((b) => b.text() === label || b.attributes('aria-label') === label)!
         .trigger('click')
     }
     expect(Object.keys(wrapper.emitted())).toEqual(
-      expect.arrayContaining(['assign', 'category', 'skip', 'clear']),
+      expect.arrayContaining(['assign', 'category', 'skip', 'selectAll', 'clear']),
     )
   })
 
   it('is there before anything is ticked, with every action disabled', () => {
-    const wrapper = mount(BulkBar, { props: { count: 0 } })
+    const wrapper = mount(BulkBar, { props: { count: 0, matching: 10 } })
     expect(wrapper.text()).toContain('0 selected')
     const buttons = wrapper.findAll('button')
-    expect(buttons).toHaveLength(4)
-    for (const b of buttons) expect(b.attributes('disabled')).toBeDefined()
+    expect(buttons).toHaveLength(5)
+    for (const b of buttons.filter((b) => b.text() !== 'Select all 10'))
+      expect(b.attributes('disabled')).toBeDefined()
   })
 })
 

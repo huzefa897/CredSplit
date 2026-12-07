@@ -290,17 +290,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
             {{ d.label }}
           </Button>
         </div>
-        <Button
-          v-else
-          type="button"
-          size="sm"
-          variant="outline"
-          class="min-h-11 sm:min-h-9"
-          :disabled="list.filtered.value.length === 0 || count === list.filtered.value.length"
-          @click="list.selectAllMatching()"
-        >
-          Select all {{ list.filtered.value.length }}
-        </Button>
+        <span v-else />
         <div
           class="inline-flex overflow-hidden rounded-lg border bg-card"
           role="group"
@@ -384,9 +374,11 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         <BulkBar
           class="sticky top-2 z-10 mb-3 shadow-sm"
           :count="count"
+          :matching="list.filtered.value.length"
           @assign="bulkOwnerOpen = true"
           @category="bulkCategoryOpen = true"
           @skip="pending = { kind: 'skip' }"
+          @select-all="list.selectAllMatching()"
           @clear="list.clearSelection()"
         />
         <AssignmentList
