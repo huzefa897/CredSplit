@@ -9,7 +9,9 @@ describe('GroupForm', () => {
   it('submits the trimmed name and the chosen time zone', async () => {
     const form = mount(GroupForm, { props })
     await form.get('#group-name').setValue('  Flat 12  ')
-    await form.get('#group-time-zone').setValue('Europe/London')
+    await form.get('#group-time-zone').trigger('focus')
+    await form.get('#group-time-zone').setValue('europe london')
+    await form.get('[role="option"]').trigger('click')
     await form.get('form').trigger('submit')
 
     expect(form.emitted('submit')).toEqual([[{ name: 'Flat 12', timeZone: 'Europe/London' }]])
@@ -19,7 +21,7 @@ describe('GroupForm', () => {
     const form = mount(GroupForm, { props: { ...props, initialName: 'Flat' } })
 
     expect((form.get('#group-name').element as HTMLInputElement).value).toBe('Flat')
-    expect((form.get('#group-time-zone').element as HTMLSelectElement).value).toBe(
+    expect((form.get('#group-time-zone').element as HTMLInputElement).value).toBe(
       'Australia/Sydney',
     )
   })

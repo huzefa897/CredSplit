@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { PhCheck } from '@phosphor-icons/vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { PhCheck, PhPlus } from '@phosphor-icons/vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
@@ -10,6 +10,7 @@ import AddMemberForm from '@/components/groups/AddMemberForm.vue'
 import MemberList from '@/components/groups/MemberList.vue'
 import BackBar from '@/components/layout/BackBar.vue'
 import { Button } from '@/components/ui/button'
+import TimeZonePicker from '@/components/groups/TimeZonePicker.vue'
 import { useAutoRetry } from '@/composables/useAutoRetry'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
@@ -37,6 +38,16 @@ const busyMemberId = ref<string | null>(null)
 const groupError = ref<string | null>(null)
 const memberError = ref<string | null>(null)
 const addMemberForm = ref<InstanceType<typeof AddMemberForm> | null>(null)
+// The add-member field opens from the Add button in the Members row.
+const adding = ref(false)
+
+async function toggleAdding() {
+  adding.value = !adding.value
+  if (adding.value) {
+    await nextTick()
+    document.getElementById('new-member-name')?.focus()
+  }
+}
 
 useAutoRetry(
   () => groupsStore.currentStatus,
@@ -89,6 +100,7 @@ async function addMember(name: string) {
   try {
     await groupsStore.addMember(groupId.value, name)
     addMemberForm.value?.reset()
+    adding.value = false
   } catch (err) {
     memberError.value = messageOf(err)
   } finally {
@@ -163,14 +175,18 @@ const back = () => router.push({ name: 'group', params: { id: groupId.value } })
         </div>
         <div class="space-y-1.5">
           <label class="text-sm font-medium" for="group-time-zone">Time zone</label>
-          <select id="group-time-zone" v-model="zoneDraft" class="field w-full">
-            <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
-          </select>
+          <TimeZonePicker id="group-time-zone" v-model="zoneDraft" :zones="zones" />
         </div>
         <p v-if="groupError" class="text-sm text-destructive" role="alert">{{ groupError }}</p>
       </form>
 
-      <h2 class="mb-3 font-semibold">Members</h2>
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 class="font-semibold">Members</h2>
+        <Button size="sm" variant="outline" :aria-expanded="adding" @click="toggleAdding">
+          <PhPlus class="size-4" aria-hidden="true" />
+          Add
+        </Button>
+      </div>
       <MemberList
         :members="group.members"
         :busy-id="busyMemberId"
@@ -178,7 +194,7 @@ const back = () => router.push({ name: 'group', params: { id: groupId.value } })
         @set-active="setActive"
         @remove="remove"
       />
-      <div class="mt-3 rounded-lg border p-3">
+      <div v-if="adding" class="mt-3 animate-rise-in rounded-lg border p-3">
         <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
       </div>
       <p v-if="memberError" class="mt-3 text-sm text-destructive" role="alert">

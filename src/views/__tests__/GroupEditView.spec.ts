@@ -51,7 +51,7 @@ describe('GroupEditView', () => {
     expect((view.get('#group-name').element as HTMLInputElement).value).toBe('Flat 12')
     expect(view.find('#group-time-zone').exists()).toBe(true)
     expect(view.text()).toContain('Alex')
-    expect(view.find('#new-member-name').exists()).toBe(true)
+    expect(view.find('#new-member-name').exists()).toBe(false)
     expect(view.text()).not.toContain('Statements')
     expect(view.text()).not.toContain('Cards')
   })
@@ -66,6 +66,16 @@ describe('GroupEditView', () => {
 
     await buttonByText(view, 'Back').trigger('click')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group'))
+  })
+
+  it('shows an Add button in the Members row that opens the add-member field', async () => {
+    const view = await mountView()
+    expect(view.find('#new-member-name').exists()).toBe(false)
+
+    await buttonByText(view, 'Add').trigger('click')
+    expect(view.find('#new-member-name').exists()).toBe(true)
+    await buttonByText(view, 'Add').trigger('click')
+    expect(view.find('#new-member-name').exists()).toBe(false)
   })
 
   it('saves the name and time zone, then returns to the group', async () => {
@@ -93,14 +103,15 @@ describe('GroupEditView', () => {
     expect(router.currentRoute.value.name).toBe('group-edit')
   })
 
-  it('adds a member and clears the field once the backend accepts it', async () => {
+  it('adds a member and closes the field once the backend accepts it', async () => {
     const view = await mountView()
+    await buttonByText(view, 'Add').trigger('click')
     await view.get('#new-member-name').setValue('Sam')
     await view.get('#new-member-name').element.closest('form')!.dispatchEvent(new Event('submit'))
     await flushPromises()
 
     expect(groupService.addMember).toHaveBeenCalledWith('g-1', { name: 'Sam' })
-    expect((view.get('#new-member-name').element as HTMLInputElement).value).toBe('')
+    expect(view.find('#new-member-name').exists()).toBe(false)
   })
 
   it('asks before deactivating a member and shows a refusal inline', async () => {

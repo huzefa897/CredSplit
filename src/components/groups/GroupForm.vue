@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import { Button } from '@/components/ui/button'
+import TimeZonePicker from '@/components/groups/TimeZonePicker.vue'
 import { timeZoneOptions } from '@/utils/timeZones'
 
 const props = defineProps<{
@@ -42,9 +43,7 @@ function submit() {
 
     <div class="space-y-1.5">
       <label class="text-sm font-medium" for="group-time-zone">Time zone</label>
-      <select id="group-time-zone" v-model="timeZone" class="field w-full">
-        <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
-      </select>
+      <TimeZonePicker id="group-time-zone" v-model="timeZone" :zones="zones" />
     </div>
 
     <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
