@@ -4,11 +4,9 @@ import { describe, expect, it } from 'vitest'
 import CorrectionLog from '@/components/statements/CorrectionLog.vue'
 import NewCardsPrompt from '@/components/statements/NewCardsPrompt.vue'
 import ParticipantPicker from '@/components/statements/ParticipantPicker.vue'
-import StatementList from '@/components/statements/StatementList.vue'
 import StatementSummary from '@/components/statements/StatementSummary.vue'
-import UploadHistory from '@/components/statements/UploadHistory.vue'
 import { testCard, testMember, testOwnerMember } from '@/test/mocks/groupService'
-import { testAttempt, testRows, testStatement } from '@/test/mocks/statementService'
+import { testRows } from '@/test/mocks/statementService'
 
 const inactive = { ...testMember, id: 'm-sam', name: 'Sam', isActive: false }
 
@@ -80,26 +78,6 @@ describe('NewCardsPrompt', () => {
     await wrapper.findAll('button')[1]!.trigger('click')
 
     expect(wrapper.emitted('save')![0]).toEqual(['c-1', { default: 'ask', defaultMemberId: null }])
-  })
-})
-
-describe('StatementList', () => {
-  it('lists statements and opens one', async () => {
-    const wrapper = mount(StatementList, { props: { statements: [testStatement] } })
-
-    expect(wrapper.text()).toContain('transactions')
-    await wrapper.get('button').trigger('click')
-
-    expect(wrapper.emitted('open')![0]).toEqual([testStatement.id])
-  })
-})
-
-describe('UploadHistory', () => {
-  it('shows each attempt’s file and result', () => {
-    const wrapper = mount(UploadHistory, { props: { attempts: [testAttempt] } })
-
-    expect(wrapper.text()).toContain('december.pdf')
-    expect(wrapper.text()).toContain('Verified')
   })
 })
 

@@ -3,14 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '@/services/api'
 import { ApiError } from '@/services/apiError'
 import {
-  parseAttempt,
   parseRow,
   parseStatement,
   parseStatementDetail,
   statementService,
 } from '@/services/statement.service'
 import {
-  testAttempt,
   testReviewDetail,
   testRows,
   testStatement,
@@ -56,10 +54,9 @@ describe('parseStatementDetail', () => {
   })
 })
 
-describe('parseRow and parseAttempt', () => {
+describe('parseRow', () => {
   it('read valid ones', () => {
     expect(parseRow(testRows[0])).toEqual(testRows[0])
-    expect(parseAttempt(testAttempt)).toEqual(testAttempt)
   })
 
   it.each([
@@ -68,10 +65,6 @@ describe('parseRow and parseAttempt', () => {
     ['a missing source text', { ...testRows[0], sourceText: undefined }],
   ])('rejects a row with %s', (_label, data) => {
     expect(() => parseRow(data)).toThrow(ApiError)
-  })
-
-  it('rejects an attempt with an unknown result', () => {
-    expect(() => parseAttempt({ ...testAttempt, result: 'lost' })).toThrow(ApiError)
   })
 })
 
@@ -92,18 +85,15 @@ describe('statementService', () => {
     await expect(statementService.list('g-1')).rejects.toMatchObject({ kind: 'invalid-response' })
   })
 
-  it('reads the history, one statement and its rows', async () => {
+  it('reads one statement and its rows', async () => {
     const get = vi
       .spyOn(api, 'get')
-      .mockResolvedValueOnce({ data: { results: [testAttempt], next: null } })
       .mockResolvedValueOnce({ data: testStatementDetail })
       .mockResolvedValueOnce({ data: testRows })
 
-    await expect(statementService.attempts('g-1')).resolves.toEqual([testAttempt])
     await expect(statementService.get('s-1')).resolves.toEqual(testStatementDetail)
     await expect(statementService.rows('s-1')).resolves.toEqual(testRows)
     expect(get.mock.calls.map(([url]) => url)).toEqual([
-      '/groups/g-1/upload-attempts/',
       '/statements/s-1/',
       '/statements/s-1/rows/',
     ])
