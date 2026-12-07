@@ -351,3 +351,22 @@ def test_suggest_is_limited_as_a_whole_statement_operation(setup):
         finally:
             SimpleRateThrottle.THROTTLE_RATES = original
     assert codes == [200, 200, 429]
+
+
+def test_no_statement_text_reaches_the_logs(setup, caplog):
+    import logging
+
+    client, statement, *_ = setup
+    ids = rows(statement, 3)
+    texts = list(statement.rows.filter(pk__in=ids).values_list("description", flat=True))
+    with caplog.at_level(logging.DEBUG):
+        client.get(url(statement, "assignments/"), {"q": texts[0]})
+        assert assign(client, statement, ids, {"combined": True}).status_code == 200
+        client.post(
+            url(statement, "assignments/undo/"), {"version": statement.version}, format="json"
+        )
+        client.post(
+            url(statement, "assignments/suggest/"), {"version": statement.version}, format="json"
+        )
+    logged = caplog.text
+    assert all(t not in logged for t in texts if t)
