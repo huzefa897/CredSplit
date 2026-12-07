@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BackBar from '@/shared/components/layout/BackBar.vue'
@@ -26,19 +26,26 @@ const router = useRouter()
 const bank = computed(() => bankById(route.query.bank) ?? bankById('anz'))
 const groupId = computed(() => String(route.params.id))
 
+type SendOptions = { replaces?: string; confirmAccount?: boolean }
+
 const busy = ref(false)
 const { stage, finish } = useReadingStages(busy)
 // The file of the last attempt, so Retry sends it again.
 const lastFile = ref<File | null>(null)
+const lastOptions = ref<SendOptions>({})
 const retryable = ref(true)
 const error = ref<string | null>(null)
 // The file that was refused with a question: asking again sends the same file with the answer.
 const pending = ref<{ file: File; refusal: UploadRefused } | null>(null)
 
 onMounted(() => void meStore.load())
+// A read that finishes after the person left this page must not pull them back to a statement.
+let left = false
+onBeforeUnmount(() => (left = true))
 
-async function send(file: File, options: { replaces?: string; confirmAccount?: boolean } = {}) {
+async function send(file: File, options: SendOptions = {}) {
   lastFile.value = file
+  lastOptions.value = options
   retryable.value = true
   busy.value = true
   error.value = null
@@ -49,7 +56,7 @@ async function send(file: File, options: { replaces?: string; confirmAccount?: b
     const detail = await createStore.shareWith(read, groupId.value)
     // A fast read still shows every step done before the page moves on.
     await finish()
-    await router.push(createDoneRoute(detail.id))
+    if (!left) await router.push(createDoneRoute(detail.id))
   } catch (err) {
     if (err instanceof UploadRefused) {
       // A refusal with a code would come again for the same file: the person needs another one.
@@ -129,7 +136,7 @@ const openExisting = () => {
         :stage="stage"
         :error="error"
         :retryable="retryable && lastFile !== null"
-        @retry="lastFile && send(lastFile)"
+        @retry="lastFile && send(lastFile, lastOptions)"
       />
       <div class="grid grid-cols-2 gap-3" data-testid="file-boxes">
         <UploadDropzone :busy="busy" @select="(file) => send(file)" />

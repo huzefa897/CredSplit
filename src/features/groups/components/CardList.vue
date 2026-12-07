@@ -27,7 +27,7 @@ function words(card: GroupCard): string {
       <PhCreditCard v-if="card.confirmed" class="size-5 text-muted-foreground" aria-hidden="true" />
       <PhQuestion v-else class="size-5 text-warning" weight="bold" aria-hidden="true" />
       <span class="font-mono font-medium tabular-nums">••{{ card.last4 }}</span>
-      <span v-if="!card.confirmed" class="text-xs font-medium text-warning">Not confirmed</span>
+      <span v-if="!card.confirmed" class="text-xs font-medium">Not confirmed</span>
       <span v-if="card.label" class="text-sm">{{ card.label }}</span>
       <span class="ml-auto text-sm text-muted-foreground">{{ words(card) }}</span>
     </li>

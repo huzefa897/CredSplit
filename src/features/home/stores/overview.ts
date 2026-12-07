@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
+import { isRetryableError } from '@/shared/services/apiError'
 import { createSessionScope } from '@/shared/stores/sessionScope'
 import { groupService } from '@/features/groups'
 import { statementService } from '@/features/statements'
@@ -24,6 +25,8 @@ export const useOverviewStore = defineStore('overview', () => {
   const entries = ref<StatementEntry[]>([])
   const status = ref<LoadStatus>('idle')
   const error = ref<string | null>(null)
+  // False when retrying can't help (e.g. 401/403), so the views stop retrying on their own.
+  const retryable = ref(true)
 
   // Answers that arrive after the account changed (or after a newer call) change nothing.
   const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
@@ -35,8 +38,10 @@ export const useOverviewStore = defineStore('overview', () => {
 
   async function load() {
     const live = scope.begin('request')
-    status.value = 'loading'
+    // Content already shown stays while it refreshes; only a first load shows the skeleton.
+    if (status.value !== 'ready') status.value = 'loading'
     error.value = null
+    retryable.value = true
     try {
       const found = await groupService.list(false)
       const lists = await Promise.all(found.map((g) => statementService.list(g.id)))
@@ -51,6 +56,7 @@ export const useOverviewStore = defineStore('overview', () => {
       entries.value = []
       groups.value = []
       error.value = statementErrorMessage(err)
+      retryable.value = isRetryableError(err)
       status.value = 'error'
     }
   }
@@ -61,7 +67,8 @@ export const useOverviewStore = defineStore('overview', () => {
     entries.value = []
     status.value = 'idle'
     error.value = null
+    retryable.value = true
   }
 
-  return { groups, entries, status, error, needsAttention, load, clear }
+  return { groups, entries, status, error, retryable, needsAttention, load, clear }
 })

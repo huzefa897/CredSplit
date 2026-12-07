@@ -41,7 +41,7 @@ function save(card: GroupCard) {
     >
       <PhQuestion class="size-5 shrink-0 text-warning" weight="bold" aria-hidden="true" />
       <span class="font-mono font-medium tabular-nums">••{{ card.last4 }}</span>
-      <span class="text-xs font-medium text-warning">Not confirmed</span>
+      <span class="text-xs font-medium">Not confirmed</span>
       <label class="sr-only" :for="`card-${card.id}`">What card ••{{ card.last4 }} is for</label>
       <select :id="`card-${card.id}`" v-model="choice[card.id]" class="field">
         <option value="ask">Ask me each time</option>

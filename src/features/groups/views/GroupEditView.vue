@@ -31,7 +31,7 @@ const group = computed(() =>
 
 const nameDraft = ref('')
 const zoneDraft = ref('')
-const zones = computed(() => timeZoneOptions(zoneDraft.value || group.value?.timeZone || 'UTC'))
+const zones = computed(() => timeZoneOptions(group.value?.timeZone || zoneDraft.value || 'UTC'))
 
 const busy = ref(false)
 const busyMemberId = ref<string | null>(null)

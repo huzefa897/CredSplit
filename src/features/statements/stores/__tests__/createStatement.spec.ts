@@ -84,6 +84,18 @@ describe('createStatement store people', () => {
     expect(statementService.setParticipants).not.toHaveBeenCalled()
   })
 
+  it('uses the chosen people once: a later upload to the same group does not inherit them', async () => {
+    const store = useCreateStatementStore()
+    await store.openGroup('g-1')
+    store.confirmPeople()
+    const detail = await statementService.upload('g-1', { file: new File(['x'], 'a.pdf') })
+    await store.shareWith({ ...detail, status: 'verified' }, 'g-1')
+    vi.mocked(statementService.setParticipants).mockClear()
+
+    await store.shareWith({ ...detail, status: 'verified' }, 'g-1')
+    expect(statementService.setParticipants).not.toHaveBeenCalled()
+  })
+
   it('shows members that failed to load as an error', async () => {
     vi.mocked(groupService.get).mockRejectedValueOnce(new ApiError('network'))
     const store = useCreateStatementStore()
