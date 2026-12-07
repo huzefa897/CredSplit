@@ -34,3 +34,16 @@ describe('AddMemberForm', () => {
     expect((form.get('input').element as HTMLInputElement).value).toBe('')
   })
 })
+
+describe('AddMemberForm cancel', () => {
+  it('has a Cancel button that clears the field and says so', async () => {
+    const form = mount(AddMemberForm)
+    await form.get('#new-member-name').setValue('Sam')
+    const cancel = form.findAll('button').find((b) => b.text() === 'Cancel')!
+    await cancel.trigger('click')
+
+    expect(form.emitted('cancel')).toHaveLength(1)
+    expect((form.get('#new-member-name').element as HTMLInputElement).value).toBe('')
+    expect(form.emitted('add')).toBeUndefined()
+  })
+})

@@ -195,7 +195,7 @@ const back = () => router.push({ name: 'group', params: { id: groupId.value } })
         @remove="remove"
       />
       <div v-if="adding" class="mt-3 animate-rise-in rounded-lg border p-3">
-        <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
+        <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" @cancel="adding = false" />
       </div>
       <p v-if="memberError" class="mt-3 text-sm text-destructive" role="alert">
         {{ memberError }}

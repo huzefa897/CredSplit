@@ -68,6 +68,14 @@ describe('GroupEditView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group'))
   })
 
+  it('closes the add-member field with its Cancel button', async () => {
+    const view = await mountView()
+    await buttonByText(view, 'Add').trigger('click')
+    await buttonByText(view, 'Cancel').trigger('click')
+
+    expect(view.find('#new-member-name').exists()).toBe(false)
+  })
+
   it('shows an Add button in the Members row that opens the add-member field', async () => {
     const view = await mountView()
     expect(view.find('#new-member-name').exists()).toBe(false)

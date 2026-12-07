@@ -5,9 +5,14 @@ import { Button } from '@/components/ui/button'
 
 defineProps<{ busy?: boolean; error?: string | null }>()
 
-const emit = defineEmits<{ add: [name: string] }>()
+const emit = defineEmits<{ add: [name: string]; cancel: [] }>()
 
 const name = ref('')
+
+function cancel() {
+  name.value = ''
+  emit('cancel')
+}
 
 function submit() {
   const trimmed = name.value.trim()
@@ -31,6 +36,7 @@ defineExpose({ reset: () => (name.value = '') })
         placeholder="Add a member"
       />
       <Button type="submit" :disabled="busy || !name.trim()">Add</Button>
+      <Button type="button" variant="ghost" @click="cancel">Cancel</Button>
     </div>
     <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
   </form>
