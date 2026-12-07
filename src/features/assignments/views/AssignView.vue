@@ -271,7 +271,14 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
 
       <!-- One line: which transactions on the left, how to view them on the right; each is a
            single joined control with a clear division, the way the nav is. -->
-      <div class="mb-4 flex items-center justify-between gap-2">
+      <div
+        class="mb-4 flex items-center justify-between gap-2"
+        :class="
+          mode === 'list' && count > 0
+            ? 'sticky top-2 z-10 -mx-1 rounded-lg bg-background p-1 shadow-sm'
+            : ''
+        "
+      >
         <div
           v-if="mode === 'cards'"
           class="inline-flex overflow-hidden rounded-lg border bg-card"
@@ -290,7 +297,14 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
             {{ d.label }}
           </Button>
         </div>
-        <span v-else />
+        <BulkBar
+          v-else
+          :count="count"
+          @assign="bulkOwnerOpen = true"
+          @category="bulkCategoryOpen = true"
+          @skip="pending = { kind: 'skip' }"
+          @clear="list.clearSelection()"
+        />
         <div
           class="inline-flex overflow-hidden rounded-lg border bg-card"
           role="group"
@@ -371,19 +385,23 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           :categories="store.activeCategories"
           @change="list.setFilters"
         />
-        <BulkBar
-          v-if="count > 0"
-          :count="count"
-          :matching="list.filtered.value.length"
-          @assign="bulkOwnerOpen = true"
-          @category="bulkCategoryOpen = true"
-          @skip="pending = { kind: 'skip' }"
-          @select-all="list.selectAllMatching()"
-          @clear="list.clearSelection()"
-        />
-        <p v-else class="mb-3 text-sm text-muted-foreground">
-          {{ list.filtered.value.length }} of {{ store.rows.length }} transactions. Tick rows to
-          change them together.
+        <p class="mb-3 text-sm text-muted-foreground">
+          <template v-if="count === 0">
+            {{ list.filtered.value.length }} of {{ store.rows.length }} transactions. Tick rows to
+            change them together.
+          </template>
+          <template v-else>
+            {{ count }} of {{ list.filtered.value.length }} ticked.
+            <Button
+              v-if="count < list.filtered.value.length"
+              type="button"
+              size="sm"
+              variant="ghost"
+              @click="list.selectAllMatching()"
+            >
+              Select all {{ list.filtered.value.length }}
+            </Button>
+          </template>
         </p>
         <AssignmentList
           :rows="list.shown.value"

@@ -292,7 +292,7 @@ describe('AssignView list', () => {
     expect(view.get('[data-testid=bulk-bar]').text()).toContain('2 selected')
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Assign…')!
+      .find((b) => b.attributes('aria-label') === 'Assign…')!
       .trigger('click')
     await flushPromises()
     const sheet = document.body.querySelector('[role=dialog]')!
@@ -311,7 +311,19 @@ describe('AssignView list', () => {
       expect.anything(),
       undefined,
     )
-    expect(view.find('[data-testid=bulk-bar]').exists()).toBe(false)
+    expect(view.get('[data-testid=bulk-bar]').text()).toContain('0 selected')
+  })
+
+  it('ticks every matching row from the "Select all" next to the bar', async () => {
+    const view = await listView()
+    await view.get('[aria-label="Select SHOP 2"]').trigger('click')
+    await view
+      .findAll('button')
+      .find((b) => b.text() === `Select all ${testAssignedRows.length}`)!
+      .trigger('click')
+    expect(view.get('[data-testid=bulk-bar]').text()).toContain(
+      `${testAssignedRows.length} selected`,
+    )
   })
 
   it('skips the ticked rows after confirming', async () => {
@@ -319,7 +331,7 @@ describe('AssignView list', () => {
     await view.get('[aria-label="Select SHOP 2"]').trigger('click')
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Skip')!
+      .find((b) => b.attributes('aria-label') === 'Skip')!
       .trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('Skip 1 transaction?')
