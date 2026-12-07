@@ -2,7 +2,6 @@ import { api, apiGet, apiSend, toApiError } from '@/shared/services/api'
 import { ApiError } from '@/shared/services/apiError'
 import {
   TRANSACTION_KINDS,
-  type AttemptResult,
   type Correction,
   type NewRow,
   type RowChanges,
@@ -14,7 +13,6 @@ import {
   type StatementWarning,
   type TransactionKind,
   type UnmatchedLine,
-  type UploadAttempt,
   type UploadInput,
 } from '@/features/statements/types/statement'
 
@@ -27,7 +25,6 @@ function invalid(what: string): never {
 }
 
 const STATUSES: readonly string[] = ['in_review', 'verified', 'assigning', 'finalised']
-const RESULTS: readonly string[] = ['verified', 'in_review', 'refused', 'replaced', 'discarded']
 const ACTIONS: readonly string[] = ['edit', 'add', 'remove', 'total', 'kind']
 
 // Money is whole cents: anything else is a malformed answer, never rounded into place.
@@ -231,33 +228,6 @@ function parseRows(data: unknown): StatementRow[] {
   return data.map(parseRow)
 }
 
-export function parseAttempt(data: unknown): UploadAttempt {
-  if (
-    !isRecord(data) ||
-    typeof data.id !== 'number' ||
-    typeof data.fileName !== 'string' ||
-    typeof data.size !== 'number' ||
-    typeof data.result !== 'string' ||
-    !RESULTS.includes(data.result) ||
-    typeof data.reasonCode !== 'string' ||
-    !isRecord(data.checksSummary) ||
-    !isNullableString(data.statementId) ||
-    typeof data.at !== 'string'
-  ) {
-    invalid('upload attempt')
-  }
-  return {
-    id: data.id,
-    fileName: data.fileName,
-    size: data.size,
-    result: data.result as AttemptResult,
-    reasonCode: data.reasonCode,
-    checksSummary: data.checksSummary as Record<string, boolean>,
-    statementId: data.statementId,
-    at: data.at,
-  }
-}
-
 // A safety stop: 50 pages of 20 is far more than anyone has.
 const MAX_PAGES = 50
 
@@ -289,8 +259,6 @@ const noBody = () => undefined
 export const statementService = {
   list: (groupId: string): Promise<Statement[]> =>
     listAll(`/groups/${groupId}/statements/`, parseStatement),
-  attempts: (groupId: string): Promise<UploadAttempt[]> =>
-    listAll(`/groups/${groupId}/upload-attempts/`, parseAttempt),
   get: (id: string): Promise<StatementDetail> => apiGet(`/statements/${id}/`, parseStatementDetail),
   rows: (id: string): Promise<StatementRow[]> => apiGet(`/statements/${id}/rows/`, parseRows),
   upload: (groupId: string, input: UploadInput): Promise<StatementDetail> =>

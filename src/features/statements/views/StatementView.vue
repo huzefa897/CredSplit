@@ -204,7 +204,7 @@ function discard() {
   const groupId = statement.value!.groupId
   return run(async () => {
     try {
-      await store.discard(id.value, groupId)
+      await store.discard(id.value)
     } finally {
       confirmingDiscard.value = false
     }

@@ -2,21 +2,14 @@ import { ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import { ApiError } from '@/shared/services/apiError'
-import {
-  statementErrorMessage,
-  toUploadRefused,
-  UploadRefused,
-} from '@/features/statements/utils/statementErrors'
+import { statementErrorMessage, UploadRefused } from '@/features/statements/utils/statementErrors'
 import { statementService } from '@/features/statements/services/statement.service'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import type {
   NewRow,
   RowChanges,
-  Statement,
   StatementDetail,
   StatementRow,
-  UploadAttempt,
-  UploadInput,
 } from '@/features/statements/types/statement'
 
 export { UploadRefused, statementErrorMessage }
@@ -28,15 +21,6 @@ export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 export const useStatementsStore = defineStore('statements', () => {
   const authStore = useAuthStore()
 
-  const statements = ref<Statement[]>([])
-  const statementsGroupId = ref<string | null>(null)
-  const statementsStatus = ref<LoadStatus>('idle')
-  const statementsError = ref<string | null>(null)
-
-  const attempts = ref<UploadAttempt[]>([])
-  const attemptsStatus = ref<LoadStatus>('idle')
-  const attemptsError = ref<string | null>(null)
-
   const current = ref<StatementDetail | null>(null)
   const rows = ref<StatementRow[]>([])
   const currentStatus = ref<LoadStatus>('idle')
@@ -45,45 +29,7 @@ export const useStatementsStore = defineStore('statements', () => {
   // Bumped by clear(): an answer that started before it is for a previous person.
   let epoch = 0
   // The latest call of each kind: an earlier one that answers late must not replace it.
-  let listRequest = 0
-  let attemptRequest = 0
   let currentRequest = 0
-
-  async function loadStatements(groupId: string) {
-    const mine = epoch
-    const request = ++listRequest
-    if (statementsGroupId.value !== groupId) statements.value = []
-    statementsGroupId.value = groupId
-    statementsStatus.value = 'loading'
-    statementsError.value = null
-    try {
-      const result = await statementService.list(groupId)
-      if (mine !== epoch || request !== listRequest) return
-      statements.value = result
-      statementsStatus.value = 'ready'
-    } catch (err) {
-      if (mine !== epoch || request !== listRequest) return
-      statementsError.value = statementErrorMessage(err)
-      statementsStatus.value = 'error'
-    }
-  }
-
-  async function loadAttempts(groupId: string) {
-    const mine = epoch
-    const request = ++attemptRequest
-    attemptsStatus.value = 'loading'
-    attemptsError.value = null
-    try {
-      const result = await statementService.attempts(groupId)
-      if (mine !== epoch || request !== attemptRequest) return
-      attempts.value = result
-      attemptsStatus.value = 'ready'
-    } catch (err) {
-      if (mine !== epoch || request !== attemptRequest) return
-      attemptsError.value = statementErrorMessage(err)
-      attemptsStatus.value = 'error'
-    }
-  }
 
   async function loadStatement(id: string) {
     const mine = epoch
@@ -113,35 +59,6 @@ export const useStatementsStore = defineStore('statements', () => {
     }
   }
 
-  // The list row of a statement that changed follows the answer.
-  function syncList(detail: StatementDetail) {
-    const index = statements.value.findIndex((s) => s.id === detail.id)
-    if (index >= 0) {
-      const { id: _id, ...summary } = detail
-      statements.value[index] = {
-        ...statements.value[index]!,
-        ...pickSummary(summary),
-        rowCount: detail.rowCount,
-      }
-    }
-  }
-
-  function pickSummary(detail: Omit<StatementDetail, 'id'>): Omit<Statement, 'id' | 'groupId'> {
-    return {
-      status: detail.status,
-      issuer: detail.issuer,
-      accountLast4: detail.accountLast4,
-      periodStart: detail.periodStart,
-      periodEnd: detail.periodEnd,
-      openingBalanceCents: detail.openingBalanceCents,
-      closingBalanceCents: detail.closingBalanceCents,
-      rowCount: detail.rowCount,
-      correctionsCount: detail.correctionsCount,
-      verifiedAt: detail.verifiedAt,
-      createdAt: detail.createdAt,
-    }
-  }
-
   // The rows change with a write (new ids, new order): read them again. A failure to do so leaves
   // the old rows, and the statement is flagged so the screen can say it needs a reload.
   async function refreshRows(id: string) {
@@ -151,7 +68,6 @@ export const useStatementsStore = defineStore('statements', () => {
   }
 
   async function apply(detail: StatementDetail) {
-    syncList(detail)
     if (current.value?.id === detail.id || current.value === null) {
       current.value = detail
       currentStatus.value = 'ready'
@@ -184,27 +100,6 @@ export const useStatementsStore = defineStore('statements', () => {
     return detail
   }
 
-  async function upload(groupId: string, input: UploadInput): Promise<StatementDetail> {
-    const mine = epoch
-    let detail: StatementDetail
-    try {
-      detail = await statementService.upload(groupId, input)
-    } catch (err) {
-      // The attempt is in the history either way.
-      void loadAttempts(groupId)
-      throw toUploadRefused(err)
-    }
-    if (mine !== epoch) throw new Error('You signed out before this upload finished.')
-    current.value = detail
-    currentStatus.value = 'ready'
-    currentError.value = null
-    rows.value = []
-    await refreshRows(detail.id).catch(() => undefined)
-    void loadStatements(groupId)
-    void loadAttempts(groupId)
-    return detail
-  }
-
   function version(): number {
     if (!current.value) throw new Error('No statement is open.')
     return current.value.version
@@ -229,7 +124,7 @@ export const useStatementsStore = defineStore('statements', () => {
     write(id, () => statementService.setParticipants(open(id), version(), memberIds))
   const reprocess = (id: string) => write(id, () => statementService.reprocess(open(id), version()))
 
-  async function discard(id: string, groupId: string) {
+  async function discard(id: string) {
     const mine = epoch
     try {
       await statementService.discard(id)
@@ -237,13 +132,11 @@ export const useStatementsStore = defineStore('statements', () => {
       throw new Error(statementErrorMessage(err))
     }
     if (mine !== epoch) throw new Error('You signed out before this change finished.')
-    statements.value = statements.value.filter((s) => s.id !== id)
     if (current.value?.id === id) {
       current.value = null
       rows.value = []
       currentStatus.value = 'idle'
     }
-    void loadAttempts(groupId)
   }
 
   // The kept PDF, for the person to view. Never a public link.
@@ -257,13 +150,6 @@ export const useStatementsStore = defineStore('statements', () => {
 
   function clear() {
     epoch += 1
-    statements.value = []
-    statementsGroupId.value = null
-    statementsStatus.value = 'idle'
-    statementsError.value = null
-    attempts.value = []
-    attemptsStatus.value = 'idle'
-    attemptsError.value = null
     current.value = null
     rows.value = []
     currentStatus.value = 'idle'
@@ -280,20 +166,11 @@ export const useStatementsStore = defineStore('statements', () => {
   )
 
   return {
-    statements,
-    statementsStatus,
-    statementsError,
-    attempts,
-    attemptsStatus,
-    attemptsError,
     current,
     rows,
     currentStatus,
     currentError,
-    loadStatements,
-    loadAttempts,
     loadStatement,
-    upload,
     editRow,
     addRow,
     removeRow,

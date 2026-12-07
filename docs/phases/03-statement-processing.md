@@ -241,8 +241,8 @@ Settings:
   - `StatementSummary`.
   - `ParticipantPicker` (active members pre-ticked).
   - `NewCardsPrompt` (Combined / member / Ask).
-  - `UploadHistory`.
-- The group page gets a Statements section and a Cards settings section (`components/groups/CardList`).
+  - ~~`UploadHistory`~~ (dropped: the group page no longer shows the upload history; the backend still records attempts at `upload-attempts/`).
+- The group page gets a Cards settings section (`components/groups/CardList`).
 - Viewing the PDF fetches it with auth and opens it from an object URL. There's never a public link.
 - A 409 `stale` reloads the statement and says so inline.
 
