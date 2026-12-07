@@ -1,7 +1,8 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, apiGet, apiSend, toApiError } from '@/shared/services/api'
+import { api, apiGet, apiSend, setApiAuth, toApiError } from '@/shared/services/api'
+import { apiAuth } from '@/features/auth/services/apiAuth'
 import { ApiError } from '@/shared/services/apiError'
 import { authService } from '@/features/auth/services/auth.service'
 import { AuthError } from '@/features/auth/services/authErrors'
@@ -30,6 +31,7 @@ async function sentHeaders() {
 }
 
 beforeEach(() => {
+  setApiAuth(apiAuth)
   resetAuthService()
   resetRateLimit()
 })
