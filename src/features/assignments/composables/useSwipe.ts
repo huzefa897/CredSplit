@@ -24,14 +24,18 @@ export function useSwipe(handlers: { left?: () => void; right?: () => void }) {
     startY = event.clientY
     sideways = false
     dragging.value = true
-    ;(event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId ?? 0)
   }
 
   function move(event: PointerLike) {
     if (!dragging.value) return
     const dx = event.clientX - startX
     const dy = event.clientY - startY
-    if (!sideways && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) sideways = true
+    if (!sideways && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      sideways = true
+      // Hold the pointer only now: capturing on press would send a tap's click to the card
+      // instead of the button under the finger.
+      ;(event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId ?? 0)
+    }
     offset.value = sideways ? dx : 0
   }
 

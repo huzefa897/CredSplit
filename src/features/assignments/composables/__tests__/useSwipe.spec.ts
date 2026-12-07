@@ -40,4 +40,23 @@ describe('useSwipe', () => {
     expect(swiper.offset.value).toBe(0)
     expect(swiper.leaning.value).toBeNull()
   })
+
+  it('leaves a tap alone so the button under the finger still gets its click', () => {
+    const capture = vi.fn()
+    const target = { setPointerCapture: capture }
+    const swiper = useSwipe({})
+    swiper.down({ clientX: 200, clientY: 100, pointerId: 1, currentTarget: target as never })
+    swiper.move({ clientX: 203, clientY: 101, pointerId: 1, currentTarget: target as never })
+    swiper.up({ clientX: 203, clientY: 101 })
+    expect(capture).not.toHaveBeenCalled()
+  })
+
+  it('takes hold of the pointer only once the drag is clearly sideways', () => {
+    const capture = vi.fn()
+    const target = { setPointerCapture: capture }
+    const swiper = useSwipe({})
+    swiper.down({ clientX: 200, clientY: 100, pointerId: 7, currentTarget: target as never })
+    swiper.move({ clientX: 150, clientY: 100, pointerId: 7, currentTarget: target as never })
+    expect(capture).toHaveBeenCalledWith(7)
+  })
 })
