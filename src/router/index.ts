@@ -57,6 +57,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/groups/:id/edit',
+      name: 'group-edit',
+      component: () => import('@/views/GroupEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/create/:id/files',
       name: 'create-files',
       component: () => import('@/views/StatementUploadView.vue'),

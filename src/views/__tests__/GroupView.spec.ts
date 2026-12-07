@@ -70,14 +70,6 @@ describe('GroupView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('groups'))
   })
 
-  it('shows the member actions only while editing the group', async () => {
-    const view = await mountView()
-    expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(false)
-
-    await buttonByText(view, 'Edit group').trigger('click')
-    expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(true)
-  })
-
   it('shows a failed statement load as an error with a retry', async () => {
     vi.mocked(statementService.list).mockRejectedValueOnce(new ApiError('network'))
     const view = await mountView()
@@ -115,40 +107,6 @@ describe('GroupView', () => {
     await view.get('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(view.get('h1').text()).toBe('Flat 12')
-  })
-
-  it('has no add-member bar on the page, only in Edit group', async () => {
-    const view = await mountView()
-    expect(view.find('#new-member-name').exists()).toBe(false)
-
-    await buttonByText(view, 'Edit group').trigger('click')
-    expect(view.find('#new-member-name').exists()).toBe(true)
-  })
-
-  it('adds a member and clears the field once the backend accepts it', async () => {
-    const view = await mountView()
-    await buttonByText(view, 'Edit group').trigger('click')
-    await view.get('#new-member-name').setValue('Sam')
-    await view.get('#new-member-name').element.closest('form')!.dispatchEvent(new Event('submit'))
-    await flushPromises()
-
-    expect(groupService.addMember).toHaveBeenCalledWith('g-1', { name: 'Sam' })
-    expect((view.get('#new-member-name').element as HTMLInputElement).value).toBe('')
-  })
-
-  it('shows a refused member change inline', async () => {
-    vi.mocked(groupService.updateMember).mockRejectedValueOnce(
-      new ApiError('conflict', 'no', 'last_active_member'),
-    )
-    const view = await mountView()
-    await buttonByText(view, 'Edit group').trigger('click')
-    await view.get('[aria-label="Deactivate Alex"]').trigger('click')
-    await flushPromises()
-    expect(groupService.updateMember).not.toHaveBeenCalled()
-    dialogButton('Deactivate member').click()
-    await flushPromises()
-
-    expect(view.get('[role="alert"]').text()).toBe('A group needs at least one active member.')
   })
 
   it('asks before archiving, then shows the group as archived and read-only', async () => {
@@ -190,44 +148,14 @@ describe('GroupView', () => {
     expect(view.get('[role="alert"]').text()).toContain('already has this name')
   })
 
-  it('renames the group', async () => {
+  it('has no editing on the page: members are only listed, and Edit group opens its own page', async () => {
     const view = await mountView()
-    await buttonByText(view, 'Edit group').trigger('click')
-    await view.get('#group-name').setValue('Flat 13')
-    await view.get('#group-name').element.closest('form')!.dispatchEvent(new Event('submit'))
-    await flushPromises()
-
-    expect(groupService.update).toHaveBeenCalledWith('g-1', {
-      name: 'Flat 13',
-      timeZone: 'Australia/Sydney',
-    })
-  })
-})
-
-describe('GroupView editing in place', () => {
-  it('turns the title and time zone into fields where they are, with Save and Cancel in the bar', async () => {
-    const view = await mountView()
-    await buttonByText(view, 'Edit group').trigger('click')
-
-    expect(view.find('h1').exists()).toBe(false)
-    expect((view.get('#group-name').element as HTMLInputElement).value).toBe('Flat 12')
-    expect(view.find('#group-time-zone').exists()).toBe(true)
-    const labels = view
-      .get('[role="toolbar"]')
-      .findAll('button')
-      .map((b) => b.text())
-    expect(labels).toEqual(['Back', 'Cancel', 'Save changes'])
-
-    await buttonByText(view, 'Cancel').trigger('click')
-    expect(view.get('h1').text()).toBe('Flat 12')
+    expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(false)
+    expect(view.find('#new-member-name').exists()).toBe(false)
     expect(view.find('#group-name').exists()).toBe(false)
-  })
 
-  it('puts the add-member field right under the members while editing', async () => {
-    const view = await mountView()
     await buttonByText(view, 'Edit group').trigger('click')
-
-    expect(view.find('#new-member-name').exists()).toBe(true)
-    expect(view.find('section.rounded-lg.border form').exists()).toBe(false)
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group-edit'))
+    expect(router.currentRoute.value.params.id).toBe('g-1')
   })
 })
