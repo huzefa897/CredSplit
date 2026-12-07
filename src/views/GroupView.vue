@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhArchive, PhArrowCounterClockwise, PhPencilSimple } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -6,6 +7,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
+import BackBar from '@/components/layout/BackBar.vue'
 import AddMemberForm from '@/components/groups/AddMemberForm.vue'
 import GroupForm from '@/components/groups/GroupForm.vue'
 import CardList from '@/components/groups/CardList.vue'
@@ -141,9 +143,41 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
 
 <template>
   <AppLayout>
-    <Button class="mb-4" variant="ghost" size="sm" @click="router.push({ name: 'groups' })">
-      All groups
-    </Button>
+    <!-- The actions sit where the nav is, after the curved Back arrow. -->
+    <template v-if="group && group.id === groupId" #bar>
+      <BackBar label="Back to your groups" @back="router.push({ name: 'groups' })">
+        <Button
+          v-if="group.isArchived"
+          class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+          variant="ghost"
+          :disabled="busy"
+          @click="restore"
+        >
+          <PhArrowCounterClockwise class="size-5" aria-hidden="true" />
+          Restore group
+        </Button>
+        <template v-else>
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+            :class="editing ? 'bg-accent text-primary' : ''"
+            variant="ghost"
+            :aria-pressed="editing"
+            @click="editing = !editing"
+          >
+            <PhPencilSimple class="size-5" aria-hidden="true" />
+            Edit group
+          </Button>
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs text-destructive hover:text-destructive"
+            variant="ghost"
+            @click="confirmingArchive = true"
+          >
+            <PhArchive class="size-5" aria-hidden="true" />
+            Archive
+          </Button>
+        </template>
+      </BackBar>
+    </template>
 
     <div
       v-if="groupsStore.currentStatus === 'error'"
@@ -164,13 +198,6 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
             Time zone: {{ group.timeZone }}
             <span v-if="group.isArchived"> · Archived</span>
           </p>
-        </div>
-        <div class="flex gap-2">
-          <Button v-if="group.isArchived" :disabled="busy" @click="restore">Restore group</Button>
-          <template v-else>
-            <Button variant="outline" @click="editing = !editing">Edit group</Button>
-            <Button variant="outline" @click="confirmingArchive = true">Archive</Button>
-          </template>
         </div>
       </div>
 
@@ -196,7 +223,7 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
       <h2 class="mb-3 font-semibold">Members</h2>
       <MemberList
         :members="group.members"
-        :readonly="group.isArchived"
+        :readonly="group.isArchived || !editing"
         :busy-id="busyMemberId"
         @rename="rename"
         @set-active="setActive"
@@ -209,15 +236,6 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
       <section class="mt-10" aria-labelledby="statements-heading">
         <div class="mb-3 flex items-center justify-between gap-3">
           <h2 id="statements-heading" class="font-semibold">Statements</h2>
-          <Button
-            v-if="!group.isArchived"
-            size="sm"
-            @click="
-              router.push({ name: 'create-files', params: { id: groupId }, query: { bank: 'anz' } })
-            "
-          >
-            Upload a statement
-          </Button>
         </div>
         <p
           v-if="statementsStore.statementsStatus === 'error'"

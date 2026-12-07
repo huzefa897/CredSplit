@@ -53,11 +53,29 @@ describe('GroupView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
   })
 
-  it('goes to the upload screen', async () => {
+  it('no longer has an Upload a statement button (the Create flow starts it)', async () => {
     const view = await mountView()
-    await buttonByText(view, 'Upload a statement').trigger('click')
+    expect(buttonByText(view, 'Upload a statement')).toBeUndefined()
+  })
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('create-files'))
+  it('shows the actions in the pinned bar after a curved Back, and Back goes to the groups', async () => {
+    const view = await mountView()
+    const labels = view
+      .get('[role="toolbar"]')
+      .findAll('button')
+      .map((b) => b.text())
+
+    expect(labels).toEqual(['Back', 'Edit group', 'Archive'])
+    await buttonByText(view, 'Back').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('groups'))
+  })
+
+  it('shows the member actions only while editing the group', async () => {
+    const view = await mountView()
+    expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(false)
+
+    await buttonByText(view, 'Edit group').trigger('click')
+    expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(true)
   })
 
   it('shows a failed statement load as an error with a retry', async () => {
@@ -123,6 +141,7 @@ describe('GroupView', () => {
       new ApiError('conflict', 'no', 'last_active_member'),
     )
     const view = await mountView()
+    await buttonByText(view, 'Edit group').trigger('click')
     await view.get('[aria-label="Deactivate Alex"]').trigger('click')
     await flushPromises()
     expect(groupService.updateMember).not.toHaveBeenCalled()
