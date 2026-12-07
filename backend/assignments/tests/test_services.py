@@ -634,3 +634,47 @@ def test_a_refund_is_offered_the_purchase_with_the_same_text_and_amount():
     purchase = next(r for r in statement.rows.all() if r.amount_cents == 4590)
     assert found == {refund.pk: purchase.pk}
     assert by_desc  # (every row has an id)
+
+
+# --- summary: what each person owes for the statement's month ---------------------------------
+
+
+def test_summary_adds_up_each_persons_share_and_is_complete_only_when_nothing_is_left():
+    statement, group, (me, other) = make_assignable()
+    rows = list(statement.rows.order_by("position"))
+    purchases = [r for r in rows if r.kind == "purchase"][:3]
+    services.assign(statement, group.owner, row_ids=[purchases[0].pk], allocation={"member": me.pk})
+    services.assign(
+        statement, group.owner, row_ids=[purchases[1].pk], allocation={"member": other.pk}
+    )
+    services.assign(
+        statement, group.owner, row_ids=[purchases[2].pk], allocation={"combined": True}
+    )
+    s = services.summary(statement)
+    people = {p["memberId"]: p for p in s["people"]}
+    half = purchases[2].amount_cents
+    mine = purchases[0].amount_cents + half // 2 + half % 2
+    theirs = purchases[1].amount_cents + half // 2
+    assert people[str(me.pk)]["totalCents"] == mine
+    assert people[str(other.pk)]["totalCents"] == theirs
+    assert people[str(me.pk)]["rowCount"] == 2
+    assert s["complete"] is False
+    assert s["month"] == statement.period_end.strftime("%Y-%m")
+    assert [p["name"] for p in s["people"]][0] == me.name
+
+
+def test_summary_is_complete_when_every_row_is_assigned_and_payments_are_kept_apart():
+    statement, group, (me, other) = make_assignable()
+    services.assign(
+        statement,
+        group.owner,
+        row_ids=list(statement.rows.values_list("pk", flat=True)),
+        allocation={"member": me.pk},
+    )
+    s = services.summary(statement)
+    assert s["complete"] is True
+    payments = sum(r.amount_cents for r in statement.rows.filter(kind="payment"))
+    assert s["paymentsCents"] == payments
+    everything = sum(r.amount_cents for r in statement.rows.exclude(kind="payment"))
+    assert {p["memberId"]: p["totalCents"] for p in s["people"]}[str(me.pk)] == everything
+    assert {p["memberId"]: p["totalCents"] for p in s["people"]}[str(other.pk)] == 0

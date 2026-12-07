@@ -15,6 +15,11 @@ urlpatterns = [
         name="statement-progress",
     ),
     path(
+        "statements/<uuid:statement_id>/summary/",
+        views.SummaryView.as_view(),
+        name="statement-summary",
+    ),
+    path(
         "statements/<uuid:statement_id>/assignments/skip/",
         views.SkipView.as_view(),
         name="assignments-skip",

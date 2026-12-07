@@ -608,6 +608,55 @@ def progress(statement) -> dict:
     }
 
 
+def summary(statement) -> dict:
+    """What each person owes for this statement (the month it closes in): the sum of their
+    shares of every assigned row, worked out from the stored share lines with `split_cents`.
+    Card payments are not expenses, so they are reported apart (phase 05, C5)."""
+    participants = list(
+        StatementParticipant.objects.filter(statement=statement)
+        .select_related("member")
+        .order_by("pk")
+    )
+    totals = {p.member_id: {"total": 0, "rows": 0} for p in participants}
+    assigned = (
+        RowAssignment.objects.filter(row__statement=statement, status=RowAssignment.Status.ASSIGNED)
+        .exclude(row__kind=Kind.PAYMENT)
+        .select_related("row")
+        .prefetch_related("lines")
+    )
+    for assignment in assigned:
+        lines = sorted(assignment.lines.all(), key=lambda line: list(totals).index(line.member_id))
+        parts = split_cents(
+            assignment.row.amount_cents, [(ln.member_id, ln.shares) for ln in lines]
+        )
+        for member_id, cents in parts.items():
+            totals[member_id]["total"] += cents
+            totals[member_id]["rows"] += 1
+    counts = progress(statement)
+    payments = sum(
+        StatementRow.objects.filter(statement=statement, kind=Kind.PAYMENT).values_list(
+            "amount_cents", flat=True
+        )
+    )
+    return {
+        "month": statement.period_end.strftime("%Y-%m"),
+        "periodStart": statement.period_start.isoformat(),
+        "periodEnd": statement.period_end.isoformat(),
+        "complete": counts["total"] > 0 and counts["assigned"] == counts["total"],
+        "progress": counts,
+        "paymentsCents": payments,
+        "people": [
+            {
+                "memberId": str(p.member_id),
+                "name": p.member.name,
+                "totalCents": totals[p.member_id]["total"],
+                "rowCount": totals[p.member_id]["rows"],
+            }
+            for p in participants
+        ],
+    }
+
+
 def _normal(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
 

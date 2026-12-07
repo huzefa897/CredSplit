@@ -370,3 +370,13 @@ def test_no_statement_text_reaches_the_logs(setup, caplog):
         )
     logged = caplog.text
     assert all(t not in logged for t in texts if t)
+
+
+def test_summary_endpoint_shape_and_other_peoples_statements_are_404(setup):
+    client, statement, group, people = setup
+    body = client.get(url(statement, "summary/")).json()
+    assert set(body) >= {"month", "periodStart", "periodEnd", "complete", "people", "paymentsCents"}
+    assert body["complete"] is False
+    assert {p["memberId"] for p in body["people"]} == {str(m.pk) for m in people}
+    client.force_authenticate(make_user())
+    assert client.get(url(statement, "summary/")).status_code == 404

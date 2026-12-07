@@ -189,6 +189,11 @@ class ProgressView(APIView):
         )
 
 
+class SummaryView(APIView):
+    def get(self, request, statement_id):
+        return Response(services.summary(_statement(request, statement_id)))
+
+
 class _RowsAction(WriteView):
     serializer_class = RowsSerializer
     service = None
