@@ -33,7 +33,7 @@ const emit = defineEmits<{
     :description="row ? formatCents(row.amountCents) : undefined"
     @update:open="emit('update:open', $event)"
   >
-    <div v-if="row" class="space-y-5">
+    <div v-if="row" class="space-y-4">
       <Button
         v-if="row.status === 'suggested'"
         type="button"
@@ -51,26 +51,28 @@ const emit = defineEmits<{
           @assign="(a) => emit('assign', a)"
         />
       </section>
-      <section aria-labelledby="category-heading">
-        <h3 id="category-heading" class="mb-2 text-sm font-medium">Category</h3>
+      <section aria-label="Category">
         <CategoryPicker
+          heading="Category"
           :categories="categories"
           :selected-id="row.categoryId"
           @select="(c) => emit('category', c)"
           @manage="emit('manage')"
         />
       </section>
-      <Button
-        v-if="row.status === 'skipped'"
-        type="button"
-        variant="outline"
-        @click="emit('unskip')"
-      >
-        Bring back
-      </Button>
-      <Button v-else type="button" variant="outline" @click="emit('skip')">
-        <PhSkipForward aria-hidden="true" />Skip
-      </Button>
+      <div class="flex justify-end">
+        <Button
+          v-if="row.status === 'skipped'"
+          type="button"
+          variant="outline"
+          @click="emit('unskip')"
+        >
+          Bring back
+        </Button>
+        <Button v-else type="button" variant="outline" @click="emit('skip')">
+          <PhSkipForward aria-hidden="true" />Skip
+        </Button>
+      </div>
     </div>
   </BottomSheet>
 </template>

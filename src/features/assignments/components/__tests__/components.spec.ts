@@ -68,23 +68,48 @@ describe('AssignStatusTag', () => {
 })
 
 describe('CategoryPicker', () => {
-  it('lists categories, marks the chosen one and can clear it', async () => {
+  const many = [
+    ...testCategories.slice(0, 2),
+    { ...testCategories[0]!, id: 'c-3', name: 'Travel' },
+    { ...testCategories[0]!, id: 'c-4', name: 'Health' },
+    { ...testCategories[0]!, id: 'c-5', name: 'Other' },
+  ]
+
+  it('lists a few categories, marks the chosen one and can clear it', async () => {
     const wrapper = mount(CategoryPicker, {
-      props: { categories: testCategories.slice(0, 2), selectedId: 'c-2' },
+      props: { categories: testCategories.slice(0, 2), selectedId: 'c-2', heading: 'Category' },
     })
     const buttons = wrapper.findAll('button')
+    expect(wrapper.get('h3').text()).toBe('Category')
     expect(buttons.map((b) => b.text())).toEqual([
+      'Manage categories',
       'Groceries',
       'Dining',
       'No category',
-      'Manage categories',
     ])
-    expect(buttons[1]!.attributes('aria-pressed')).toBe('true')
-    await buttons[0]!.trigger('click')
-    await buttons[2]!.trigger('click')
+    expect(buttons[2]!.attributes('aria-pressed')).toBe('true')
+    await buttons[1]!.trigger('click')
     await buttons[3]!.trigger('click')
+    await buttons[0]!.trigger('click')
     expect(wrapper.emitted('select')).toEqual([['c-1'], [null]])
     expect(wrapper.emitted('manage')).toHaveLength(1)
+  })
+
+  it('shows three, then See more opens the rest', async () => {
+    const wrapper = mount(CategoryPicker, { props: { categories: many, selectedId: null } })
+    const labels = () => wrapper.findAll('li button').map((b) => b.text())
+    expect(labels()).toEqual(['Groceries', 'Dining', 'Travel', 'See more'])
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'See more')!
+      .trigger('click')
+    expect(labels()).toEqual(['Groceries', 'Dining', 'Travel', 'Health', 'Other', 'No category'])
+  })
+
+  it('starts open when the chosen category is one of the hidden ones', () => {
+    const wrapper = mount(CategoryPicker, { props: { categories: many, selectedId: 'c-5' } })
+    expect(wrapper.text()).toContain('Other')
+    expect(wrapper.text()).not.toContain('See more')
   })
 })
 
