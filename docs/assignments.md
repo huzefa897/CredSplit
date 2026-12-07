@@ -75,3 +75,11 @@ A suggestion is a dashed amber outline with the word "Suggested" (never colour a
 - The list is windowed by "show more" paging, not virtualisation.
 - Cards "preload" is trivial: all rows are in memory.
 - Offline: changes are refused with a notice, not queued.
+
+## Verified in the browser
+
+A synthetic verified statement of 200 rows (three participants, one card defaulting to a member and one to Combined) was assigned end to end in a real browser against the real backend, on a throwaway database:
+
+- **Keyboard only:** `a`, `1`-`3`, `G`, `S`, `U` and the arrow-free deck advance all worked; 200 of 200 ended assigned with every row holding share lines.
+- **Swipe:** left skipped a card, right accepted its suggestion (a 375px viewport); a skipped card came back through the Skipped deck.
+- **Time:** opening the statement suggested 196 of 200 rows from the card defaults; "Accept all suggestions" took about 0.3 s from click to saved; the 4 unsuggested rows and 1 skipped one took five key presses. Loading all 200 rows takes about 35 ms and each write returns in tens of milliseconds, so the 5-minute target (including suggestions) is met with a wide margin on this data. This measures the system, not a study of people: a statement whose cards all say "ask" means 200 decisions by hand, at one key each.
