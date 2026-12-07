@@ -177,6 +177,21 @@ describe('AssignView', () => {
     )
   })
 
+  it('offers Complete once every transaction is assigned, and goes to the summary', async () => {
+    vi.mocked(assignmentService.rows).mockResolvedValue(
+      testAssignedRows.map((r) => ({ ...r, status: 'assigned' as const })),
+    )
+    const view = await mountView()
+    expect(view.get('[data-testid=all-assigned]').text()).toContain('Every transaction is assigned')
+    await view.get('[data-testid=all-assigned] button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement-summary'))
+  })
+
+  it('does not offer Complete while transactions are left', async () => {
+    const view = await mountView()
+    expect(view.find('[data-testid=all-assigned]').exists()).toBe(false)
+  })
+
   it('lists skipped transactions in their own deck and brings one back', async () => {
     vi.mocked(assignmentService.rows).mockResolvedValue([
       { ...testAssignedRows[0]!, status: 'skipped' },

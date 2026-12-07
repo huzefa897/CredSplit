@@ -18,7 +18,8 @@ In scope: transaction cards; one-click and swipe assignment; keyboard shortcuts;
 6. I undo my last action, and change any earlier assignment.
 7. I skip a transaction and come back to the skipped ones later.
 8. I always see progress ("84 of 120 assigned, 9 skipped") and my work is saved without pressing anything.
-9. I can leave and return, on another device too, and carry on where I stopped.
+9. When every transaction is assigned, the create journey ends on "Complete": the statement's month with each person's total, and each person's own statement for that month, also reachable from the Statements list.
+10. I can leave and return, on another device too, and carry on where I stopped.
 
 ## Business rules
 

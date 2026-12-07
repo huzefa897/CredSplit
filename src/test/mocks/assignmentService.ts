@@ -4,6 +4,7 @@ import type {
   AssignedRow,
   Category,
   Progress,
+  StatementSummary,
   WriteResult,
 } from '@/features/assignments/types/assignment'
 
@@ -48,6 +49,19 @@ export const testAssignedRows: AssignedRow[] = [
   row(4, -2500, { kind: 'refund', refundCandidateId: 1 }),
 ]
 
+export const testSummary: StatementSummary = {
+  month: '2025-12',
+  periodStart: '2025-12-04',
+  periodEnd: '2026-01-03',
+  complete: true,
+  progress: { total: 4, assigned: 4, suggested: 0, skipped: 0, unassigned: 0 },
+  paymentsCents: -50000,
+  people: [
+    { memberId: 'm-1', name: 'Alex', totalCents: 6000, rowCount: 3 },
+    { memberId: 'm-2', name: 'Sam', totalCents: 12000, rowCount: 2 },
+  ],
+}
+
 export function countsOf(rows: AssignedRow[]): Progress {
   const count = (s: string) => rows.filter((r) => r.status === s).length
   return {
@@ -74,6 +88,7 @@ export function result(rows: AssignedRow[], extra: Partial<WriteResult> = {}): W
 export const assignmentService = {
   rows: vi.fn(),
   state: vi.fn(),
+  summary: vi.fn(),
   assign: vi.fn(),
   skip: vi.fn(),
   unskip: vi.fn(),
@@ -90,6 +105,7 @@ export const assignmentService = {
 
 export function resetAssignmentService() {
   assignmentService.rows.mockReset().mockResolvedValue(testAssignedRows)
+  assignmentService.summary.mockReset().mockResolvedValue(testSummary)
   assignmentService.state.mockReset().mockResolvedValue({
     progress: countsOf(testAssignedRows),
     canUndo: false,

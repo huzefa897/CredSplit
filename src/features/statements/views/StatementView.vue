@@ -11,6 +11,7 @@ import {
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import JourneySteps from '@/features/statements/components/JourneySteps.vue'
 import BackBar from '@/shared/components/layout/BackBar.vue'
 import LoadingRegion from '@/shared/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/shared/components/common/SkeletonLines.vue'
@@ -207,6 +208,11 @@ const {
         :busy="busy"
         @confirm="reprocess"
         @cancel="confirmingReprocess = false"
+      />
+
+      <JourneySteps
+        v-if="isVerified"
+        :current="statement.participantIds.length ? 'assign' : 'members'"
       />
 
       <section v-if="isVerified" class="mb-6" aria-labelledby="summary-heading">

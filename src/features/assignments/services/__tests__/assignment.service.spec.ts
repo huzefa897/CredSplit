@@ -7,9 +7,10 @@ import {
   parseAssignedRow,
   parseCategory,
   parseProgress,
+  parseSummary,
   parseWriteResult,
 } from '@/features/assignments/services/assignment.service'
-import { countsOf, result, testAssignedRows } from '@/test/mocks/assignmentService'
+import { countsOf, result, testAssignedRows, testSummary } from '@/test/mocks/assignmentService'
 
 vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
 vi.unmock('@/features/assignments/services/assignment.service')
@@ -142,5 +143,29 @@ describe('assignmentService', () => {
     const del = vi.spyOn(api, 'delete').mockResolvedValue({ data: undefined })
     await assignmentService.deleteCategory('c')
     expect(del).toHaveBeenCalledWith('/categories/c/')
+  })
+})
+
+describe('parseSummary', () => {
+  it('reads each person with their total in whole cents', () => {
+    expect(parseSummary({ ...testSummary, extra: 1 })).toEqual(testSummary)
+  })
+
+  it.each([
+    ['not an object', null],
+    [
+      'a fractional total',
+      { ...testSummary, people: [{ ...testSummary.people[0], totalCents: 1.5 }] },
+    ],
+    ['no people list', { ...testSummary, people: 'x' }],
+    ['no complete flag', { ...testSummary, complete: 'yes' }],
+  ])('refuses %s', (_name, data) => {
+    expect(() => parseSummary(data)).toThrow(ApiError)
+  })
+
+  it('is read from the summary endpoint', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue({ data: testSummary })
+    await expect(assignmentService.summary('s-1')).resolves.toEqual(testSummary)
+    expect(vi.mocked(api.get).mock.calls[0]![0]).toBe('/statements/s-1/summary/')
   })
 })

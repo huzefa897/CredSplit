@@ -6,8 +6,10 @@ import {
   type AssignedRow,
   type AssignStatus,
   type Category,
+  type PersonTotal,
   type Progress,
   type RowFilters,
+  type StatementSummary,
   type ShareHolding,
   type WriteResult,
 } from '@/features/assignments/types/assignment'
@@ -174,6 +176,47 @@ function query(filters: RowFilters, page: number): string {
   return params.toString()
 }
 
+function parsePerson(data: unknown): PersonTotal {
+  if (
+    !isRecord(data) ||
+    typeof data.memberId !== 'string' ||
+    typeof data.name !== 'string' ||
+    !isCents(data.totalCents) ||
+    typeof data.rowCount !== 'number'
+  ) {
+    invalid('person total')
+  }
+  return {
+    memberId: data.memberId,
+    name: data.name,
+    totalCents: data.totalCents,
+    rowCount: data.rowCount,
+  }
+}
+
+export function parseSummary(data: unknown): StatementSummary {
+  if (
+    !isRecord(data) ||
+    typeof data.month !== 'string' ||
+    typeof data.periodStart !== 'string' ||
+    typeof data.periodEnd !== 'string' ||
+    typeof data.complete !== 'boolean' ||
+    !isCents(data.paymentsCents) ||
+    !Array.isArray(data.people)
+  ) {
+    invalid('summary')
+  }
+  return {
+    month: data.month,
+    periodStart: data.periodStart,
+    periodEnd: data.periodEnd,
+    complete: data.complete,
+    progress: parseProgress(data.progress),
+    paymentsCents: data.paymentsCents,
+    people: data.people.map(parsePerson),
+  }
+}
+
 const base = (id: string) => `/statements/${id}/assignments`
 
 // Every write names the statement version it was made against and, when it knows them, the
@@ -193,6 +236,8 @@ export const assignmentService = {
       if (result.next === null) return all
     }
   },
+  summary: (statementId: string): Promise<StatementSummary> =>
+    apiGet(`/statements/${statementId}/summary/`, parseSummary),
   state: (statementId: string): Promise<AssignmentState> =>
     apiGet(`/statements/${statementId}/progress/`, parseState),
   assign: (

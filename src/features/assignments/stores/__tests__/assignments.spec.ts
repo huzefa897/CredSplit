@@ -235,3 +235,21 @@ describe('categories', () => {
     expect(store.categories.some((c) => c.id === 'c-1')).toBe(true)
   })
 })
+
+describe('summary', () => {
+  it('keeps what each person owes as the backend worked it out', async () => {
+    const store = useAssignmentsStore()
+    await store.loadSummary('s-1')
+    expect(store.summaryStatus).toBe('ready')
+    expect(store.summary?.people.map((p) => p.totalCents)).toEqual([6000, 12000])
+  })
+
+  it('shows a failed load as an error and no totals', async () => {
+    vi.mocked(assignmentService.summary).mockRejectedValueOnce(new ApiError('network', 'down'))
+    const store = useAssignmentsStore()
+    await store.loadSummary('s-1')
+    expect(store.summaryStatus).toBe('error')
+    expect(store.summary).toBeNull()
+    expect(store.summaryError).toBeTruthy()
+  })
+})

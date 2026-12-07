@@ -13,6 +13,7 @@ import type {
   Category,
   Progress,
   ShareHolding,
+  StatementSummary,
   WriteResult,
 } from '@/features/assignments/types/assignment'
 
@@ -40,6 +41,9 @@ export const useAssignmentsStore = defineStore('assignments', () => {
   const saveState = ref<SaveState>('idle')
   // Something the person should know: a change was put back, or rows were reloaded.
   const notice = ref<string | null>(null)
+  const summary = ref<StatementSummary | null>(null)
+  const summaryStatus = ref<LoadStatus>('idle')
+  const summaryError = ref<string | null>(null)
 
   const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
   let queue: Promise<unknown> = Promise.resolve()
@@ -76,6 +80,9 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     error.value = null
     saveState.value = 'idle'
     notice.value = null
+    summary.value = null
+    summaryStatus.value = 'idle'
+    summaryError.value = null
     queue = Promise.resolve()
     pending = 0
   }
@@ -109,6 +116,24 @@ export const useAssignmentsStore = defineStore('assignments', () => {
       rows.value = []
       error.value = assignmentErrorMessage(err)
       status.value = 'error'
+    }
+  }
+
+  // What each person owes for the statement, worked out by the backend.
+  async function loadSummary(id: string) {
+    const live = scope.begin('summary')
+    summaryStatus.value = 'loading'
+    summaryError.value = null
+    try {
+      const result = await assignmentService.summary(id)
+      if (!live()) return
+      summary.value = result
+      summaryStatus.value = 'ready'
+    } catch (err) {
+      if (!live()) return
+      summary.value = null
+      summaryError.value = assignmentErrorMessage(err)
+      summaryStatus.value = 'error'
     }
   }
 
@@ -301,8 +326,12 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     error,
     saveState,
     notice,
+    summary,
+    summaryStatus,
+    summaryError,
     progress,
     load,
+    loadSummary,
     reload,
     clear,
     rowsOf,

@@ -75,3 +75,25 @@ export interface RowFilters {
   from?: string
   to?: string
 }
+
+// What one person owes for a statement (the month it closes in), worked out by the backend.
+export interface PersonTotal {
+  memberId: string
+  name: string
+  totalCents: number
+  // How many transactions they hold a share of.
+  rowCount: number
+}
+
+export interface StatementSummary {
+  // "2025-12": the month the statement closes in.
+  month: string
+  periodStart: string
+  periodEnd: string
+  // Every transaction is assigned (suggested and skipped ones do not count).
+  complete: boolean
+  progress: Progress
+  // Payments to the card: not expenses, so they are never in anyone's total.
+  paymentsCents: number
+  people: PersonTotal[]
+}

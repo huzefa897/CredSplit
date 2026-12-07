@@ -53,6 +53,7 @@ useAutoRetry(
 onMounted(() => void overview.load())
 
 const open = (id: string) => void router.push({ name: 'statement', params: { id } })
+const openPeople = (id: string) => void router.push({ name: 'statement-summary', params: { id } })
 </script>
 
 <template>
@@ -122,7 +123,12 @@ const open = (id: string) => void router.push({ name: 'statement', params: { id 
       </div>
 
       <template v-if="tab === 'statements'">
-        <StatementEntryList v-if="split.length" :entries="split" @open="open" />
+        <StatementEntryList
+          v-if="split.length"
+          :entries="split"
+          @open="open"
+          @people="openPeople"
+        />
         <p v-else class="rounded-lg border glass p-4 text-sm">
           Nothing has been split yet. Finish a draft and it will show here.
         </p>

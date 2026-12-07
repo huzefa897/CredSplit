@@ -2,6 +2,7 @@
 import {
   PhArrowClockwise,
   PhArrowCounterClockwise,
+  PhCheckCircle,
   PhKeyboard,
   PhListBullets,
   PhSquaresFour,
@@ -10,6 +11,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppLayout from '@/shared/layouts/AppLayout.vue'
+import { JourneySteps } from '@/features/statements'
 import BackBar from '@/shared/components/layout/BackBar.vue'
 import BottomSheet from '@/shared/components/common/BottomSheet.vue'
 import ConfirmDialog from '@/shared/components/common/ConfirmDialog.vue'
@@ -249,6 +251,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
     </div>
 
     <template v-else-if="statement">
+      <JourneySteps current="assign" />
       <div class="mb-4">
         <h1 class="text-2xl font-semibold tracking-tight">Assign transactions</h1>
         <p class="text-sm text-muted-foreground">
@@ -266,6 +269,24 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
       <div class="mb-4 flex items-end justify-between gap-3">
         <ProgressBar class="min-w-0 flex-1" :progress="store.progress" />
         <SavedIndicator :state="store.saveState" />
+      </div>
+
+      <div
+        v-if="store.progress.total > 0 && store.progress.assigned === store.progress.total"
+        class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success bg-success-subtle p-3 text-sm"
+        data-testid="all-assigned"
+      >
+        <span class="flex items-center gap-2 font-medium">
+          <PhCheckCircle class="size-5 text-success" weight="fill" aria-hidden="true" />
+          Every transaction is assigned.
+        </span>
+        <Button
+          size="sm"
+          class="bg-success-solid text-success-solid-foreground hover:bg-success-solid/85"
+          @click="router.push({ name: 'statement-summary', params: { id } })"
+        >
+          Complete
+        </Button>
       </div>
 
       <p v-if="store.notice" class="mb-4 text-sm text-destructive" role="alert">
