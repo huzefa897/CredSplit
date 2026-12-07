@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { PhCheck, PhMinus, PhPlus } from '@phosphor-icons/vue'
+import { PhCheck, PhMinus } from '@phosphor-icons/vue'
 
 import { Button } from '@/shared/ui/button'
 import { formatCents } from '@/shared/utils/money'
@@ -72,7 +72,52 @@ function applyCustom() {
 
 <template>
   <div class="space-y-3">
-    <div class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Assign to">
+    <form
+      v-if="custom && participants.length > 1"
+      class="space-y-2"
+      aria-label="Split by shares"
+      @submit.prevent="applyCustom"
+    >
+      <ul class="space-y-2">
+        <li v-for="p in participants" :key="p.id" class="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            class="min-w-0 flex-1 justify-start px-3"
+            :class="countOf(p.id) > 0 ? 'border-primary bg-primary-subtle' : ''"
+            :aria-label="`More shares for ${p.name}`"
+            @click="bump(p.id, 1)"
+          >
+            <span class="truncate">{{ p.name }}</span>
+            <span class="ml-auto flex shrink-0 items-center gap-2">
+              <span
+                v-if="preview[p.id] !== undefined"
+                class="font-mono text-xs font-normal text-muted-foreground"
+                >{{ formatCents(preview[p.id] ?? 0) }}</span
+              >
+              <span class="font-mono font-semibold tabular-nums" :data-testid="`shares-${p.id}`">{{
+                counts[p.id]
+              }}</span>
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            :aria-label="`Fewer shares for ${p.name}`"
+            :disabled="!countOf(p.id)"
+            @click="bump(p.id, -1)"
+          >
+            <PhMinus aria-hidden="true" />
+          </Button>
+        </li>
+      </ul>
+      <p v-if="!valid" class="text-sm text-destructive" role="alert">
+        Give out between 1 and {{ MAX_TOTAL_SHARES }} shares in all.
+      </p>
+      <Button type="submit" size="sm" :disabled="disabled || !valid">Apply split</Button>
+    </form>
+    <div v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Assign to">
       <Button
         v-for="(p, i) in participants"
         :key="p.id"
@@ -120,46 +165,6 @@ function applyCustom() {
         <span v-else />
         <slot name="aside" />
       </div>
-      <form
-        v-if="custom && participants.length > 1"
-        class="mt-2 space-y-2"
-        @submit.prevent="applyCustom"
-      >
-        <ul class="space-y-1.5">
-          <li v-for="p in participants" :key="p.id" class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 truncate text-sm">{{ p.name }}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              :aria-label="`Fewer shares for ${p.name}`"
-              :disabled="!countOf(p.id)"
-              @click="bump(p.id, -1)"
-            >
-              <PhMinus aria-hidden="true" />
-            </Button>
-            <span class="w-8 text-center font-mono tabular-nums" :data-testid="`shares-${p.id}`">{{
-              counts[p.id]
-            }}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              :aria-label="`More shares for ${p.name}`"
-              @click="bump(p.id, 1)"
-            >
-              <PhPlus aria-hidden="true" />
-            </Button>
-            <span class="w-20 text-right font-mono text-sm tabular-nums text-muted-foreground">
-              {{ preview[p.id] === undefined ? '' : formatCents(preview[p.id] ?? 0) }}
-            </span>
-          </li>
-        </ul>
-        <p v-if="!valid" class="text-sm text-destructive" role="alert">
-          Give out between 1 and {{ MAX_TOTAL_SHARES }} shares in all.
-        </p>
-        <Button type="submit" size="sm" :disabled="disabled || !valid">Apply split</Button>
-      </form>
     </div>
   </div>
 </template>
