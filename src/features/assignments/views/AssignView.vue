@@ -5,6 +5,7 @@ import {
   PhCheckCircle,
   PhKeyboard,
   PhListBullets,
+  PhSparkle,
   PhSquaresFour,
 } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -225,6 +226,16 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         <Button
           :class="buttonClass"
           variant="ghost"
+          title="Update suggestions"
+          aria-label="Update suggestions"
+          @click="session.refreshSuggestions()"
+        >
+          <PhSparkle class="size-5" aria-hidden="true" />
+          Suggest
+        </Button>
+        <Button
+          :class="buttonClass"
+          variant="ghost"
           title="Keyboard shortcuts (?)"
           @click="helpOpen = true"
         >
@@ -263,6 +274,58 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           Open the statement
         </RouterLink>
       </p>
+
+      <!-- One line: which transactions on the left, how to view them on the right; each is a
+           single joined control with a clear division, the way the nav is. -->
+      <div class="mb-4 flex items-center justify-between gap-2">
+        <div
+          v-if="mode === 'cards'"
+          class="inline-flex overflow-hidden rounded-lg border bg-card"
+          role="group"
+          aria-label="Which transactions"
+        >
+          <Button
+            v-for="d in DECKS"
+            :key="d.id"
+            size="sm"
+            class="min-h-11 rounded-none border-0 border-l px-3 first:border-l-0 sm:min-h-9"
+            :variant="deckKind === d.id ? 'default' : 'ghost'"
+            :aria-pressed="deckKind === d.id"
+            @click="session.setDeck(d.id)"
+          >
+            {{ d.label }}
+          </Button>
+        </div>
+        <span v-else />
+        <div
+          class="inline-flex overflow-hidden rounded-lg border bg-card"
+          role="group"
+          aria-label="View"
+        >
+          <Button
+            size="icon"
+            class="min-h-11 min-w-11 rounded-none border-0"
+            :variant="mode === 'cards' ? 'default' : 'ghost'"
+            :aria-pressed="mode === 'cards'"
+            aria-label="Cards"
+            title="Cards"
+            @click="setMode('cards')"
+          >
+            <PhSquaresFour class="size-5" aria-hidden="true" />
+          </Button>
+          <Button
+            size="icon"
+            class="min-h-11 min-w-11 rounded-none border-0 border-l"
+            :variant="mode === 'list' ? 'default' : 'ghost'"
+            :aria-pressed="mode === 'list'"
+            aria-label="List"
+            title="List"
+            @click="setMode('list')"
+          >
+            <PhListBullets class="size-5" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
 
       <div class="mb-4 flex items-end justify-between gap-3">
         <ProgressBar class="min-w-0 flex-1" :progress="store.progress" />
@@ -306,28 +369,6 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         >
       </div>
 
-      <div class="mb-4 flex flex-wrap items-center gap-1" role="group" aria-label="View">
-        <Button
-          size="sm"
-          :variant="mode === 'cards' ? 'default' : 'outline'"
-          :aria-pressed="mode === 'cards'"
-          @click="setMode('cards')"
-        >
-          <PhSquaresFour aria-hidden="true" />Cards
-        </Button>
-        <Button
-          size="sm"
-          :variant="mode === 'list' ? 'default' : 'outline'"
-          :aria-pressed="mode === 'list'"
-          @click="setMode('list')"
-        >
-          <PhListBullets aria-hidden="true" />List
-        </Button>
-        <Button class="ml-auto" size="sm" variant="ghost" @click="session.refreshSuggestions()">
-          Update suggestions
-        </Button>
-      </div>
-
       <template v-if="mode === 'list'">
         <FilterBar
           class="mb-3"
@@ -363,19 +404,6 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
       </template>
 
       <template v-else>
-        <div class="mb-4 flex gap-1" role="group" aria-label="Which transactions">
-          <Button
-            v-for="d in DECKS"
-            :key="d.id"
-            size="sm"
-            :variant="deckKind === d.id ? 'default' : 'outline'"
-            :aria-pressed="deckKind === d.id"
-            @click="session.setDeck(d.id)"
-          >
-            {{ d.label }}
-          </Button>
-        </div>
-
         <AssignCard
           v-if="current"
           :key="current.id"

@@ -139,7 +139,7 @@ describe('AssignView', () => {
     expect(assignmentService.suggest).toHaveBeenCalledTimes(1)
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Update suggestions')!
+      .find((b) => b.attributes('aria-label') === 'Update suggestions')!
       .trigger('click')
     await flushPromises()
     expect(assignmentService.suggest).toHaveBeenCalledTimes(2)
@@ -251,7 +251,7 @@ describe('AssignView list', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'List')!
+      .find((b) => b.attributes('aria-label') === 'List')!
       .trigger('click')
     await flushPromises()
     return view
@@ -266,13 +266,13 @@ describe('AssignView list', () => {
     expect(view.findAll('li[data-testid^=row-]')).toHaveLength(1)
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Cards')!
+      .find((b) => b.attributes('aria-label') === 'Cards')!
       .trigger('click')
     await flushPromises()
     expect(view.find('[data-testid=assign-card]').exists()).toBe(true)
     await view
       .findAll('button')
-      .find((b) => b.text() === 'List')!
+      .find((b) => b.attributes('aria-label') === 'List')!
       .trigger('click')
     await flushPromises()
     expect(view.findAll('li[data-testid^=row-]')).toHaveLength(1)
