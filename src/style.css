@@ -205,6 +205,13 @@
   * {
     @apply border-border;
   }
+  /* Scrollbars take no room anywhere (no white gutter beside sheets or the page); scrolling still works. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
   body {
     @apply bg-background text-foreground;
     @apply font-sans;
