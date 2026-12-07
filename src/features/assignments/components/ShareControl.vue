@@ -78,7 +78,7 @@ function applyCustom() {
         :key="p.id"
         type="button"
         variant="outline"
-        class="justify-start"
+        class="min-w-0 justify-start px-3"
         :class="soloOf === p.id ? 'border-primary bg-primary-subtle' : ''"
         :disabled="disabled"
         :aria-pressed="soloOf === p.id"
@@ -95,7 +95,7 @@ function applyCustom() {
         v-if="participants.length > 1"
         type="button"
         variant="outline"
-        class="justify-start"
+        class="min-w-0 justify-start px-3"
         :class="isCombined ? 'border-primary bg-primary-subtle' : ''"
         :disabled="disabled"
         :aria-pressed="isCombined"
@@ -104,7 +104,7 @@ function applyCustom() {
       >
         <kbd class="font-mono text-xs text-muted-foreground" aria-hidden="true">G</kbd>
         <PhUsersThree aria-hidden="true" />
-        Combined
+        <span class="truncate">Combined</span>
         <PhCheck v-if="isCombined" class="ml-auto" weight="bold" aria-hidden="true" />
       </Button>
     </div>

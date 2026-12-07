@@ -15,6 +15,7 @@ export function installOverlayScroll(doc: Document = document): () => void {
   doc.body.appendChild(thumb)
   let timer: ReturnType<typeof setTimeout> | undefined
   const view = doc.defaultView!
+  const lastTop = new WeakMap<object, number>()
 
   function onScroll(event: Event) {
     const target = event.target
@@ -23,6 +24,10 @@ export function installOverlayScroll(doc: Document = document): () => void {
     if (!el) return
     const { scrollHeight, clientHeight, scrollTop } = el
     if (scrollHeight <= clientHeight + 1) return
+    // Only vertical movement shows the thumb (a sideways nudge must not flash it).
+    const moved = lastTop.get(el) !== scrollTop
+    lastTop.set(el, scrollTop)
+    if (!moved) return
     const rect = root
       ? { top: 0, right: view.innerWidth, height: view.innerHeight }
       : el.getBoundingClientRect()

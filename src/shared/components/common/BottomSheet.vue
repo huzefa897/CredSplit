@@ -23,7 +23,7 @@ defineEmits<{ 'update:open': [open: boolean] }>()
         class="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0"
       />
       <DialogContent
-        class="glass fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto rounded-t-xl border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:pb-5 md:data-[state=open]:slide-in-from-bottom-0"
+        class="glass fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-x-hidden overflow-y-auto rounded-t-xl border p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lg data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-full md:max-w-md md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:pb-5 md:data-[state=open]:slide-in-from-bottom-0"
       >
         <div class="flex items-start justify-between gap-3">
           <DialogTitle class="text-lg font-semibold">{{ title }}</DialogTitle>

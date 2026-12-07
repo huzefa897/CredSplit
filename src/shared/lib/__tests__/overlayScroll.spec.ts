@@ -31,6 +31,8 @@ describe('overlayScroll', () => {
     expect(thumb.style.opacity).toBe('1')
     vi.advanceTimersByTime(1000)
     expect(thumb.style.opacity).toBe('0')
+    el.dispatchEvent(new Event('scroll')) // same top: a sideways nudge
+    expect(thumb.style.opacity).toBe('0')
   })
 
   it('stays hidden when nothing overflows, and is never read by screen readers', () => {
