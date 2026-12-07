@@ -173,6 +173,7 @@ def test_progress_endpoint(setup):
     body = client.get(url(statement, "progress/")).json()
     assert body["assigned"] == 2 and body["total"] == statement.rows.count()
     assert body["canUndo"] is True
+    assert body["status"] == "assigning" and body["version"] == statement.version
 
 
 @pytest.mark.parametrize(

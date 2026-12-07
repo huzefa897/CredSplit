@@ -183,6 +183,8 @@ class ProgressView(APIView):
             {
                 **services.progress(statement),
                 **services.history_flags(statement, request.user),
+                "status": statement.status,
+                "version": statement.version,
             }
         )
 
