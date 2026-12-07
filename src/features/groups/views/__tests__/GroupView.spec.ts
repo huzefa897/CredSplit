@@ -12,7 +12,10 @@ import GroupView from '@/features/groups/views/GroupView.vue'
 
 vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/features/groups/services/group.service', () => import('@/test/mocks/groupService'))
-vi.mock('@/features/statements/services/statement.service', () => import('@/test/mocks/statementService'))
+vi.mock(
+  '@/features/statements/services/statement.service',
+  () => import('@/test/mocks/statementService'),
+)
 
 const mounted: { unmount(): void }[] = []
 

@@ -52,7 +52,7 @@ All settings below come from the environment; `backend/.env.example` lists every
 
 ## 5. No auth tokens stored by the app
 
-- The app never stores the Firebase ID token. `services/api.ts` asks `authService.getAuthorization()` for it on each request; Firebase caches and refreshes it. Never put a token in `localStorage`, `sessionStorage`, a cookie, a URL or a store.
+- The app never stores the Firebase ID token. `shared/services/api.ts` asks `authService.getAuthorization()` for it on each request; Firebase caches and refreshes it. Never put a token in `localStorage`, `sessionStorage`, a cookie, a URL or a store.
 - The Firebase SDK keeps its own session (with a refresh token) in IndexedDB, so people stay signed in after a reload; logout clears it. For stricter sessions, `browserSessionPersistence` (per tab) or `inMemoryPersistence` is a one-line change (`setPersistence` in `services/authProviders/firebase/config.ts`).
 
 ## 6. Secrets stay server-side
@@ -116,7 +116,7 @@ The one upload is a statement PDF (`POST groups/{id}/statements/`, [statements.m
 
 ## 12. Rate-limit all requests
 
-Every API request is limited (`config/throttling.py`); over a limit is 429 with `Retry-After`, and the app says to wait a minute (`ApiError` `'rate-limited'`, `RATE_LIMITED_MESSAGE`) while its automatic retries wait for `Retry-After` (`services/rateLimit.ts`). The limits:
+Every API request is limited (`config/throttling.py`); over a limit is 429 with `Retry-After`, and the app says to wait a minute (`ApiError` `'rate-limited'`, `RATE_LIMITED_MESSAGE`) while its automatic retries wait for `Retry-After` (`shared/services/rateLimit.ts`). The limits:
 
 - **Per address, before authentication** (`ApiRateLimitMiddleware`, `DJANGO_THROTTLE_ADDRESS`, default 300/minute), on every `/api/` request except the health checks. It's middleware because DRF checks throttles only after authentication, so requests with no token or a bad one would otherwise never be counted.
 - **Per signed-in person** (`UserRateThrottle`, `DJANGO_THROTTLE_USER`, default 300/minute).

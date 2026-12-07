@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Router } from 'vue-router'
 
-import { createDoneRoute, createFilesRoute, createGroupRoute, goBack } from '@/features/statements/utils/createFlow'
+import {
+  createDoneRoute,
+  createFilesRoute,
+  createGroupRoute,
+  goBack,
+} from '@/features/statements/utils/createFlow'
 
 describe('createFlow routes', () => {
   it('keeps the journey under its own route names, carrying the bank', () => {

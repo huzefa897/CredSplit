@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Button } from '@/shared/ui/button'
-import { TRANSACTION_KINDS, type StatementRow, type TransactionKind } from '@/features/statements/types/statement'
+import {
+  TRANSACTION_KINDS,
+  type StatementRow,
+  type TransactionKind,
+} from '@/features/statements/types/statement'
 import { formatDate } from '@/shared/utils/dates'
 import { formatCents } from '@/shared/utils/money'
 

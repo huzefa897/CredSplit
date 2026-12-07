@@ -4,7 +4,13 @@ import { defineStore } from 'pinia'
 import { ApiError, apiErrorMessage } from '@/shared/services/apiError'
 import { groupService } from '@/features/groups/services/group.service'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import type { CardDefault, Group, GroupCard, GroupDetail, Member } from '@/features/groups/types/group'
+import type {
+  CardDefault,
+  Group,
+  GroupCard,
+  GroupDetail,
+  Member,
+} from '@/features/groups/types/group'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 

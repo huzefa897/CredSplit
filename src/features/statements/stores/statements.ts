@@ -2,7 +2,11 @@ import { ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import { ApiError } from '@/shared/services/apiError'
-import { statementErrorMessage, toUploadRefused, UploadRefused } from '@/features/statements/utils/statementErrors'
+import {
+  statementErrorMessage,
+  toUploadRefused,
+  UploadRefused,
+} from '@/features/statements/utils/statementErrors'
 import { statementService } from '@/features/statements/services/statement.service'
 import { useAuthStore } from '@/features/auth/stores/auth'
 import type {

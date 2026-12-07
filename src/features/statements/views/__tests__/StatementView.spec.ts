@@ -16,7 +16,10 @@ import {
 import StatementView from '@/features/statements/views/StatementView.vue'
 
 vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
-vi.mock('@/features/statements/services/statement.service', () => import('@/test/mocks/statementService'))
+vi.mock(
+  '@/features/statements/services/statement.service',
+  () => import('@/test/mocks/statementService'),
+)
 vi.mock('@/features/groups/services/group.service', () => import('@/test/mocks/groupService'))
 
 const mounted: { unmount(): void }[] = []

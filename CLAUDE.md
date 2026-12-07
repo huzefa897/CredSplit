@@ -52,7 +52,7 @@ The details of each part live in `docs/`, one file per area. **Before working on
 | Doc                                                            | Covers                                                                                                                                                                                                                                                                               |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [docs/architecture.md](docs/architecture.md)                   | The repository layout, the frontend's layers and the backend's apps, how a request flows from a view to the database                                                                                                                                                                 |
-| [docs/backend.md](docs/backend.md)                             | Backend setup and conventions: env, apps, camelCase API, auth by default, pagination, errors, health checks; how the app calls it (`services/api.ts`, `ApiError`)                                                                                                                    |
+| [docs/backend.md](docs/backend.md)                             | Backend setup and conventions: env, apps, camelCase API, auth by default, pagination, errors, health checks; how the app calls it (`shared/services/api.ts`, `ApiError`)                                                                                                                    |
 | [docs/auth-and-access.md](docs/auth-and-access.md)             | Google sign-in (Firebase), invite-only people, `/me`, dev login, route guards, logout and the inactivity timeout                                                                                                                                                                     |
 | [docs/groups.md](docs/groups.md)                               | Expense groups and members: the `groups` app, access and 409 rules, the API, the frontend store and screens; the product rules are in [docs/phases/02-groups-and-members.md](docs/phases/02-groups-and-members.md)                                                                   |
 | [docs/design-system.md](docs/design-system.md)               | The "Clinical utilitarian" design system: tokens (light and dark), fonts, control sizes, focus, the phone-first shell and floating bottom nav, status rules (never colour alone), the statement reading card |
@@ -66,17 +66,24 @@ The details of each part live in `docs/`, one file per area. **Before working on
 
 ## Architecture
 
-Layering, top to bottom — each layer only calls the one below it:
+The frontend is grouped by feature. Each feature owns everything for its area under `src/features/<feature>/` (today `auth`, `groups`, `statements`, `home`); what several features use lives in `src/shared/`.
+
+```
+src/features/<feature>/{views,components,stores,services,types,composables,utils}/   (only the folders it needs; each with its __tests__/)
+src/shared/{ui,components,layouts,composables,utils,lib,services}/
+src/services/authProviders/   the auth SDK adapters (Firebase), the only code that imports an auth SDK
+src/{router,test,App.vue,main.ts,style.css}
+```
+
+Inside a feature, layering top to bottom — each layer only calls the one below it:
 
 - `views/` — route-level screens. Own navigation (`router.push`) and wire stores to components.
-- `components/` — forms and UI, **flat by default** (`components/NoteForm.vue`). Group into `components/<feature>/` only once a feature has several components, whether or not the backend adds an app for it. Take props, emit events; no router, no service calls.
+- `components/` — forms and UI. Take props, emit events; no router, no service calls (ESLint enforces the service ban). A feature's components are flat in its `components/`.
 - `stores/` — Pinia setup stores for **shared** state only. Components change state through store actions, not by assigning store refs.
-- `services/` — the only place that talks to external systems (Firebase, the Django API). Return app types from `types/`, never vendor types (e.g. `AuthUser`, not a Firebase user), and throw app errors (`AuthError`, `ApiError`), never Firebase or Axios errors. Validate responses rather than trusting their shape. Auth is provider-agnostic: only `services/authProviders/<provider>/` imports an auth SDK (ESLint enforces it); everything else goes through `authService` ([docs/auth-and-access.md](docs/auth-and-access.md#switching-auth-provider)).
-- `composables/` — reusable component logic (`useLogout`, `useAutoRetry`, `useInactivityTimer`), used by views and `App.vue`.
-- `router/` — routes and the async auth guards (UX only; the backend enforces access).
-- `types/`, `utils/` (pure functions; create it with the first one), `layouts/`. `lib/utils.ts` is shadcn-vue's `cn()` helper.
+- `services/` — the only place that talks to external systems (Firebase, the Django API; only services may import `axios`). Return app types from `types/`, never vendor types (e.g. `AuthUser`, not a Firebase user), and throw app errors (`AuthError`, `ApiError`), never Firebase or Axios errors. Validate responses rather than trusting their shape. Auth is provider-agnostic: only `services/authProviders/<provider>/` imports an auth SDK (ESLint enforces it); everything else goes through `authService` ([docs/auth-and-access.md](docs/auth-and-access.md#switching-auth-provider)).
+- `composables/` (reusable component logic: `useLogout`, `useInactivityTimer`, `useReadingStages` in their features; `useAutoRetry`, `useTheme` in `shared/`), `types/`, `utils/` (pure functions).
 
-`components/ui/` is generated by shadcn-vue (`pnpm dlx shadcn-vue@latest add <name>`). Don't hand-edit unless necessary.
+Where things go: a feature may import another feature's stores, types and components (Home reads the groups and statements stores), but `shared/` never imports from a feature (the one exception is `shared/services/api.ts`, which attaches the signed-in person's token). `shared/ui/` is generated by shadcn-vue (`pnpm dlx shadcn-vue@latest add <name>`; `components.json` points it there) — don't hand-edit unless necessary. `shared/components/` holds `common` (skeletons, `ConfirmDialog`), `brand` and `layout` (bottom nav, back bar); `shared/layouts/` the two layouts; `shared/lib/utils.ts` is shadcn-vue's `cn()` helper; `shared/services/` the API client (`api`, `ApiError`, rate-limit memory). `router/` holds the routes and async auth guards (UX only; the backend enforces access). A new feature is a new folder under `features/` ([docs/adding-a-feature.md](docs/adding-a-feature.md)); don't add top-level `views/`, `components/` or `stores/` folders.
 
 Backend: one Django app per domain area next to `config/` (settings, URLs, cross-cutting middleware) and `accounts/` (people and sign-in). Views and serializers stay thin; put logic that spans models or needs a transaction in the app's `services.py`; only `accounts/firebase.py` imports `firebase_admin`. Details: [docs/architecture.md](docs/architecture.md).
 
@@ -86,11 +93,11 @@ Backend: one Django app per domain area next to `config/` (settings, URLs, cross
 
 **Every new component, store, util, endpoint or feature ships with tests in the same change.** When changing existing behaviour, update or add the tests that cover it.
 
-- Frontend: Vitest + `@vue/test-utils` in jsdom. Tests live next to the code in `__tests__/` (e.g. `src/services/__tests__/api.spec.ts`), named `*.spec.ts`.
+- Frontend: Vitest + `@vue/test-utils` in jsdom. Tests live next to the code in `__tests__/` (e.g. `src/shared/services/__tests__/api.spec.ts`), named `*.spec.ts`.
   - Components: mount with props, assert rendered output and emitted events — not internal state.
   - Stores: use `setActivePinia(createPinia())` in `beforeEach`; test through actions and getters.
   - Services/utils: plain input → output, including invalid input.
-  - Skip `components/ui/` (generated). Test files are linted with `@vitest/eslint-plugin`.
+  - Skip `shared/ui/` (generated). Test files are linted with `@vitest/eslint-plugin`.
   - Never touch Firebase or the API: use the shared service fakes ([docs/testing.md](docs/testing.md)).
 - Backend: pytest + pytest-django, in a `tests/` package per app (or `tests.py`). Make data with `make_<model>()` factories in `<app>/tests/factories.py`; use the `conftest.py` fixtures (`api_client`, `user`, `signed_in_client`). Mock `verify_firebase_token`; never call live Firebase.
 
@@ -101,8 +108,8 @@ Backend: one Django app per domain area next to `config/` (settings, URLs, cross
 - Use theme tokens (`bg-background`, `bg-card`, `text-muted-foreground`, `text-destructive`) rather than raw colours; never colour alone (every status has a glyph and a word); text pairs keep 4.5:1 (`src/__tests__/tokens.spec.ts`). Red is for destructive actions and failed checks, amber for warnings and unconfirmed (dashed outline plus a glyph). IBM Plex Sans for the interface, `font-mono` (IBM Plex Mono) for amounts, card digits and codes; text fields use the `field` class.
 - Icons come from Phosphor (`@phosphor-icons/vue`, `Ph*` components, e.g. `PhCaretRight`); size them with `size-*` classes and use `weight="bold"` etc. instead of stroke widths. Don't draw inline SVG icons (brand marks aside).
 - Errors are shown inline (`role="alert"`), never `alert()`. A failed load is an error with a way to retry, never an empty list.
-- Loading states are skeletons in the content's place, never a "Loading…" line or a spinner that the content then pushes aside: shadcn-vue's `Skeleton`, arranged with `components/common/SkeletonLines.vue` (label/value lines, optionally a card) and `SkeletonRows.vue` (list and table rows), inside `LoadingRegion.vue` (announces a label to screen readers, hides the shapes). A reload of content already shown keeps the controls (e.g. filters) and replaces only what's reloading. Skeletons don't pulse under `prefers-reduced-motion` (`style.css`). The one exception is the statement read: `StatementReadingCard` (stage-based progress, never 100% before the answer; a failure is an alert with Retry).
-- Motion lives in `style.css`: `animate-page-in` (layout content, so every screen eases in), `animate-rise-in` (content that appears or changes in place; key the element to replay it) and a press-in on every `[data-slot=button]`. All of it is off under `prefers-reduced-motion`; don't hand-edit `components/ui/` for motion.
+- Loading states are skeletons in the content's place, never a "Loading…" line or a spinner that the content then pushes aside: shadcn-vue's `Skeleton`, arranged with `shared/components/common/SkeletonLines.vue` (label/value lines, optionally a card) and `SkeletonRows.vue` (list and table rows), inside `LoadingRegion.vue` (announces a label to screen readers, hides the shapes). A reload of content already shown keeps the controls (e.g. filters) and replaces only what's reloading. Skeletons don't pulse under `prefers-reduced-motion` (`style.css`). The one exception is the statement read: `StatementReadingCard` (stage-based progress, never 100% before the answer; a failure is an alert with Retry).
+- Motion lives in `style.css`: `animate-page-in` (layout content, so every screen eases in), `animate-rise-in` (content that appears or changes in place; key the element to replay it) and a press-in on every `[data-slot=button]`. All of it is off under `prefers-reduced-motion`; don't hand-edit `shared/ui/` for motion.
 - Writes validate, then update state only after the backend confirms. The backend calculates and validates anything that matters (totals, permissions, ids); it never trusts them from the request.
 - API JSON is camelCase with explicit serializer fields; never expose whole models.
 - Migrations: one per model change, generated (`pipenv run makemigrate`), reviewed and committed with the change. Never edit a migration that has reached `prod`; add a new one. A data migration needs a reverse, or says why it can't have one.

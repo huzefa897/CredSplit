@@ -2,7 +2,10 @@ import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref, type Ref } from 'vue'
 
-import { READING_STAGES, useReadingStages } from '@/features/statements/composables/useReadingStages'
+import {
+  READING_STAGES,
+  useReadingStages,
+} from '@/features/statements/composables/useReadingStages'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())

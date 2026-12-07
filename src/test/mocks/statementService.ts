@@ -1,6 +1,11 @@
 import { vi } from 'vitest'
 
-import type { Statement, StatementDetail, StatementRow, UploadAttempt } from '@/features/statements/types/statement'
+import type {
+  Statement,
+  StatementDetail,
+  StatementRow,
+  UploadAttempt,
+} from '@/features/statements/types/statement'
 
 // A fake statementService. Use it with
 //   vi.mock('@/features/statements/services/statement.service', () => import('@/test/mocks/statementService'))

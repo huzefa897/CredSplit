@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/shared/services/apiError'
 import { statementService } from '@/features/statements/services/statement.service'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { statementErrorMessage, UploadRefused, useStatementsStore } from '@/features/statements/stores/statements'
+import {
+  statementErrorMessage,
+  UploadRefused,
+  useStatementsStore,
+} from '@/features/statements/stores/statements'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import {
   resetStatementService,
@@ -15,7 +19,10 @@ import {
 } from '@/test/mocks/statementService'
 
 vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
-vi.mock('@/features/statements/services/statement.service', () => import('@/test/mocks/statementService'))
+vi.mock(
+  '@/features/statements/services/statement.service',
+  () => import('@/test/mocks/statementService'),
+)
 
 const file = new File(['%PDF-'], 'december.pdf', { type: 'application/pdf' })
 

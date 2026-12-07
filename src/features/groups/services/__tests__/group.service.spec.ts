@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api } from '@/shared/services/api'
 import { ApiError } from '@/shared/services/apiError'
-import { groupService, parseCard, parseGroup, parseGroupDetail } from '@/features/groups/services/group.service'
+import {
+  groupService,
+  parseCard,
+  parseGroup,
+  parseGroupDetail,
+} from '@/features/groups/services/group.service'
 import { testCard, testGroup, testGroupDetail, testMember } from '@/test/mocks/groupService'
 
 vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))

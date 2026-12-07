@@ -1,6 +1,12 @@
 import { apiGet, apiSend } from '@/shared/services/api'
 import { ApiError } from '@/shared/services/apiError'
-import type { CardDefault, Group, GroupCard, GroupDetail, Member } from '@/features/groups/types/group'
+import type {
+  CardDefault,
+  Group,
+  GroupCard,
+  GroupDetail,
+  Member,
+} from '@/features/groups/types/group'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)

@@ -4,7 +4,11 @@ import { computed, ref } from 'vue'
 
 import RowEditor, { type RowValues } from '@/features/statements/components/RowEditor.vue'
 import { Button } from '@/shared/ui/button'
-import type { RowChanges, StatementCheck, StatementRow } from '@/features/statements/types/statement'
+import type {
+  RowChanges,
+  StatementCheck,
+  StatementRow,
+} from '@/features/statements/types/statement'
 import { formatDate, formatDayHeading } from '@/shared/utils/dates'
 import { formatCents } from '@/shared/utils/money'
 

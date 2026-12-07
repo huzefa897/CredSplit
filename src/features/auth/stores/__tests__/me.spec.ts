@@ -5,7 +5,11 @@ import { ApiError, type ApiErrorKind } from '@/shared/services/apiError'
 import { authService } from '@/features/auth/services/auth.service'
 import { meService } from '@/features/auth/services/me.service'
 import { useAuthStore } from '@/features/auth/stores/auth'
-import { DEV_LOGIN_REFUSED_MESSAGE, NOT_REGISTERED_MESSAGE, useMeStore } from '@/features/auth/stores/me'
+import {
+  DEV_LOGIN_REFUSED_MESSAGE,
+  NOT_REGISTERED_MESSAGE,
+  useMeStore,
+} from '@/features/auth/stores/me'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import { resetMeService, testMe } from '@/test/mocks/meService'
 import type { AuthUser } from '@/features/auth/types/auth'

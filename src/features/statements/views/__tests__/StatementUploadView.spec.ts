@@ -10,7 +10,10 @@ import { resetStatementService } from '@/test/mocks/statementService'
 import StatementUploadView from '@/features/statements/views/StatementUploadView.vue'
 
 vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
-vi.mock('@/features/statements/services/statement.service', () => import('@/test/mocks/statementService'))
+vi.mock(
+  '@/features/statements/services/statement.service',
+  () => import('@/test/mocks/statementService'),
+)
 
 const mounted: { unmount(): void }[] = []
 
