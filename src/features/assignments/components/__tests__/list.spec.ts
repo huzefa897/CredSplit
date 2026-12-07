@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 
 import AssignmentList from '@/features/assignments/components/AssignmentList.vue'
@@ -119,6 +119,7 @@ describe('FilterBar', () => {
   it('toggles statuses', async () => {
     const wrapper = mountBar()
     await wrapper.get('[aria-expanded]').trigger('click')
+    await flushPromises()
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'Skipped')!
@@ -135,6 +136,7 @@ describe('FilterBar', () => {
   it('filters by card, category, amounts and dates', async () => {
     const wrapper = mountBar()
     await wrapper.get('[aria-expanded]').trigger('click')
+    await flushPromises()
     const selects = wrapper.findAll('select')
     await selects[0]!.setValue('9002')
     expect(last(wrapper)).toEqual({ card: '9002' })
@@ -154,6 +156,8 @@ describe('FilterBar', () => {
 
   it('clears every filter', async () => {
     const wrapper = mountBar({ q: 'x', card: '9001' })
+    await wrapper.get('[aria-expanded]').trigger('click')
+    await flushPromises()
     await wrapper.get('[aria-label="Clear filters"]').trigger('click')
     expect(last(wrapper)).toEqual({})
   })

@@ -290,7 +290,13 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
             {{ d.label }}
           </Button>
         </div>
-        <span v-else />
+        <FilterBar
+          v-else
+          :filters="list.filters.value"
+          :cards="cards"
+          :categories="store.activeCategories"
+          @change="list.setFilters"
+        />
         <div
           class="inline-flex overflow-hidden rounded-lg border bg-card"
           role="group"
@@ -364,13 +370,6 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
       </div>
 
       <template v-if="mode === 'list'">
-        <FilterBar
-          class="mb-3"
-          :filters="list.filters.value"
-          :cards="cards"
-          :categories="store.activeCategories"
-          @change="list.setFilters"
-        />
         <BulkBar
           class="sticky top-2 z-10 mb-3 shadow-sm"
           :count="count"
