@@ -43,6 +43,9 @@ export function useSwipe(handlers: { left?: () => void; right?: () => void }) {
     if (!dragging.value) return
     const dx = event.clientX - startX
     const wasSideways = sideways
+    if (wasSideways) {
+      ;(event.currentTarget as Element | null)?.releasePointerCapture?.(event.pointerId ?? 0)
+    }
     cancel()
     if (!wasSideways || Math.abs(dx) < THRESHOLD) return
     if (dx < 0) handlers.left?.()

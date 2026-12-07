@@ -145,6 +145,9 @@ describe('AssignCard', () => {
     await card.trigger('pointermove', { clientX: 150, clientY: 50 })
     await card.trigger('pointermove', { clientX: 250, clientY: 50 })
     await card.trigger('pointerup', { clientX: 250, clientY: 50 })
+    // The sheet opens after the gesture has finished (its click included), not in the middle of it.
+    expect(wrapper.emitted('chooseOwner')).toBeUndefined()
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect(wrapper.emitted('chooseOwner')).toHaveLength(1)
   })
 })

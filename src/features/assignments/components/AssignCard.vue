@@ -52,7 +52,10 @@ const isCredit = computed(() => props.row.amountCents < 0)
 
 const swipe = useSwipe({
   left: () => (props.row.status === 'skipped' ? emit('unskip') : emit('skip')),
-  right: () => (props.row.status === 'suggested' ? emit('accept') : emit('chooseOwner')),
+  // A sheet that opens in the middle of a gesture can be dismissed by the gesture's own click, so
+  // it opens once the gesture is over.
+  right: () =>
+    props.row.status === 'suggested' ? emit('accept') : setTimeout(() => emit('chooseOwner'), 0),
 })
 
 const refundAllocation = computed<Allocation | null>(() => {
