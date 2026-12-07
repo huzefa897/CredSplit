@@ -59,7 +59,7 @@ Migration: one new migration in `assignments` (new tables only). Rolling back me
 - `services/assignment.service.ts` validates every response (`parseX`) and throws `ApiError`; the fake is `src/test/mocks/assignmentService.ts`.
 - `stores/assignments.ts` (setup store, `createSessionScope`): all rows of a statement are loaded once (pageSize 500) and filtered client-side. Writes are **optimistic**: the row changes at once, writes go through a serial queue, a refusal rolls back with a notice, a stale answer reloads. `saveState` drives the "Saved / Saving / Failed" indicator; a failed save is shown and can be retried, never silently dropped. Offline changes are refused visibly, not queued.
 - Composables hold the logic: `useAssignSession` (deck of to-do, skipped or all rows; suggestions on first open), `useAssignList` (filters, selection with shift-range, "show more" 100 at a time), `useShortcuts`, `useSwipe`.
-- Screens: `AssignView` (`/statements/:id/assign`, cards by default, `?view=list`) and `CategoriesView` (`/categories`). Entry points: the statement screen ("Assign transactions") and Home ("Ready to assign").
+- Screens: `AssignView` (`/statements/:id/assign`, cards by default, `?view=list`) and `CategoriesView` (`/categories`). Entry points: the statement screen (green "Assign" and "People" buttons in the bottom bar once the statement is verified and has people) and Home ("Ready to assign").
 - Participant changes on the statement screen open `ParticipantResolutionDialog` when the API answers `members_hold_shares`.
 
 ### Shortcuts

@@ -153,7 +153,7 @@ describe('StatementView after verification', () => {
       const view = await mountView()
       await view
         .findAll('button')
-        .find((b) => b.text() === 'Change people')!
+        .find((b) => b.attributes('aria-label') === 'Change people')!
         .trigger('click')
       const box = view
         .findAll('input[type=checkbox]')

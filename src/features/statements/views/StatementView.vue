@@ -3,8 +3,10 @@ import {
   PhArrowsClockwise,
   PhCaretDown,
   PhFilePdf,
+  PhListChecks,
   PhMagnifyingGlass,
   PhTrash,
+  PhUsers,
 } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -26,7 +28,7 @@ import ParticipantResolutionDialog from '@/features/statements/components/Partic
 import StatementStatusTag from '@/features/statements/components/StatementStatusTag.vue'
 import StatementSummary from '@/features/statements/components/StatementSummary.vue'
 import UnmatchedLines from '@/features/statements/components/UnmatchedLines.vue'
-import { Button, buttonVariants } from '@/shared/ui/button'
+import { Button } from '@/shared/ui/button'
 import AppLayout from '@/shared/layouts/AppLayout.vue'
 import { useStatementReview } from '@/features/statements/composables/useStatementReview'
 import { formatDate } from '@/shared/utils/dates'
@@ -124,6 +126,32 @@ const {
           <PhTrash class="size-5" aria-hidden="true" />
           Discard
         </Button>
+        <template v-if="isVerified && statement.participantIds.length && !changingPeople">
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 bg-success-solid px-1 py-1.5 text-xs text-success-solid-foreground hover:bg-success-solid/85"
+            as-child
+          >
+            <RouterLink
+              :to="{ name: 'assign', params: { id: statement.id } }"
+              title="Assign transactions"
+              aria-label="Assign transactions"
+              data-testid="assign-link"
+            >
+              <PhListChecks class="size-5" aria-hidden="true" />
+              Assign
+            </RouterLink>
+          </Button>
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 bg-success-solid px-1 py-1.5 text-xs text-success-solid-foreground hover:bg-success-solid/85"
+            title="Change people"
+            aria-label="Change people"
+            :disabled="busy"
+            @click="changingPeople = true"
+          >
+            <PhUsers class="size-5" aria-hidden="true" />
+            People
+          </Button>
+        </template>
       </BackBar>
     </template>
 
@@ -267,21 +295,9 @@ const {
         </section>
         <section v-else class="mb-6" aria-labelledby="people-heading">
           <h2 id="people-heading" class="mb-1 font-semibold">People</h2>
-          <p class="mb-3 text-sm text-muted-foreground" data-testid="people">
+          <p class="text-sm text-muted-foreground" data-testid="people">
             {{ peopleNames }}
           </p>
-          <div class="flex flex-wrap gap-2">
-            <RouterLink
-              :class="buttonVariants()"
-              :to="{ name: 'assign', params: { id: statement.id } }"
-              data-testid="assign-link"
-            >
-              Assign transactions
-            </RouterLink>
-            <Button variant="outline" :disabled="busy" @click="changingPeople = true">
-              Change people
-            </Button>
-          </div>
         </section>
         <ParticipantResolutionDialog
           v-if="resolving"
