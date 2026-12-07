@@ -1,6 +1,7 @@
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
+import { createSessionScope } from '@/shared/stores/sessionScope'
 import { ApiError, apiErrorMessage } from '@/shared/services/apiError'
 import { groupService } from '@/features/groups/services/group.service'
 import { useAuthStore } from '@/features/auth/stores/auth'
@@ -60,59 +61,55 @@ export const useGroupsStore = defineStore('groups', () => {
   const cardsGroupId = ref<string | null>(null)
   const cardsStatus = ref<LoadStatus>('idle')
   const cardsError = ref<string | null>(null)
-  let cardsRequest = 0
 
-  // Bumped by clear(): a response that started before it is for a previous person.
-  let epoch = 0
-  // The latest loadGroup call: an earlier one that answers late must not replace it.
-  let groupRequest = 0
+  // Answers that arrive after the account changed (or after a newer call) change nothing.
+  const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
 
   async function loadGroups() {
-    const mine = epoch
+    const live = scope.begin()
     groupsStatus.value = 'loading'
     groupsError.value = null
     try {
       const result = await groupService.list(false)
-      if (mine !== epoch) return
+      if (!live()) return
       groups.value = result
       groupsStatus.value = 'ready'
     } catch (err) {
-      if (mine !== epoch) return
+      if (!live()) return
       groupsError.value = groupErrorMessage(err)
       groupsStatus.value = 'error'
     }
   }
 
   async function loadArchived() {
-    const mine = epoch
+    const live = scope.begin()
     archivedStatus.value = 'loading'
     archivedError.value = null
     try {
       const result = await groupService.list(true)
-      if (mine !== epoch) return
+      if (!live()) return
       archived.value = result
       archivedStatus.value = 'ready'
     } catch (err) {
-      if (mine !== epoch) return
+      if (!live()) return
       archivedError.value = groupErrorMessage(err)
       archivedStatus.value = 'error'
     }
   }
 
   async function loadGroup(id: string) {
-    const mine = epoch
-    const request = ++groupRequest
+    const live = scope.begin('groupRequest')
     // Another group's members must never show under this one's name while it loads.
     if (current.value?.id !== id) current.value = null
     currentStatus.value = 'loading'
     currentError.value = null
     try {
       const result = await groupService.get(id)
-      if (mine !== epoch || request !== groupRequest) return
+      if (!live()) return
       current.value = result
       currentStatus.value = 'ready'
     } catch (err) {
-      if (mine !== epoch || request !== groupRequest) return
+      if (!live()) return
       current.value = null
       currentError.value = groupErrorMessage(err)
       currentStatus.value = 'error'
@@ -120,19 +117,18 @@ export const useGroupsStore = defineStore('groups', () => {
   }
 
   async function loadCards(groupId: string) {
-    const mine = epoch
-    const request = ++cardsRequest
+    const live = scope.begin('cardsRequest')
     if (cardsGroupId.value !== groupId) cards.value = []
     cardsGroupId.value = groupId
     cardsStatus.value = 'loading'
     cardsError.value = null
     try {
       const result = await groupService.listCards(groupId)
-      if (mine !== epoch || request !== cardsRequest) return
+      if (!live()) return
       cards.value = result
       cardsStatus.value = 'ready'
     } catch (err) {
-      if (mine !== epoch || request !== cardsRequest) return
+      if (!live()) return
       cardsError.value = groupErrorMessage(err)
       cardsStatus.value = 'error'
     }
@@ -142,14 +138,14 @@ export const useGroupsStore = defineStore('groups', () => {
   // so the form that made the request can show it inline and keep what was typed. An answer
   // that arrives after the account changed belongs to the previous person: it changes nothing.
   async function write<T>(action: () => Promise<T>): Promise<T> {
-    const mine = epoch
+    const live = scope.begin()
     let result: T
     try {
       result = await action()
     } catch (err) {
       throw new Error(groupErrorMessage(err))
     }
-    if (mine !== epoch) throw new Error('You signed out before this change finished.')
+    if (!live()) throw new Error('You signed out before this change finished.')
     return result
   }
 
@@ -203,9 +199,9 @@ export const useGroupsStore = defineStore('groups', () => {
 
   // Member writes refetch the group: the backend decides the order and the active count.
   async function refreshCurrent(id: string) {
-    const mine = epoch
+    const live = scope.begin()
     const detail = await groupService.get(id)
-    if (mine !== epoch) return
+    if (!live()) return
     updateCurrent(detail)
     syncLists(detail)
   }
@@ -244,7 +240,7 @@ export const useGroupsStore = defineStore('groups', () => {
   }
 
   function clear() {
-    epoch += 1
+    scope.invalidate()
     cards.value = []
     cardsGroupId.value = null
     cardsStatus.value = 'idle'
@@ -259,15 +255,6 @@ export const useGroupsStore = defineStore('groups', () => {
     currentStatus.value = 'idle'
     currentError.value = null
   }
-
-  // Like the me store: the previous person's groups go as soon as the account changes.
-  watch(
-    () => authStore.user?.id ?? null,
-    (userId, previousUserId) => {
-      if (userId !== previousUserId) clear()
-    },
-    { flush: 'sync' },
-  )
 
   return {
     groups,
