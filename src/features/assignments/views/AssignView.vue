@@ -32,7 +32,6 @@ import ShortcutHelp from '@/features/assignments/components/ShortcutHelp.vue'
 import { useAssignSession, type Deck } from '@/features/assignments/composables/useAssignSession'
 import { useAssignList } from '@/features/assignments/composables/useAssignList'
 import { useShortcuts } from '@/features/assignments/composables/useShortcuts'
-import { formatDate } from '@/shared/utils/dates'
 import type { Allocation } from '@/features/assignments/types/assignment'
 
 const route = useRoute()
@@ -261,12 +260,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
 
     <template v-else-if="statement">
       <JourneySteps current="assign" />
-      <div class="mb-4">
-        <h1 class="text-2xl font-semibold tracking-tight">Assign transactions</h1>
-        <p class="text-sm text-muted-foreground">
-          {{ formatDate(statement.periodStart) }} to {{ formatDate(statement.periodEnd) }}
-        </p>
-      </div>
+      <h1 class="sr-only">Assign transactions</h1>
 
       <p v-if="blocked" class="mb-4 rounded-lg border p-4 text-sm" role="alert">
         {{ blocked }}
