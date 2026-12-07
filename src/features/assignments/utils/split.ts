@@ -15,6 +15,6 @@ export function splitCents(amountCents: number, shares: readonly number[]): numb
   const magnitude = Math.abs(amountCents)
   const parts = shares.map((s) => Math.floor((magnitude * s) / total))
   let leftover = magnitude - parts.reduce((sum, p) => sum + p, 0)
-  for (let i = 0; leftover > 0; i++, leftover--) parts[i] += 1
+  for (let i = 0; leftover > 0; i++, leftover--) parts[i] = (parts[i] ?? 0) + 1
   return parts.map((p) => (p === 0 ? 0 : sign * p))
 }

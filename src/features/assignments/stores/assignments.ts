@@ -138,13 +138,17 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     let held: [string, number][]
     if ('combined' in allocation) held = ids.map((m) => [m, 1])
     else if ('member' in allocation) held = [[allocation.member, 1]]
-    else held = ids.filter((m) => allocation.shares[m]).map((m) => [m, allocation.shares[m]])
+    else
+      held = ids.flatMap((m): [string, number][] => {
+        const n = allocation.shares[m] ?? 0
+        return n > 0 ? [[m, n]] : []
+      })
     if (held.length === 0) return []
     const parts = splitCents(
       amountCents,
       held.map(([, n]) => n),
     )
-    return held.map(([memberId, shares], i) => ({ memberId, shares, amountCents: parts[i] }))
+    return held.map(([memberId, shares], i) => ({ memberId, shares, amountCents: parts[i] ?? 0 }))
   }
 
   // Show `predict` for the rows now, send `send`, then show what the backend says. A refusal
