@@ -91,7 +91,7 @@ onBeforeUnmount(() => clearTimeout(unmount))
     @pointerup="swipe.up"
     @pointercancel="swipe.cancel"
   >
-    <!-- The front sets the card's size; the back sits exactly over it (and scrolls inside if there are many people), so the card never changes size when it turns. -->
+    <!-- The front sets the card's size; the back sits exactly over it (and its list scrolls inside if there are many people), so the card never changes size when it turns. -->
     <div
       class="relative transition-transform duration-500 ease-in-out [transform-style:preserve-3d] motion-reduce:transition-none"
       :class="splitting ? '[transform:rotateY(180deg)]' : ''"
@@ -209,12 +209,12 @@ onBeforeUnmount(() => clearTimeout(unmount))
 
       <div
         v-if="backMounted"
-        class="face absolute inset-0 overflow-y-auto rounded-xl border bg-card p-4 shadow-sm [transform:rotateY(180deg)]"
+        class="face absolute inset-0 flex flex-col overflow-hidden rounded-xl border bg-card p-4 shadow-sm [transform:rotateY(180deg)]"
         :inert="!splitting ? true : undefined"
         :aria-hidden="!splitting ? true : undefined"
       >
         <TransactionHeader :row="row" />
-        <div class="mt-3 border-t pt-3">
+        <div class="mt-3 min-h-0 flex-1 border-t pt-3">
           <SplitByShares
             :participants="participants"
             :amount-cents="row.amountCents"

@@ -156,17 +156,17 @@ describe('ShareControl', () => {
     expect(wrapper.emitted('assign')).toEqual([[{ shares: { 'm-1': 9, 'm-2': 1 } }]])
   })
 
-  it('refuses zero shares and more than 100 in all', async () => {
+  it('keeps Apply off at zero shares without an alert, and refuses more than 100 in all', async () => {
     const wrapper = mountIt()
     await wrapper
       .findAll('button')
       .find((b) => b.text() === 'Split by shares')!
       .trigger('click')
-    expect(wrapper.get('[role=alert]').text()).toContain('between 1 and 100')
+    expect(wrapper.find('[role=alert]').exists()).toBe(false)
     expect(wrapper.get('form button[type=submit]').attributes('disabled')).toBeDefined()
     for (let i = 0; i < 101; i++)
       await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
-    expect(wrapper.find('[role=alert]').exists()).toBe(true)
+    expect(wrapper.get('[role=alert]').text()).toContain('at most 100')
     expect(wrapper.get('form button[type=submit]').attributes('disabled')).toBeDefined()
   })
 
