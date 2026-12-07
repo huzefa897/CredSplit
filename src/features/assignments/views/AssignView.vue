@@ -1,23 +1,36 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowCounterClockwise, PhKeyboard } from '@phosphor-icons/vue'
+import {
+  PhArrowClockwise,
+  PhArrowCounterClockwise,
+  PhKeyboard,
+  PhListBullets,
+  PhSquaresFour,
+} from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppLayout from '@/shared/layouts/AppLayout.vue'
 import BackBar from '@/shared/components/layout/BackBar.vue'
 import BottomSheet from '@/shared/components/common/BottomSheet.vue'
+import ConfirmDialog from '@/shared/components/common/ConfirmDialog.vue'
 import LoadingRegion from '@/shared/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/shared/components/common/SkeletonLines.vue'
 import { Button } from '@/shared/ui/button'
 import AssignCard from '@/features/assignments/components/AssignCard.vue'
+import AssignRowSheet from '@/features/assignments/components/AssignRowSheet.vue'
+import AssignmentList from '@/features/assignments/components/AssignmentList.vue'
+import BulkBar from '@/features/assignments/components/BulkBar.vue'
+import FilterBar from '@/features/assignments/components/FilterBar.vue'
 import CategoryPicker from '@/features/assignments/components/CategoryPicker.vue'
 import ProgressBar from '@/features/assignments/components/ProgressBar.vue'
 import SavedIndicator from '@/features/assignments/components/SavedIndicator.vue'
 import ShareControl from '@/features/assignments/components/ShareControl.vue'
 import ShortcutHelp from '@/features/assignments/components/ShortcutHelp.vue'
 import { useAssignSession, type Deck } from '@/features/assignments/composables/useAssignSession'
+import { useAssignList } from '@/features/assignments/composables/useAssignList'
 import { useShortcuts } from '@/features/assignments/composables/useShortcuts'
 import { formatDate } from '@/shared/utils/dates'
+import type { Allocation } from '@/features/assignments/types/assignment'
 
 const route = useRoute()
 const router = useRouter()
@@ -42,20 +55,102 @@ const helpOpen = ref(false)
 const categoryOpen = ref(false)
 const ownerOpen = ref(false)
 
-const sheetOpen = computed(() => helpOpen.value || categoryOpen.value || ownerOpen.value)
+// Cards (one transaction in focus) or the list; both read the same store, so switching loses
+// nothing: the filters, ticks and place in the deck live here, not in either view.
+const mode = computed<'cards' | 'list'>(() => (route.query.view === 'list' ? 'list' : 'cards'))
+const setMode = (view: 'cards' | 'list') =>
+  router.replace({ query: { ...route.query, view: view === 'list' ? 'list' : undefined } })
+
+const list = useAssignList(computed(() => store.rows))
+const cards = computed(() =>
+  [...new Set(store.rows.map((r) => r.cardLast4).filter((c): c is string => c !== null))].sort(),
+)
+const editingId = ref<number | null>(null)
+const editing = computed(() => store.rows.find((r) => r.id === editingId.value) ?? null)
+
+// A bulk action waits here for its "this will change N transactions" confirmation (FR7).
+type Pending =
+  | { kind: 'assign'; allocation: Allocation }
+  | { kind: 'category'; categoryId: string | null }
+  | { kind: 'skip' }
+const bulkOwnerOpen = ref(false)
+const bulkCategoryOpen = ref(false)
+const pending = ref<Pending | null>(null)
+
+const count = computed(() => list.selectedIds.value.length)
+const plural = (n: number) => `${n} ${n === 1 ? 'transaction' : 'transactions'}`
+
+const pendingTitle = computed(() => {
+  const p = pending.value
+  if (!p) return ''
+  if (p.kind === 'skip') return `Skip ${plural(count.value)}?`
+  if (p.kind === 'category') return `Change the category of ${plural(count.value)}?`
+  return `Assign ${plural(count.value)}?`
+})
+const pendingDescription = computed(() => {
+  const p = pending.value
+  if (!p) return ''
+  if (p.kind === 'skip') return 'They are set aside to come back to. You can undo this.'
+  if (p.kind === 'category') {
+    const name = store.categories.find((c) => c.id === p.categoryId)?.name
+    return name
+      ? `They will all be put in ${name}. You can undo this.`
+      : 'Their category will be cleared. You can undo this.'
+  }
+  const a = p.allocation
+  const who =
+    'combined' in a
+      ? 'everyone, as Combined (one share each)'
+      : 'member' in a
+        ? (participants.value.find((x) => x.id === a.member)?.name ?? 'that person')
+        : 'the shares you set'
+  return `They will all go to ${who}, replacing any owner they have now. You can undo this.`
+})
+
+async function confirmPending() {
+  const p = pending.value
+  const ids = list.selectedIds.value
+  pending.value = null
+  if (!p || ids.length === 0) return
+  if (p.kind === 'assign') await store.assign(ids, p.allocation)
+  else if (p.kind === 'category') await store.setCategory(ids, p.categoryId)
+  else await store.skip(ids)
+  list.clearSelection()
+}
+
+function bulkOwner(allocation: Allocation) {
+  bulkOwnerOpen.value = false
+  pending.value = { kind: 'assign', allocation }
+}
+function bulkCategory(categoryId: string | null) {
+  bulkCategoryOpen.value = false
+  pending.value = { kind: 'category', categoryId }
+}
+
+const sheetOpen = computed(
+  () =>
+    helpOpen.value ||
+    categoryOpen.value ||
+    ownerOpen.value ||
+    bulkOwnerOpen.value ||
+    bulkCategoryOpen.value ||
+    pending.value !== null ||
+    editingId.value !== null,
+)
 const keysOn = computed(() => !sheetOpen.value && !loading.value && !loadError.value)
+const inCards = (fn: () => void) => () => mode.value === 'cards' && fn()
 
 useShortcuts(
   {
-    member: session.assignToParticipant,
-    combined: session.assignCombined,
-    skip: () => (current.value?.status === 'skipped' ? session.unskip() : session.skip()),
-    category: () => current.value && (categoryOpen.value = true),
-    accept: session.accept,
+    member: (i) => mode.value === 'cards' && session.assignToParticipant(i),
+    combined: inCards(session.assignCombined),
+    skip: inCards(() => (current.value?.status === 'skipped' ? session.unskip() : session.skip())),
+    category: inCards(() => current.value && (categoryOpen.value = true)),
+    accept: inCards(session.accept),
     undo: () => store.canUndo && void store.undo(),
     redo: () => store.canRedo && void store.redo(),
-    previous: session.previous,
-    next: session.next,
+    previous: inCards(session.previous),
+    next: inCards(session.next),
     help: () => (helpOpen.value = true),
   },
   keysOn,
@@ -80,6 +175,10 @@ function pickOwner(allocation: Parameters<typeof session.assign>[0]) {
 function pickCategory(categoryId: string | null) {
   categoryOpen.value = false
   session.setCategory(categoryId)
+}
+
+function editAssign(allocation: Allocation) {
+  if (editingId.value !== null) void store.assign([editingId.value], allocation)
 }
 
 const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs'
@@ -177,53 +276,144 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         >
       </div>
 
-      <div class="mb-4 flex gap-1" role="group" aria-label="Which transactions">
+      <div class="mb-4 flex gap-1" role="group" aria-label="View">
         <Button
-          v-for="d in DECKS"
-          :key="d.id"
           size="sm"
-          :variant="deckKind === d.id ? 'default' : 'outline'"
-          :aria-pressed="deckKind === d.id"
-          @click="session.setDeck(d.id)"
+          :variant="mode === 'cards' ? 'default' : 'outline'"
+          :aria-pressed="mode === 'cards'"
+          @click="setMode('cards')"
         >
-          {{ d.label }}
+          <PhSquaresFour aria-hidden="true" />Cards
+        </Button>
+        <Button
+          size="sm"
+          :variant="mode === 'list' ? 'default' : 'outline'"
+          :aria-pressed="mode === 'list'"
+          @click="setMode('list')"
+        >
+          <PhListBullets aria-hidden="true" />List
         </Button>
       </div>
 
-      <AssignCard
-        v-if="current"
-        :key="current.id"
-        :row="current"
+      <template v-if="mode === 'list'">
+        <FilterBar
+          class="mb-3"
+          :filters="list.filters.value"
+          :cards="cards"
+          :categories="store.activeCategories"
+          @change="list.setFilters"
+        />
+        <BulkBar
+          v-if="count > 0"
+          :count="count"
+          :matching="list.filtered.value.length"
+          @assign="bulkOwnerOpen = true"
+          @category="bulkCategoryOpen = true"
+          @skip="pending = { kind: 'skip' }"
+          @select-all="list.selectAllMatching()"
+          @clear="list.clearSelection()"
+        />
+        <p v-else class="mb-3 text-sm text-muted-foreground">
+          {{ list.filtered.value.length }} of {{ store.rows.length }} transactions. Tick rows to
+          change them together.
+        </p>
+        <AssignmentList
+          :rows="list.shown.value"
+          :selected="list.selected.value"
+          :participants="participants"
+          :categories="store.categories"
+          :hidden-count="list.hiddenCount.value"
+          @toggle="list.toggle"
+          @edit="editingId = $event"
+          @show-more="list.showMore()"
+        />
+      </template>
+
+      <template v-else>
+        <div class="mb-4 flex gap-1" role="group" aria-label="Which transactions">
+          <Button
+            v-for="d in DECKS"
+            :key="d.id"
+            size="sm"
+            :variant="deckKind === d.id ? 'default' : 'outline'"
+            :aria-pressed="deckKind === d.id"
+            @click="session.setDeck(d.id)"
+          >
+            {{ d.label }}
+          </Button>
+        </div>
+
+        <AssignCard
+          v-if="current"
+          :key="current.id"
+          :row="current"
+          :participants="participants"
+          :categories="store.activeCategories"
+          :place="place"
+          :refund-of="refundOf"
+          :has-previous="index > 0"
+          :has-next="index < deck.length - 1"
+          @assign="(a, c) => session.assign(a, c)"
+          @skip="session.skip()"
+          @unskip="session.unskip()"
+          @accept="session.accept()"
+          @choose-owner="ownerOpen = true"
+          @choose-category="categoryOpen = true"
+          @previous="session.previous()"
+          @next="session.next()"
+        />
+        <div v-else class="glass rounded-xl border p-6 text-center" data-testid="deck-empty">
+          <p class="font-medium">
+            {{
+              deckKind === 'todo'
+                ? 'Nothing left to assign here.'
+                : deckKind === 'skipped'
+                  ? 'No skipped transactions.'
+                  : 'No transactions.'
+            }}
+          </p>
+          <p class="mt-1 text-sm text-muted-foreground">
+            {{ store.progress.assigned }} of {{ store.progress.total }} assigned.
+          </p>
+        </div>
+      </template>
+
+      <AssignRowSheet
+        :row="editing"
         :participants="participants"
         :categories="store.activeCategories"
-        :place="place"
-        :refund-of="refundOf"
-        :has-previous="index > 0"
-        :has-next="index < deck.length - 1"
-        @assign="(a, c) => session.assign(a, c)"
-        @skip="session.skip()"
-        @unskip="session.unskip()"
-        @accept="session.accept()"
-        @choose-owner="ownerOpen = true"
-        @choose-category="categoryOpen = true"
-        @previous="session.previous()"
-        @next="session.next()"
+        @update:open="editingId = null"
+        @assign="editAssign"
+        @category="(c) => editingId !== null && store.setCategory([editingId], c)"
+        @skip="editingId !== null && store.skip([editingId])"
+        @unskip="editingId !== null && store.unskip([editingId])"
+        @accept="editingId !== null && store.acceptSuggestions([editingId])"
+        @manage="router.push({ name: 'categories' })"
       />
-      <div v-else class="glass rounded-xl border p-6 text-center" data-testid="deck-empty">
-        <p class="font-medium">
-          {{
-            deckKind === 'todo'
-              ? 'Nothing left to assign here.'
-              : deckKind === 'skipped'
-                ? 'No skipped transactions.'
-                : 'No transactions.'
-          }}
-        </p>
-        <p class="mt-1 text-sm text-muted-foreground">
-          {{ store.progress.assigned }} of {{ store.progress.total }} assigned.
-        </p>
-      </div>
-
+      <BottomSheet v-model:open="bulkOwnerOpen" :title="`Assign ${plural(count)} to`">
+        <ShareControl
+          :participants="participants"
+          :amount-cents="null"
+          :current="[]"
+          @assign="bulkOwner"
+        />
+      </BottomSheet>
+      <BottomSheet v-model:open="bulkCategoryOpen" :title="`Category for ${plural(count)}`">
+        <CategoryPicker
+          :categories="store.activeCategories"
+          :selected-id="null"
+          @select="bulkCategory"
+          @manage="router.push({ name: 'categories' })"
+        />
+      </BottomSheet>
+      <ConfirmDialog
+        :open="pending !== null"
+        :title="pendingTitle"
+        :description="pendingDescription"
+        confirm-label="Do it"
+        @update:open="(o) => !o && (pending = null)"
+        @confirm="confirmPending"
+      />
       <BottomSheet v-model:open="ownerOpen" title="Assign to">
         <ShareControl
           v-if="current"

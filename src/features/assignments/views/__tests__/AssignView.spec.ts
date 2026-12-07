@@ -201,3 +201,101 @@ describe('AssignView', () => {
     expect(view.get('[data-testid=assign-card]').text()).toContain('SHOP 1')
   })
 })
+
+describe('AssignView list', () => {
+  async function listView() {
+    const view = await mountView()
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'List')!
+      .trigger('click')
+    await flushPromises()
+    return view
+  }
+
+  it('switches to the list and back without losing the deck or filters', async () => {
+    const view = await listView()
+    expect(view.findAll('li[data-testid^=row-]')).toHaveLength(4)
+    await view.get('#filter-q').setValue('shop 2')
+    await new Promise((r) => setTimeout(r, 250))
+    await flushPromises()
+    expect(view.findAll('li[data-testid^=row-]')).toHaveLength(1)
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Cards')!
+      .trigger('click')
+    await flushPromises()
+    expect(view.find('[data-testid=assign-card]').exists()).toBe(true)
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'List')!
+      .trigger('click')
+    await flushPromises()
+    expect(view.findAll('li[data-testid^=row-]')).toHaveLength(1)
+  })
+
+  it('does not run the card keys in the list', async () => {
+    await listView()
+    press('1')
+    await flushPromises()
+    expect(assignmentService.assign).not.toHaveBeenCalled()
+  })
+
+  it('asks how many rows a bulk assign will change, and only then sends it', async () => {
+    const view = await listView()
+    await view.get('[aria-label="Select SHOP 1"]').trigger('click')
+    await view.get('[aria-label="Select SHOP 2"]').trigger('click')
+    expect(view.get('[data-testid=bulk-bar]').text()).toContain('2 selected')
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Assign…')!
+      .trigger('click')
+    await flushPromises()
+    const sheet = document.body.querySelector('[role=dialog]')!
+    ;[...sheet.querySelectorAll('button')].find((b) => b.textContent?.includes('Alex'))!.click()
+    await flushPromises()
+    expect(document.body.textContent).toContain('Assign 2 transactions?')
+    expect(assignmentService.assign).not.toHaveBeenCalled()
+    ;[...document.body.querySelectorAll('[role=alertdialog] button')]
+      .find((b) => b.textContent === 'Do it')!
+      .click()
+    await flushPromises()
+    expect(assignmentService.assign).toHaveBeenCalledWith(
+      's-1',
+      [1, 2],
+      { member: 'm-alex' },
+      expect.anything(),
+      undefined,
+    )
+    expect(view.find('[data-testid=bulk-bar]').exists()).toBe(false)
+  })
+
+  it('skips the ticked rows after confirming', async () => {
+    const view = await listView()
+    await view.get('[aria-label="Select SHOP 2"]').trigger('click')
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Skip')!
+      .trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Skip 1 transaction?')
+    ;[...document.body.querySelectorAll('[role=alertdialog] button')]
+      .find((b) => b.textContent === 'Do it')!
+      .click()
+    await flushPromises()
+    expect(assignmentService.skip).toHaveBeenCalledWith('s-1', [2], expect.anything())
+  })
+
+  it('edits one row from the list', async () => {
+    const view = await listView()
+    await view.get('[aria-label="Edit SHOP 1"]').trigger('click')
+    await flushPromises()
+    const sheet = document.body.querySelector('[role=dialog]')!
+    expect(sheet.textContent).toContain('SHOP 1')
+    ;[...sheet.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Bea') || b.textContent?.includes('Alex'))!
+      .click()
+    await flushPromises()
+    expect(assignmentService.assign).toHaveBeenCalled()
+  })
+})

@@ -13,7 +13,8 @@ import type { Allocation, ShareHolding } from '@/features/assignments/types/assi
 // split the backend does; the backend's answer is what counts.
 const props = defineProps<{
   participants: { id: string; name: string }[]
-  amountCents: number
+  // null for several transactions at once: there is no one amount to preview.
+  amountCents: number | null
   current: ShareHolding[]
   disabled?: boolean
 }>()
@@ -38,7 +39,7 @@ const total = computed(() => Object.values(counts.value).reduce((a, b) => a + b,
 const valid = computed(() => total.value >= 1 && total.value <= MAX_TOTAL_SHARES)
 
 const preview = computed<Record<string, number>>(() => {
-  if (!valid.value) return {}
+  if (!valid.value || props.amountCents === null) return {}
   const held = props.participants.filter((p) => countOf(p.id) > 0)
   const parts = splitCents(
     props.amountCents,
