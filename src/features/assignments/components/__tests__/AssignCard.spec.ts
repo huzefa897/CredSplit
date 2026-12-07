@@ -16,7 +16,6 @@ function mountCard(row: AssignedRow, extra: Record<string, unknown> = {}) {
       row,
       participants: people,
       categories: testCategories,
-      place: '1 of 4',
       refundOf: null,
       hasPrevious: false,
       hasNext: true,
@@ -36,7 +35,8 @@ describe('AssignCard', () => {
     expect(wrapper.get('p.font-mono').text()).toBe('$45.90')
     expect(wrapper.text()).toContain('••9001')
     expect(wrapper.text()).toContain('Unassigned')
-    expect(wrapper.text()).toContain('1 of 4')
+    // Progress lives in the bar at the top; the card carries no counter of its own.
+    expect(wrapper.text()).not.toMatch(/\d+ of \d+/)
   })
 
   it('shows a credit as negative', () => {

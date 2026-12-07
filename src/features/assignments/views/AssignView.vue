@@ -178,8 +178,6 @@ const DECKS: { id: Deck; label: string }[] = [
   { id: 'all', label: 'All' },
 ]
 
-const place = computed(() => `${index.value + 1} of ${deck.value.length}`)
-
 function pickOwner(allocation: Parameters<typeof session.assign>[0]) {
   ownerOpen.value = false
   session.assign(allocation)
@@ -384,7 +382,6 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           :row="current"
           :participants="participants"
           :categories="store.activeCategories"
-          :place="place"
           :refund-of="refundOf"
           :has-previous="index > 0"
           :has-next="index < deck.length - 1"

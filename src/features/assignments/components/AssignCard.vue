@@ -25,7 +25,6 @@ const props = defineProps<{
   participants: { id: string; name: string }[]
   categories: Category[]
   // "3 of 40" in the queue being worked through.
-  place: string
   // The purchase this refund probably reverses, if the statement has one.
   refundOf: AssignedRow | null
   hasPrevious: boolean
@@ -76,17 +75,14 @@ const drag = ref<HTMLElement | null>(null)
       swipe.dragging.value ? '' : 'transition-transform',
     ]"
     :style="{ transform: `translateX(${swipe.offset.value}px)` }"
-    :aria-label="`Transaction ${place}`"
+    aria-label="Transaction"
     data-testid="assign-card"
     @pointerdown="swipe.down"
     @pointermove="swipe.move"
     @pointerup="swipe.up"
     @pointercancel="swipe.cancel"
   >
-    <div class="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-      <span>{{ formatDate(row.date) }}</span>
-      <span class="font-mono">{{ place }}</span>
-    </div>
+    <div class="text-sm text-muted-foreground">{{ formatDate(row.date) }}</div>
 
     <h2 class="mt-2 text-lg leading-snug font-semibold break-words">{{ row.description }}</h2>
 
