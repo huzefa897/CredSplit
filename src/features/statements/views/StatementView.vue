@@ -154,10 +154,13 @@ const {
       </p>
 
       <p v-if="actionError" class="mb-4 text-sm text-destructive" role="alert">{{ actionError }}</p>
+      <!-- A write went through but its rows could not be read again: the table may be out of date. -->
+      <p v-if="store.currentError" class="mb-4 text-sm text-destructive" role="alert">
+        {{ store.currentError }}
+      </p>
 
       <DiscardDialog
         v-if="confirmingDiscard"
-        class="mb-6"
         :busy="busy"
         @confirm="discard"
         @cancel="confirmingDiscard = false"
@@ -165,7 +168,6 @@ const {
 
       <ReprocessConfirm
         v-if="confirmingReprocess"
-        class="mb-6"
         :busy="busy"
         @confirm="reprocess"
         @cancel="confirmingReprocess = false"

@@ -111,7 +111,6 @@ const openExisting = () => {
     <div>
       <ReplaceDialog
         v-if="pending?.refusal.code === 'same_period'"
-        class="mb-4"
         :can-replace="pending.refusal.canReplace"
         @replace="send(pending.file, { replaces: pending.refusal.statementId ?? undefined })"
         @open="openExisting"
@@ -119,7 +118,6 @@ const openExisting = () => {
       />
       <AccountSwitchConfirm
         v-else-if="pending?.refusal.code === 'account_changed'"
-        class="mb-4"
         :current="pending.refusal.currentAccount ?? ''"
         :next="pending.refusal.newAccount ?? ''"
         @confirm="send(pending.file, { confirmAccount: true })"

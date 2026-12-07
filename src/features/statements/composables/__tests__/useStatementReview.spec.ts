@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useStatementReview } from '@/features/statements/composables/useStatementReview'
+import { groupService } from '@/features/groups/services/group.service'
 import { statementService } from '@/features/statements/services/statement.service'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import { resetGroupService } from '@/test/mocks/groupService'
@@ -91,5 +92,22 @@ describe('useStatementReview', () => {
 
     expect(r.formError.value).toBe('Bad member')
     expect(r.actionError.value).toBeNull()
+  })
+
+  it('reads the cards of the group again once a correction verifies the statement', async () => {
+    vi.mocked(statementService.get).mockResolvedValue({ ...testReviewDetail })
+    const { review: r } = await review()
+    const cards = vi.mocked(groupService.listCards)
+    cards.mockClear()
+
+    vi.mocked(statementService.editRow).mockResolvedValue({
+      ...testReviewDetail,
+      status: 'verified',
+      version: testReviewDetail.version + 1,
+    })
+    await r.editRow(testRows[0]!.id, { description: 'Fixed' })
+    await flushPromises()
+
+    expect(cards).toHaveBeenCalledTimes(1)
   })
 })

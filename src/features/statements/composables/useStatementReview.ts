@@ -61,6 +61,16 @@ export function useStatementReview(id: Ref<string>, options: ReviewOptions) {
     { immediate: true },
   )
 
+  // Cards are created when a statement is verified: a correction that verifies it adds some, so
+  // the cards read while it was in review are out of date.
+  watch(
+    () => statement.value?.status,
+    (status, previous) => {
+      const groupId = statement.value?.groupId
+      if (groupId && previous && status !== previous) void groupsStore.loadCards(groupId)
+    },
+  )
+
   watch(id, (next) => {
     actionError.value = null
     formError.value = null

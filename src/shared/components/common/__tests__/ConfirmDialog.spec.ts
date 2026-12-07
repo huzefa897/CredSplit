@@ -64,4 +64,21 @@ describe('ConfirmDialog', () => {
     expect(content).toContain('bottom-0')
     expect(content).toContain('md:top-1/2')
   })
+
+  it('can be closed with Escape, but not while the change is running', async () => {
+    const idle = await mountDialog()
+    const escape = () =>
+      document.body
+        .querySelector('[role="alertdialog"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    escape()
+    await flushPromises()
+    expect(idle.emitted('update:open')?.slice(-1)[0]).toEqual([false])
+    idle.unmount()
+
+    const busy = await mountDialog({ busy: true })
+    escape()
+    await flushPromises()
+    expect(busy.emitted('update:open')).toBeUndefined()
+  })
 })
