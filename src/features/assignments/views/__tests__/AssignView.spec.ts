@@ -354,5 +354,20 @@ describe('AssignView list', () => {
       .click()
     await flushPromises()
     expect(assignmentService.assign).toHaveBeenCalled()
+    expect(document.body.querySelector('[role=dialog]')).toBeNull()
+  })
+
+  it('keeps the row sheet open after a category, and has no edit icon on the rows', async () => {
+    const view = await listView()
+    expect(view.find('li svg.ph-pencil-simple').exists()).toBe(false)
+    await view.get('[aria-label="Edit SHOP 1"]').trigger('click')
+    await flushPromises()
+    const sheet = document.body.querySelector('[role=dialog]')!
+    ;[...sheet.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Groceries'))!
+      .click()
+    await flushPromises()
+    expect(assignmentService.setCategory).toHaveBeenCalled()
+    expect(document.body.querySelector('[role=dialog]')).not.toBeNull()
   })
 })

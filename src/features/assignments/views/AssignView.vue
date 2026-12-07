@@ -188,8 +188,16 @@ function pickCategory(categoryId: string | null) {
   session.setCategory(categoryId)
 }
 
+// Choosing an owner, skipping, bringing back or accepting finishes with the row, so the sheet
+// closes; a category does not (it can be set after the owner).
+function editDone(change: (ids: number[]) => Promise<unknown>) {
+  const rowId = editingId.value
+  if (rowId === null) return
+  editingId.value = null
+  void change([rowId])
+}
 function editAssign(allocation: Allocation) {
-  if (editingId.value !== null) void store.assign([editingId.value], allocation)
+  editDone((ids) => store.assign(ids, allocation))
 }
 
 const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs'
@@ -433,9 +441,9 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         @update:open="editingId = null"
         @assign="editAssign"
         @category="(c) => editingId !== null && store.setCategory([editingId], c)"
-        @skip="editingId !== null && store.skip([editingId])"
-        @unskip="editingId !== null && store.unskip([editingId])"
-        @accept="editingId !== null && store.acceptSuggestions([editingId])"
+        @skip="editDone((ids) => store.skip(ids))"
+        @unskip="editDone((ids) => store.unskip(ids))"
+        @accept="editDone((ids) => store.acceptSuggestions(ids))"
         @manage="router.push({ name: 'categories' })"
       />
       <BottomSheet v-model:open="bulkOwnerOpen" :title="`Assign ${plural(count)} to`">

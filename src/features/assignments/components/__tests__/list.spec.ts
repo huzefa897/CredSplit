@@ -34,6 +34,14 @@ describe('AssignmentList', () => {
     expect(suggested.text()).toContain('Alex')
   })
 
+  it('opens a row from its text, but not from its tick box', async () => {
+    const wrapper = mountList()
+    await wrapper.get('[aria-label="Select SHOP 2"]').trigger('click')
+    expect(wrapper.emitted('edit')).toBeUndefined()
+    await wrapper.get('[aria-label="Edit SHOP 2"]').trigger('keydown.enter')
+    expect(wrapper.emitted('edit')).toEqual([[2]])
+  })
+
   it('ticks a row, telling whether shift was held', async () => {
     const wrapper = mountList()
     await wrapper.get('[aria-label="Select SHOP 2"]').trigger('click')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhPencilSimple, PhTag } from '@phosphor-icons/vue'
+import { PhTag } from '@phosphor-icons/vue'
 import { computed } from 'vue'
 
 import { Button } from '@/shared/ui/button'
@@ -10,7 +10,7 @@ import { describeOwners } from '@/features/assignments/utils/describe'
 import type { AssignedRow, Category } from '@/features/assignments/types/assignment'
 
 // The transactions as rows: stacked on a phone, a line each from md up. A tick selects a row
-// (shift-click a range) for the bulk bar; Edit opens that one row.
+// (shift-click a range) for the bulk bar; clicking the rest of a row opens it to edit.
 const props = defineProps<{
   rows: AssignedRow[]
   selected: Set<number>
@@ -49,7 +49,15 @@ const categoryName = (id: string | null) => props.categories.find((c) => c.id ==
           :aria-label="`Select ${r.description}`"
           @click="$emit('toggle', r.id, ($event as MouseEvent).shiftKey)"
         />
-        <div class="min-w-0 flex-1">
+        <div
+          class="min-w-0 flex-1 cursor-pointer rounded-md text-left"
+          role="button"
+          tabindex="0"
+          :aria-label="`Edit ${r.description}`"
+          @click="$emit('edit', r.id)"
+          @keydown.enter.self.prevent="$emit('edit', r.id)"
+          @keydown.space.self.prevent="$emit('edit', r.id)"
+        >
           <div class="flex items-baseline justify-between gap-2">
             <p class="min-w-0 truncate font-medium">{{ r.description }}</p>
             <p class="font-mono tabular-nums">{{ formatCents(r.amountCents) }}</p>
@@ -71,15 +79,6 @@ const categoryName = (id: string | null) => props.categories.find((c) => c.id ==
             </span>
           </div>
         </div>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          :aria-label="`Edit ${r.description}`"
-          @click="$emit('edit', r.id)"
-        >
-          <PhPencilSimple aria-hidden="true" />
-        </Button>
       </li>
     </ul>
     <Button
