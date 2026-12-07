@@ -84,9 +84,10 @@ describe('AssignCard', () => {
 
   it('moves between cards with buttons', async () => {
     const wrapper = mountCard(unassigned)
-    const [previous, next] = wrapper.findAll('button').slice(-2)
-    expect(previous!.attributes('disabled')).toBeDefined()
-    await next!.trigger('click')
+    const button = (label: string) =>
+      wrapper.findAll('button').find((b) => b.text().startsWith(label))!
+    expect(button('Previous').attributes('disabled')).toBeDefined()
+    await button('Next').trigger('click')
     expect(wrapper.emitted('next')).toHaveLength(1)
   })
 

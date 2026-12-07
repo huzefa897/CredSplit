@@ -105,17 +105,27 @@ function applyCustom() {
       </Button>
     </div>
 
-    <div v-if="participants.length > 1">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        :aria-expanded="custom"
-        @click="custom = !custom"
+    <div>
+      <div class="flex min-h-9 items-center justify-between gap-2">
+        <Button
+          v-if="participants.length > 1"
+          type="button"
+          variant="link"
+          size="sm"
+          class="px-0"
+          :aria-expanded="custom"
+          @click="custom = !custom"
+        >
+          Split by shares
+        </Button>
+        <span v-else />
+        <slot name="aside" />
+      </div>
+      <form
+        v-if="custom && participants.length > 1"
+        class="mt-2 space-y-2"
+        @submit.prevent="applyCustom"
       >
-        Split by shares
-      </Button>
-      <form v-if="custom" class="mt-2 space-y-2" @submit.prevent="applyCustom">
         <ul class="space-y-1.5">
           <li v-for="p in participants" :key="p.id" class="flex items-center gap-2">
             <span class="min-w-0 flex-1 truncate text-sm">{{ p.name }}</span>

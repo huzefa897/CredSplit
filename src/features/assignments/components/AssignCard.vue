@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import {
-  PhArrowBendUpLeft,
-  PhCaretLeft,
-  PhCaretRight,
-  PhCheck,
-  PhSkipForward,
-  PhTag,
-} from '@phosphor-icons/vue'
+import { PhArrowBendUpLeft, PhArrowRight, PhCaretLeft, PhCheck, PhTag } from '@phosphor-icons/vue'
 
 import { Button } from '@/shared/ui/button'
 import { formatCents } from '@/shared/utils/money'
@@ -82,29 +75,25 @@ const drag = ref<HTMLElement | null>(null)
     @pointerup="swipe.up"
     @pointercancel="swipe.cancel"
   >
-    <div class="flex items-center justify-between gap-2">
-      <span class="text-sm text-muted-foreground">{{ formatDate(row.date) }}</span>
-      <AssignStatusTag :status="row.status" />
-    </div>
-
-    <h2 class="mt-2 text-lg leading-snug font-semibold break-words">{{ row.description }}</h2>
-
-    <div class="mt-1 flex items-baseline justify-between gap-3">
-      <p
-        class="font-mono text-3xl font-semibold tabular-nums"
-        :aria-label="`${isCredit ? 'Credit' : 'Charge'} ${formatCents(Math.abs(row.amountCents))}`"
-      >
-        {{ formatCents(row.amountCents) }}
-      </p>
-      <span v-if="row.cardLast4" class="font-mono text-sm text-muted-foreground"
-        >••{{ row.cardLast4 }}</span
-      >
-    </div>
-
-    <div v-if="categoryName" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-      <span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs">
-        <PhTag class="size-3.5" aria-hidden="true" />{{ categoryName }}
-      </span>
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="text-lg leading-snug font-semibold break-words">{{ row.description }}</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          {{ formatDate(row.date)
+          }}<template v-if="row.cardLast4">
+            · <span class="font-mono">••{{ row.cardLast4 }}</span></template
+          >
+        </p>
+      </div>
+      <div class="flex shrink-0 flex-col items-end gap-1.5">
+        <p
+          class="font-mono text-2xl font-semibold tabular-nums"
+          :aria-label="`${isCredit ? 'Credit' : 'Charge'} ${formatCents(Math.abs(row.amountCents))}`"
+        >
+          {{ formatCents(row.amountCents) }}
+        </p>
+        <AssignStatusTag :status="row.status" />
+      </div>
     </div>
 
     <p v-if="owners" class="mt-2 text-sm">
@@ -140,7 +129,7 @@ const drag = ref<HTMLElement | null>(null)
       <p v-else class="mt-1 text-muted-foreground">That purchase isn’t assigned yet.</p>
     </div>
 
-    <div class="mt-4 space-y-3">
+    <div class="mt-4 space-y-3 border-t pt-4">
       <Button
         v-if="row.status === 'suggested'"
         type="button"
@@ -151,38 +140,29 @@ const drag = ref<HTMLElement | null>(null)
         <PhCheck weight="bold" aria-hidden="true" />
         Accept suggestion
       </Button>
+      <h3 class="text-sm font-medium">Assign to</h3>
       <ShareControl
         :participants="participants"
         :amount-cents="row.amountCents"
         :current="row.shares"
         @assign="(a) => emit('assign', a)"
-      />
-      <div class="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          aria-keyshortcuts="c"
-          @click="emit('chooseCategory')"
-        >
-          <PhTag aria-hidden="true" />
-          {{ categoryName ? 'Change category' : 'Category' }}
-        </Button>
-        <Button
-          v-if="row.status === 'skipped'"
-          type="button"
-          variant="outline"
-          @click="emit('unskip')"
-        >
-          Bring back
-        </Button>
-        <Button v-else type="button" variant="outline" aria-keyshortcuts="s" @click="emit('skip')">
-          <PhSkipForward aria-hidden="true" />
-          Skip
-        </Button>
-      </div>
+      >
+        <template #aside>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-keyshortcuts="c"
+            @click="emit('chooseCategory')"
+          >
+            <PhTag aria-hidden="true" />
+            {{ categoryName ?? 'Category' }}
+          </Button>
+        </template>
+      </ShareControl>
     </div>
 
-    <div class="mt-4 flex justify-between border-t pt-3">
+    <div class="mt-4 flex items-center justify-between border-t pt-3">
       <Button
         type="button"
         variant="ghost"
@@ -192,9 +172,22 @@ const drag = ref<HTMLElement | null>(null)
       >
         <PhCaretLeft aria-hidden="true" />Previous
       </Button>
-      <Button type="button" variant="ghost" size="sm" :disabled="!hasNext" @click="emit('next')">
-        Next<PhCaretRight aria-hidden="true" />
-      </Button>
+      <div class="flex items-center gap-2">
+        <Button
+          v-if="row.status === 'skipped'"
+          type="button"
+          variant="ghost"
+          @click="emit('unskip')"
+        >
+          Bring back
+        </Button>
+        <Button v-else type="button" variant="ghost" aria-keyshortcuts="s" @click="emit('skip')">
+          Skip
+        </Button>
+        <Button type="button" :disabled="!hasNext" @click="emit('next')">
+          Next<PhArrowRight aria-hidden="true" />
+        </Button>
+      </div>
     </div>
   </article>
 </template>
