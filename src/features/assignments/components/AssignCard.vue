@@ -82,7 +82,10 @@ const drag = ref<HTMLElement | null>(null)
     @pointerup="swipe.up"
     @pointercancel="swipe.cancel"
   >
-    <div class="text-sm text-muted-foreground">{{ formatDate(row.date) }}</div>
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-sm text-muted-foreground">{{ formatDate(row.date) }}</span>
+      <AssignStatusTag :status="row.status" />
+    </div>
 
     <h2 class="mt-2 text-lg leading-snug font-semibold break-words">{{ row.description }}</h2>
 
@@ -94,7 +97,6 @@ const drag = ref<HTMLElement | null>(null)
     </p>
 
     <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
-      <AssignStatusTag :status="row.status" />
       <span v-if="row.cardLast4" class="font-mono text-muted-foreground"
         >••{{ row.cardLast4 }}</span
       >
