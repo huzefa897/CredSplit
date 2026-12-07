@@ -16,9 +16,11 @@ const props = defineProps<{
   amountCents: number | null
   current: ShareHolding[]
   disabled?: boolean
+  // The parent shows the split view itself (the card flips); the link then only says so.
+  externalSplit?: boolean
 }>()
 
-const emit = defineEmits<{ assign: [allocation: Allocation] }>()
+const emit = defineEmits<{ assign: [allocation: Allocation]; split: [] }>()
 
 // True while the split-by-shares view is showing (the card hides its own footer then).
 const splitting = defineModel<boolean>('splitting', { default: false })
@@ -91,7 +93,7 @@ const isCombined = computed(
           variant="link"
           size="sm"
           class="px-0"
-          @click="splitting = true"
+          @click="externalSplit ? emit('split') : (splitting = true)"
         >
           Split by shares
         </Button>

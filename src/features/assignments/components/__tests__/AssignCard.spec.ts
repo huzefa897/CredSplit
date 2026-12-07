@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import AssignCard from '@/features/assignments/components/AssignCard.vue'
 import type { AssignedRow } from '@/features/assignments/types/assignment'
@@ -51,7 +51,7 @@ describe('AssignCard', () => {
 
   it('offers to accept a suggestion, drawn dashed with its word', async () => {
     const wrapper = mountCard(suggested)
-    expect(wrapper.classes()).toContain('border-dashed')
+    expect(wrapper.get('.face').classes()).toContain('border-dashed')
     expect(wrapper.text()).toContain('Suggested')
     expect(wrapper.text()).toContain('from the card’s default')
     await wrapper
@@ -152,18 +152,28 @@ describe('AssignCard', () => {
     expect(wrapper.emitted('chooseOwner')).toHaveLength(1)
   })
 
-  it('flips to the split view, with its own Back and Apply, and Back returns', async () => {
+  it('flips the whole card to the split view and back', async () => {
+    vi.useFakeTimers()
     const wrapper = mountCard(unassigned)
-    const button = (label: string) =>
-      wrapper.findAll('button').find((b) => b.text().startsWith(label))
-    await button('Split by shares')!.trigger('click')
-    expect(wrapper.text()).toContain('Member')
-    expect(wrapper.text()).toContain('shares total')
-    expect(button('Next')).toBeUndefined()
-    expect(button('Apply split')).toBeDefined()
-    await button('Back')!.trigger('click')
-    expect(button('Next')).toBeDefined()
-    expect(wrapper.text()).not.toContain('Member')
+    const faces = () => wrapper.findAll('.face')
+    expect(faces()).toHaveLength(1)
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Split by shares')!
+      .trigger('click')
+    expect(faces()).toHaveLength(2)
+    expect(faces()[0]!.attributes('inert')).toBeDefined() // the front is out of reach
+    expect(faces()[1]!.attributes('inert')).toBeUndefined()
+    expect(faces()[1]!.text()).toContain('Member')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Back')!
+      .trigger('click')
+    expect(faces()[0]!.attributes('inert')).toBeUndefined()
+    vi.advanceTimersByTime(600)
+    await wrapper.vm.$nextTick()
+    expect(faces()).toHaveLength(1)
+    vi.useRealTimers()
   })
 
   it('shows the total shares and what they allocate', async () => {
