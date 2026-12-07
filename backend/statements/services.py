@@ -646,9 +646,15 @@ def reprocess(statement, actor, version: int) -> Statement:
         return statement
 
 
-def set_participants(statement, actor, version: int, member_ids) -> Statement:
+def set_participants(
+    statement, actor, version: int, member_ids, resolution: dict | None = None
+) -> Statement:
     """Choose who shares this statement. Verified statements only; any of the group's members
-    (inactive ones too), at least one. Changeable until it is finalised."""
+    (inactive ones too), at least one. Changeable until it is finalised. A member who already
+    holds shares can only be removed with a `resolution` for those shares (A10, S5):
+    {"mode": "give", "memberId": ...} or {"mode": "unassign"}; see assignments.services."""
+    from assignments import services as assignments  # noqa: PLC0415 (it imports this module)
+
     ids = {str(m) for m in member_ids}
     if not ids:
         raise ValidationError({"memberIds": ["Choose at least one member."]})
@@ -667,13 +673,15 @@ def set_participants(statement, actor, version: int, member_ids) -> Statement:
         if len(members) != len(ids):
             raise ValidationError({"memberIds": ["Choose members of this group."]})
         keep = {m.pk for m in members}
-        statement.participants.exclude(member_id__in=keep).delete()
         have = set(statement.participants.values_list("member_id", flat=True))
+        assignments.resolve_removed_members(statement, actor, have - keep, keep, resolution)
+        statement.participants.exclude(member_id__in=keep).delete()
         StatementParticipant.objects.bulk_create(
             StatementParticipant(statement=statement, member_id=pk) for pk in keep - have
         )
         statement.version += 1
         statement.save(update_fields=["version", "updated_at"])
+        assignments.rebuild_suggestions(statement, actor)
         return statement
 
 
