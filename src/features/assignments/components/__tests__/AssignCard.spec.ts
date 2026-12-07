@@ -151,4 +151,31 @@ describe('AssignCard', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(wrapper.emitted('chooseOwner')).toHaveLength(1)
   })
+
+  it('flips to the split view, with its own Back and Apply, and Back returns', async () => {
+    const wrapper = mountCard(unassigned)
+    const button = (label: string) =>
+      wrapper.findAll('button').find((b) => b.text().startsWith(label))
+    await button('Split by shares')!.trigger('click')
+    expect(wrapper.text()).toContain('Member')
+    expect(wrapper.text()).toContain('shares total')
+    expect(button('Next')).toBeUndefined()
+    expect(button('Apply split')).toBeDefined()
+    await button('Back')!.trigger('click')
+    expect(button('Next')).toBeDefined()
+    expect(wrapper.text()).not.toContain('Member')
+  })
+
+  it('shows the total shares and what they allocate', async () => {
+    const wrapper = mountCard(unassigned)
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Split by shares')!
+      .trigger('click')
+    await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
+    await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
+    await wrapper.get('[aria-label="More shares for Bea"]').trigger('click')
+    expect(wrapper.text()).toContain('3 shares total')
+    expect(wrapper.text()).toContain('$45.90 allocated')
+  })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { PhArrowBendUpLeft, PhArrowRight, PhCaretLeft, PhCheck, PhTag } from '@phosphor-icons/vue'
 
 import { Button } from '@/shared/ui/button'
@@ -57,6 +57,13 @@ const refundAllocation = computed<Allocation | null>(() => {
 })
 
 const drag = ref<HTMLElement | null>(null)
+
+// The card flips to the split-by-shares view; a new card starts back on the quick buttons.
+const splitting = ref(false)
+watch(
+  () => props.row.id,
+  () => (splitting.value = false),
+)
 </script>
 
 <template>
@@ -96,7 +103,7 @@ const drag = ref<HTMLElement | null>(null)
       </div>
     </div>
 
-    <p v-if="owners" class="mt-2 text-sm">
+    <p v-if="owners && !splitting" class="mt-2 text-sm">
       <span class="text-muted-foreground">
         {{ row.status === 'suggested' ? 'Suggested for' : 'Owner' }}:
       </span>
@@ -107,7 +114,7 @@ const drag = ref<HTMLElement | null>(null)
     </p>
 
     <div
-      v-if="refundOf"
+      v-if="refundOf && !splitting"
       class="mt-3 rounded-lg border border-dashed border-warning bg-warning-subtle p-3 text-sm"
       data-testid="refund-hint"
     >
@@ -131,7 +138,7 @@ const drag = ref<HTMLElement | null>(null)
 
     <div class="mt-4 space-y-3 border-t pt-4">
       <Button
-        v-if="row.status === 'suggested'"
+        v-if="row.status === 'suggested' && !splitting"
         type="button"
         class="w-full"
         aria-keyshortcuts="a"
@@ -140,8 +147,9 @@ const drag = ref<HTMLElement | null>(null)
         <PhCheck weight="bold" aria-hidden="true" />
         Accept suggestion
       </Button>
-      <h3 class="text-sm font-medium">Assign to</h3>
+      <h3 v-if="!splitting" class="text-sm font-medium">Assign to</h3>
       <ShareControl
+        v-model:splitting="splitting"
         :participants="participants"
         :amount-cents="row.amountCents"
         :current="row.shares"
@@ -162,7 +170,7 @@ const drag = ref<HTMLElement | null>(null)
       </ShareControl>
     </div>
 
-    <div class="mt-4 flex items-center justify-between border-t pt-3">
+    <div v-if="!splitting" class="mt-4 flex items-center justify-between border-t pt-3">
       <Button
         type="button"
         variant="ghost"
