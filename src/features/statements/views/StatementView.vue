@@ -22,10 +22,11 @@ import CorrectionLog from '@/features/statements/components/CorrectionLog.vue'
 import NewCardsPrompt from '@/features/statements/components/NewCardsPrompt.vue'
 import ReprocessConfirm from '@/features/statements/components/ReprocessConfirm.vue'
 import ParticipantPicker from '@/features/statements/components/ParticipantPicker.vue'
+import ParticipantResolutionDialog from '@/features/statements/components/ParticipantResolutionDialog.vue'
 import StatementStatusTag from '@/features/statements/components/StatementStatusTag.vue'
 import StatementSummary from '@/features/statements/components/StatementSummary.vue'
 import UnmatchedLines from '@/features/statements/components/UnmatchedLines.vue'
-import { Button } from '@/shared/ui/button'
+import { Button, buttonVariants } from '@/shared/ui/button'
 import AppLayout from '@/shared/layouts/AppLayout.vue'
 import { useStatementReview } from '@/features/statements/composables/useStatementReview'
 import { formatDate } from '@/shared/utils/dates'
@@ -35,6 +36,12 @@ const route = useRoute()
 const router = useRouter()
 
 const id = computed(() => String(route.params.id))
+const peopleNames = computed(() =>
+  members.value
+    .filter((m) => statement.value?.participantIds.includes(m.id))
+    .map((m) => m.name)
+    .join(', '),
+)
 const rowTable = ref<InstanceType<typeof RowTable> | null>(null)
 const unmatched = ref<InstanceType<typeof UnmatchedLines> | null>(null)
 
@@ -67,6 +74,9 @@ const {
   changeKind,
   saveTotals,
   saveParticipants,
+  resolveShares,
+  changingPeople,
+  resolving,
   saveCard,
   viewPdf,
   reprocess,
@@ -231,7 +241,7 @@ const {
 
       <template v-if="isVerified">
         <section
-          v-if="!statement.participantIds.length"
+          v-if="!statement.participantIds.length || changingPeople"
           class="mb-6"
           aria-labelledby="people-heading"
         >
@@ -242,10 +252,52 @@ const {
             :members="members"
             :selected-ids="statement.participantIds"
             :busy="busy"
-            :error="formError"
-            @save="saveParticipants"
+            :error="resolving ? null : formError"
+            @save="(ids) => saveParticipants(ids)"
           />
+          <Button
+            v-if="changingPeople"
+            class="mt-2"
+            variant="ghost"
+            size="sm"
+            @click="changingPeople = false"
+          >
+            Cancel
+          </Button>
         </section>
+        <section v-else class="mb-6" aria-labelledby="people-heading">
+          <h2 id="people-heading" class="mb-1 font-semibold">People</h2>
+          <p class="mb-3 text-sm text-muted-foreground" data-testid="people">
+            {{ peopleNames }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <RouterLink
+              :class="buttonVariants()"
+              :to="{ name: 'assign', params: { id: statement.id } }"
+              data-testid="assign-link"
+            >
+              Assign transactions
+            </RouterLink>
+            <Button variant="outline" :disabled="busy" @click="changingPeople = true">
+              Change people
+            </Button>
+          </div>
+        </section>
+        <ParticipantResolutionDialog
+          v-if="resolving"
+          :open="true"
+          :holders="
+            resolving.holders.map((h) => ({
+              ...h,
+              name: members.find((m) => m.id === h.memberId)?.name ?? 'Someone who left',
+            }))
+          "
+          :remaining="members.filter((m) => resolving?.ids.includes(m.id))"
+          :busy="busy"
+          :error="formError"
+          @resolve="resolveShares"
+          @cancel="resolving = null"
+        />
         <section v-if="newCards.length" class="mb-6" aria-labelledby="cards-heading">
           <h2 id="cards-heading" class="mb-1 font-semibold">New cards</h2>
           <p class="mb-3 text-sm text-muted-foreground">

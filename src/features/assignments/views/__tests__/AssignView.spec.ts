@@ -134,6 +134,29 @@ describe('AssignView', () => {
     expect(view.text()).toContain('Not saved')
   })
 
+  it('looks for suggestions on first opening, and again on request', async () => {
+    const view = await mountView()
+    expect(assignmentService.suggest).toHaveBeenCalledTimes(1)
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Update suggestions')!
+      .trigger('click')
+    await flushPromises()
+    expect(assignmentService.suggest).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not suggest again on a statement already being assigned', async () => {
+    vi.mocked(assignmentService.state).mockResolvedValue({
+      progress: { total: 4, assigned: 1, suggested: 0, skipped: 0, unassigned: 3 },
+      canUndo: true,
+      canRedo: false,
+      status: 'assigning',
+      version: 1,
+    })
+    await mountView()
+    expect(assignmentService.suggest).not.toHaveBeenCalled()
+  })
+
   it('shows a suggestions banner and accepts them all', async () => {
     const view = await mountView()
     expect(view.get('[data-testid=suggestions-banner]').text()).toContain(

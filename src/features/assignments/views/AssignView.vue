@@ -276,7 +276,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         >
       </div>
 
-      <div class="mb-4 flex gap-1" role="group" aria-label="View">
+      <div class="mb-4 flex flex-wrap items-center gap-1" role="group" aria-label="View">
         <Button
           size="sm"
           :variant="mode === 'cards' ? 'default' : 'outline'"
@@ -292,6 +292,9 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           @click="setMode('list')"
         >
           <PhListBullets aria-hidden="true" />List
+        </Button>
+        <Button class="ml-auto" size="sm" variant="ghost" @click="session.refreshSuggestions()">
+          Update suggestions
         </Button>
       </div>
 

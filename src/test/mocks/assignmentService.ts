@@ -109,6 +109,8 @@ export function resetAssignmentService() {
   ] as const) {
     assignmentService[name].mockReset().mockResolvedValue(result([]))
   }
+  // Suggesting is not on the undo stack, so it leaves canUndo as it was.
+  assignmentService.suggest.mockReset().mockResolvedValue(result([], { canUndo: false }))
   assignmentService.categories.mockReset().mockResolvedValue(testCategories)
   assignmentService.createCategory
     .mockReset()

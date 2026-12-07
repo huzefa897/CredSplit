@@ -59,6 +59,11 @@ export function useAssignSession(id: Ref<string>) {
     await store.load(id.value, s.participantIds)
     if (store.status === 'error') loadError.value = store.error
     loading.value = false
+    // Card defaults may have been answered after the people were chosen: on first opening a
+    // statement nobody has started on, suggest again (suggestions never count until accepted).
+    if (store.status === 'ready' && store.statementStatus === 'verified' && !blocked.value) {
+      await store.suggest()
+    }
   }
 
   // --- the card in focus -------------------------------------------------------------------
@@ -166,6 +171,7 @@ export function useAssignSession(id: Ref<string>) {
   }
 
   const acceptAll = () => store.acceptSuggestions()
+  const refreshSuggestions = () => store.suggest()
 
   return {
     store,
@@ -191,5 +197,6 @@ export function useAssignSession(id: Ref<string>) {
     accept,
     setCategory,
     acceptAll,
+    refreshSuggestions,
   }
 }

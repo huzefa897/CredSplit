@@ -124,6 +124,63 @@ describe('StatementView after verification', () => {
     expect(statementService.setParticipants).toHaveBeenCalled()
   })
 
+  describe('once people are chosen', () => {
+    const chosen = { ...testStatementDetail, participantIds: ['m-owner', 'm-alex'] }
+
+    it('names them and links to assigning', async () => {
+      vi.mocked(statementService.get).mockResolvedValue(chosen)
+      const view = await mountView()
+      expect(view.get('[data-testid="people"]').text()).toContain('Alex')
+      await view.get('[data-testid="assign-link"]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('assign'))
+    })
+
+    it('asks what to do with the transactions of a person being removed, then sends the choice', async () => {
+      vi.mocked(statementService.get).mockResolvedValue(chosen)
+      vi.mocked(statementService.setParticipants)
+        .mockRejectedValueOnce(
+          new ApiError(
+            'conflict',
+            'x',
+            'members_hold_shares',
+            {},
+            {
+              holders: [{ memberId: 'm-alex', rows: 3 }],
+            },
+          ),
+        )
+        .mockResolvedValueOnce(chosen)
+      const view = await mountView()
+      await view
+        .findAll('button')
+        .find((b) => b.text() === 'Change people')!
+        .trigger('click')
+      const box = view
+        .findAll('input[type=checkbox]')
+        .find((b) => (b.element as HTMLInputElement).value === 'm-alex')!
+      await box.setValue(false)
+      await view
+        .findAll('button')
+        .find((b) => b.text() === 'Save people')!
+        .trigger('click')
+      await flushPromises()
+
+      expect(document.body.textContent).toContain('Who takes over their transactions?')
+      expect(document.body.textContent).toContain('Alex: 3 transactions')
+      const remove = [...document.body.querySelectorAll('[role="dialog"] button')].find(
+        (b) => b.textContent === 'Remove them',
+      ) as HTMLButtonElement
+      remove.click()
+      await flushPromises()
+
+      expect(statementService.setParticipants).toHaveBeenLastCalledWith('s-1', 1, ['m-owner'], {
+        mode: 'give',
+        memberId: 'm-owner',
+      })
+      expect(document.body.textContent).not.toContain('Who takes over')
+    })
+  })
+
   it('opens the kept PDF from a temporary link, in a window opened by the click itself', async () => {
     const tab = { opener: 'x', location: { href: '' }, close: vi.fn() }
     const open = vi.spyOn(window, 'open').mockReturnValue(tab as unknown as Window)
