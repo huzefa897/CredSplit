@@ -8,7 +8,11 @@ defineProps<{ state: SaveState }>()
 </script>
 
 <template>
-  <p class="flex min-h-5 items-center gap-1 text-xs" role="status" aria-live="polite">
+  <p
+    class="flex min-h-5 min-w-24 shrink-0 items-center justify-end gap-1 text-xs"
+    role="status"
+    aria-live="polite"
+  >
     <template v-if="state === 'saving'">
       <PhCircleNotch class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
       Saving…

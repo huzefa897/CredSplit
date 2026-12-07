@@ -327,10 +327,9 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         </div>
       </div>
 
-      <div class="mb-4 flex items-end justify-between gap-3">
-        <ProgressBar class="min-w-0 flex-1" :progress="store.progress" />
-        <SavedIndicator :state="store.saveState" />
-      </div>
+      <ProgressBar class="mb-4" :progress="store.progress">
+        <template #status><SavedIndicator :state="store.saveState" /></template>
+      </ProgressBar>
 
       <div
         v-if="store.progress.total > 0 && store.progress.assigned === store.progress.total"
