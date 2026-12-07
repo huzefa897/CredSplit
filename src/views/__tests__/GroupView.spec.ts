@@ -203,3 +203,31 @@ describe('GroupView', () => {
     })
   })
 })
+
+describe('GroupView editing in place', () => {
+  it('turns the title and time zone into fields where they are, with Save and Cancel in the bar', async () => {
+    const view = await mountView()
+    await buttonByText(view, 'Edit group').trigger('click')
+
+    expect(view.find('h1').exists()).toBe(false)
+    expect((view.get('#group-name').element as HTMLInputElement).value).toBe('Flat 12')
+    expect(view.find('#group-time-zone').exists()).toBe(true)
+    const labels = view
+      .get('[role="toolbar"]')
+      .findAll('button')
+      .map((b) => b.text())
+    expect(labels).toEqual(['Back', 'Cancel', 'Save changes'])
+
+    await buttonByText(view, 'Cancel').trigger('click')
+    expect(view.get('h1').text()).toBe('Flat 12')
+    expect(view.find('#group-name').exists()).toBe(false)
+  })
+
+  it('puts the add-member field right under the members while editing', async () => {
+    const view = await mountView()
+    await buttonByText(view, 'Edit group').trigger('click')
+
+    expect(view.find('#new-member-name').exists()).toBe(true)
+    expect(view.find('section.rounded-lg.border form').exists()).toBe(false)
+  })
+})

@@ -79,7 +79,7 @@ On a phone each transaction is a small card under a day heading (`Tue, 11 Aug`),
 
 ## The group page
 
-The group's actions sit in the pinned bar where the nav is: the curved Back arrow (to Groups), Edit group and Archive (Restore group for an archived group). The members' own actions (rename, deactivate, delete) and the add-member field only appear while Edit group is on. Uploading a statement is not here: it starts from Create.
+The group's actions sit in the pinned bar where the nav is: the curved Back arrow (to Groups), Edit group and Archive (Restore group for an archived group). Edit group edits in place, with no panel or dialog: the title and time zone become fields where they are, the members' rename, deactivate and delete icons appear, and an add-member field sits right under the list; while editing, the bar shows Cancel and Save changes next to Back. Uploading a statement is not here: it starts from Create.
 
 ## The Statements page
 

@@ -20,7 +20,7 @@ defineExpose({ reset: () => (name.value = '') })
 
 <template>
   <form class="space-y-2" @submit.prevent="submit">
-    <label class="text-sm font-medium" for="new-member-name">Add a member</label>
+    <label class="sr-only" for="new-member-name">Add a member</label>
     <div class="flex gap-2">
       <input
         id="new-member-name"
@@ -28,7 +28,7 @@ defineExpose({ reset: () => (name.value = '') })
         class="field min-w-0 flex-1"
         maxlength="60"
         autocomplete="off"
-        placeholder="Name"
+        placeholder="Add a member"
       />
       <Button type="submit" :disabled="busy || !name.trim()">Add</Button>
     </div>

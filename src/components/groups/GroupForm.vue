@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import { Button } from '@/components/ui/button'
+import { timeZoneOptions } from '@/utils/timeZones'
 
 const props = defineProps<{
   submitLabel: string
@@ -17,13 +18,7 @@ const emit = defineEmits<{ submit: [value: { name: string; timeZone: string }]; 
 const name = ref(props.initialName ?? '')
 const timeZone = ref(props.initialTimeZone)
 
-const zones = (() => {
-  // Not in every TypeScript lib yet; every current browser has it.
-  const all = (
-    Intl as unknown as { supportedValuesOf(key: 'timeZone'): string[] }
-  ).supportedValuesOf('timeZone')
-  return all.includes(props.initialTimeZone) ? all : [props.initialTimeZone, ...all]
-})()
+const zones = timeZoneOptions(props.initialTimeZone)
 
 function submit() {
   emit('submit', { name: name.value.trim(), timeZone: timeZone.value })

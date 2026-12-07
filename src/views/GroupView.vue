@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { PhArchive, PhArrowCounterClockwise, PhPencilSimple } from '@phosphor-icons/vue'
+import {
+  PhArchive,
+  PhArrowCounterClockwise,
+  PhCheck,
+  PhPencilSimple,
+  PhX,
+} from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -9,7 +15,6 @@ import SkeletonLines from '@/components/common/SkeletonLines.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
 import BackBar from '@/components/layout/BackBar.vue'
 import AddMemberForm from '@/components/groups/AddMemberForm.vue'
-import GroupForm from '@/components/groups/GroupForm.vue'
 import CardList from '@/components/groups/CardList.vue'
 import MemberList from '@/components/groups/MemberList.vue'
 import StatementList from '@/components/statements/StatementList.vue'
@@ -20,6 +25,7 @@ import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
 import { useStatementsStore } from '@/stores/statements'
+import { timeZoneOptions } from '@/utils/timeZones'
 
 const groupsStore = useGroupsStore()
 const meStore = useMeStore()
@@ -31,6 +37,22 @@ const groupId = computed(() => String(route.params.id))
 const group = computed(() => groupsStore.current)
 
 const editing = ref(false)
+// What is typed while the group is edited in place; it replaces the title and time zone.
+const nameDraft = ref('')
+const zoneDraft = ref('')
+const zones = computed(() => timeZoneOptions(zoneDraft.value || group.value?.timeZone || 'UTC'))
+
+function startEditing() {
+  nameDraft.value = group.value?.name ?? ''
+  zoneDraft.value = group.value?.timeZone ?? ''
+  groupError.value = null
+  editing.value = true
+}
+
+function stopEditing() {
+  editing.value = false
+  groupError.value = null
+}
 const confirmingArchive = ref(false)
 const busy = ref(false)
 const busyMemberId = ref<string | null>(null)
@@ -156,13 +178,31 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
           <PhArrowCounterClockwise class="size-5" aria-hidden="true" />
           Restore group
         </Button>
+        <template v-else-if="editing">
+          <Button
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+            variant="ghost"
+            @click="stopEditing"
+          >
+            <PhX class="size-5" aria-hidden="true" />
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="group-edit"
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs text-primary"
+            variant="ghost"
+            :disabled="busy || !nameDraft.trim()"
+          >
+            <PhCheck class="size-5" aria-hidden="true" />
+            Save changes
+          </Button>
+        </template>
         <template v-else>
           <Button
             class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
-            :class="editing ? 'bg-accent text-primary' : ''"
             variant="ghost"
-            :aria-pressed="editing"
-            @click="editing = !editing"
+            @click="startEditing"
           >
             <PhPencilSimple class="size-5" aria-hidden="true" />
             Edit group
@@ -191,34 +231,43 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
     </div>
 
     <template v-else-if="group && group.id === groupId">
-      <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="truncate text-2xl font-semibold tracking-tight">{{ group.name }}</h1>
-          <p class="text-sm text-muted-foreground">
-            Time zone: {{ group.timeZone }}
-            <span v-if="group.isArchived"> · Archived</span>
-          </p>
+      <!-- Edited in place: the title and time zone become fields where they are; Save and Cancel
+           are in the bar below. -->
+      <form
+        v-if="editing"
+        id="group-edit"
+        class="mb-6 animate-rise-in space-y-2"
+        @submit.prevent="saveGroup({ name: nameDraft.trim(), timeZone: zoneDraft })"
+      >
+        <label class="sr-only" for="group-name">Group name</label>
+        <input
+          id="group-name"
+          v-model="nameDraft"
+          class="field w-full text-2xl font-semibold tracking-tight"
+          maxlength="80"
+          required
+          autocomplete="off"
+          placeholder="e.g. Flat 12"
+        />
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+          <label class="shrink-0" for="group-time-zone">Time zone</label>
+          <select id="group-time-zone" v-model="zoneDraft" class="field min-w-0 flex-1">
+            <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
+          </select>
         </div>
+        <p v-if="groupError" class="text-sm text-destructive" role="alert">{{ groupError }}</p>
+      </form>
+      <div v-else class="mb-6 min-w-0">
+        <h1 class="truncate text-2xl font-semibold tracking-tight">{{ group.name }}</h1>
+        <p class="text-sm text-muted-foreground">
+          Time zone: {{ group.timeZone }}
+          <span v-if="group.isArchived"> · Archived</span>
+        </p>
       </div>
 
       <p v-if="groupError && !editing" class="mb-4 text-sm text-destructive" role="alert">
         {{ groupError }}
       </p>
-
-      <section v-if="editing" class="mb-6 animate-rise-in rounded-lg border p-4 sm:p-6">
-        <GroupForm
-          submit-label="Save changes"
-          :initial-name="group.name"
-          :initial-time-zone="group.timeZone"
-          :busy="busy"
-          :error="groupError"
-          @submit="saveGroup"
-          @cancel="((editing = false), (groupError = null))"
-        />
-        <div class="mt-6 border-t pt-6">
-          <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
-        </div>
-      </section>
 
       <h2 class="mb-3 font-semibold">Members</h2>
       <MemberList
@@ -229,6 +278,9 @@ const remove = (id: string) => memberAction(id, () => groupsStore.deleteMember(g
         @set-active="setActive"
         @remove="remove"
       />
+      <div v-if="editing" class="mt-3 animate-rise-in rounded-lg border p-3">
+        <AddMemberForm ref="addMemberForm" :busy="busy" @add="addMember" />
+      </div>
       <p v-if="memberError" class="mt-3 text-sm text-destructive" role="alert">
         {{ memberError }}
       </p>
