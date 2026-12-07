@@ -25,18 +25,21 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
   const selectedIds = ref<string[]>([])
   const chosenGroupId = ref<string | null>(null)
   let epoch = 0
+  // The latest loadGroups call: an earlier one that answers late must not replace it.
+  let groupsRequest = 0
 
   async function loadGroups() {
     const mine = epoch
+    const request = ++groupsRequest
     status.value = 'loading'
     error.value = null
     try {
       const result = await groupService.list(false)
-      if (mine !== epoch) return
+      if (mine !== epoch || request !== groupsRequest) return
       groups.value = result
       status.value = 'ready'
     } catch (err) {
-      if (mine !== epoch) return
+      if (mine !== epoch || request !== groupsRequest) return
       error.value = apiErrorMessage(err)
       status.value = 'error'
     }
