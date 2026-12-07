@@ -1,0 +1,77 @@
+// Who owns each transaction of a statement, in shares (phase 04). Amounts are worked out by the
+// backend from shares; the app never sends one. Money is integer cents.
+export type AssignStatus = 'unassigned' | 'suggested' | 'assigned' | 'skipped'
+
+export const ASSIGN_STATUSES: readonly AssignStatus[] = [
+  'unassigned',
+  'suggested',
+  'assigned',
+  'skipped',
+]
+
+export interface ShareHolding {
+  memberId: string
+  shares: number
+  // This holder's part of the row's amount, in cents (signed like the row).
+  amountCents: number
+}
+
+export interface AssignedRow {
+  id: number
+  position: number
+  date: string
+  transactionDate: string | null
+  description: string
+  amountCents: number
+  kind: string
+  cardLast4: string | null
+  status: AssignStatus
+  // Where a suggestion came from; null otherwise.
+  suggestedBy: 'card_default' | null
+  categoryId: string | null
+  shares: ShareHolding[]
+  // How many times the assignment changed; sent back so a stale write is refused.
+  version: number
+  // The purchase this refund probably reverses (offered, never applied).
+  refundCandidateId: number | null
+}
+
+export interface Category {
+  id: string
+  name: string
+  archived: boolean
+}
+
+export interface Progress {
+  total: number
+  assigned: number
+  suggested: number
+  skipped: number
+  unassigned: number
+}
+
+// "Combined": one share for each participant. A member: all the shares to them. Or any split.
+export type Allocation =
+  { combined: true } | { member: string } | { shares: Record<string, number> }
+
+// What every write answers with: the rows that changed and where things now stand.
+export interface WriteResult {
+  rows: AssignedRow[]
+  progress: Progress
+  canUndo: boolean
+  canRedo: boolean
+  status: string
+  version: number
+}
+
+export interface RowFilters {
+  status?: AssignStatus[]
+  card?: string
+  // A category id, or 'none' for rows without one.
+  category?: string
+  minAmountCents?: number
+  maxAmountCents?: number
+  q?: string
+  from?: string
+  to?: string
+}
