@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 
 import { Button } from '@/shared/ui/button'
-import type { Member } from '@/features/groups/types/group'
+import type { Member } from '@/features/groups'
 
 // Who took part in this statement's spending. Active members start ticked; at least one is needed.
 const props = defineProps<{

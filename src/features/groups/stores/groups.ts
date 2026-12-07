@@ -4,7 +4,7 @@ import { defineStore } from 'pinia'
 import { createSessionScope } from '@/shared/stores/sessionScope'
 import { ApiError, apiErrorMessage } from '@/shared/services/apiError'
 import { groupService } from '@/features/groups/services/group.service'
-import { useAuthStore } from '@/features/auth/stores/auth'
+import { useAuthStore } from '@/features/auth'
 import type {
   CardDefault,
   Group,

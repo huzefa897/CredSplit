@@ -2,7 +2,7 @@
 import { PhCaretRight } from '@phosphor-icons/vue'
 
 import StatementStatusTag from '@/features/statements/components/StatementStatusTag.vue'
-import type { StatementEntry } from '@/features/home/stores/overview'
+import type { StatementEntry } from '@/features/home'
 import { formatDate } from '@/shared/utils/dates'
 
 defineProps<{ entries: StatementEntry[] }>()

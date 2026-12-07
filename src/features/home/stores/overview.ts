@@ -2,12 +2,12 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import { createSessionScope } from '@/shared/stores/sessionScope'
-import { groupService } from '@/features/groups/services/group.service'
-import { statementService } from '@/features/statements/services/statement.service'
-import { useAuthStore } from '@/features/auth/stores/auth'
-import { statementErrorMessage, type LoadStatus } from '@/features/statements/stores/statements'
-import type { Group } from '@/features/groups/types/group'
-import type { Statement } from '@/features/statements/types/statement'
+import { groupService } from '@/features/groups'
+import { statementService } from '@/features/statements'
+import { useAuthStore } from '@/features/auth'
+import { statementErrorMessage, type LoadStatus } from '@/features/statements'
+import type { Group } from '@/features/groups'
+import type { Statement } from '@/features/statements'
 
 export interface StatementEntry {
   statement: Statement

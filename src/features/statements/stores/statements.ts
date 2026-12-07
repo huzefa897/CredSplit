@@ -9,7 +9,7 @@ import {
   UploadRefused,
 } from '@/features/statements/utils/statementErrors'
 import { statementService } from '@/features/statements/services/statement.service'
-import { useAuthStore } from '@/features/auth/stores/auth'
+import { useAuthStore } from '@/features/auth'
 import type {
   NewRow,
   RowChanges,

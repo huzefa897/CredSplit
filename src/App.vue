@@ -2,9 +2,9 @@
 import { watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
-import { useInactivityTimer } from '@/features/auth/composables/useInactivityTimer'
-import { useAuthStore } from '@/features/auth/stores/auth'
-import { useMeStore } from '@/features/auth/stores/me'
+import { useInactivityTimer } from '@/features/auth'
+import { useAuthStore } from '@/features/auth'
+import { useMeStore } from '@/features/auth'
 
 const authStore = useAuthStore()
 const meStore = useMeStore()
