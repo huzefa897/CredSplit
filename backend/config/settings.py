@@ -108,6 +108,7 @@ INSTALLED_APPS = [
     "accounts",
     "statements",
     "groups",
+    "assignments",
 ]
 
 MIDDLEWARE = [
