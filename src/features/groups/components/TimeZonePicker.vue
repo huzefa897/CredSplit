@@ -135,6 +135,7 @@ function onKey(event: KeyboardEvent) {
       <button
         v-if="hidden > 0"
         type="button"
+        @mousedown.prevent
         class="mt-1 flex min-h-11 w-full flex-col items-center gap-0.5 rounded-md text-[11px] font-medium text-primary hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         @click="limit += PAGE"
       >

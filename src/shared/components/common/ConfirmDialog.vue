@@ -46,13 +46,14 @@ const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: []; secondar
           {{ description }}
         </AlertDialogDescription>
         <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <AlertDialogCancel :class="buttonVariants({ variant: 'outline' })">
+          <AlertDialogCancel :class="buttonVariants({ variant: 'outline' })" :disabled="busy">
             Cancel
           </AlertDialogCancel>
           <button
             type="button"
             v-if="secondaryLabel"
             :class="buttonVariants({ variant: 'outline' })"
+            :disabled="busy"
             @click="emit('secondary')"
           >
             {{ secondaryLabel }}

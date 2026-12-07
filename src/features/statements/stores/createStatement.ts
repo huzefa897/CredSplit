@@ -28,7 +28,7 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
   const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
 
   async function loadGroups() {
-    const live = scope.begin()
+    const live = scope.begin('groups')
     status.value = 'loading'
     error.value = null
     try {

@@ -185,7 +185,7 @@ export function useStatementReview(id: Ref<string>, options: ReviewOptions) {
     const groupId = statement.value!.groupId
     return run(async () => {
       try {
-        await store.discard(id.value, groupId)
+        await store.discard(id.value)
       } finally {
         confirmingDiscard.value = false
       }
