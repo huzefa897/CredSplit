@@ -95,7 +95,7 @@ describe('ShareControl', () => {
   it('assigns one person alone or everyone with Combined', async () => {
     const wrapper = mountIt()
     const buttons = wrapper.findAll('[aria-label="Assign to"] button')
-    expect(buttons.map((b) => b.text())).toEqual(['1Alex', '2Bea', 'G Combined'])
+    expect(buttons.map((b) => b.text())).toEqual(['1Alex', '2Bea', 'GCombined'])
     await buttons[1]!.trigger('click')
     await buttons[2]!.trigger('click')
     expect(wrapper.emitted('assign')).toEqual([[{ member: 'm-2' }], [{ combined: true }]])
@@ -109,7 +109,7 @@ describe('ShareControl', () => {
       { memberId: 'm-1', shares: 1, amountCents: 7000 },
       { memberId: 'm-2', shares: 1, amountCents: 7000 },
     ])
-    expect(combined.findAll('[aria-pressed=true]').map((b) => b.text())).toEqual(['G Combined'])
+    expect(combined.findAll('[aria-pressed=true]').map((b) => b.text())).toEqual(['GCombined'])
   })
 
   it('has no Combined button for a statement with one participant', () => {
