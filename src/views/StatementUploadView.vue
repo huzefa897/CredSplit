@@ -26,10 +26,13 @@ const router = useRouter()
 const bank = computed(() => bankById(route.query.bank) ?? bankById('anz'))
 const groupId = computed(() => String(route.params.id))
 
+type SendOptions = { replaces?: string; confirmAccount?: boolean }
+
 const busy = ref(false)
 const { stage, finish } = useReadingStages(busy)
 // The file of the last attempt, so Retry sends it again.
 const lastFile = ref<File | null>(null)
+const lastOptions = ref<SendOptions>({})
 const retryable = ref(true)
 const error = ref<string | null>(null)
 // The file that was refused with a question: asking again sends the same file with the answer.
@@ -37,8 +40,9 @@ const pending = ref<{ file: File; refusal: UploadRefused } | null>(null)
 
 onMounted(() => void meStore.load())
 
-async function send(file: File, options: { replaces?: string; confirmAccount?: boolean } = {}) {
+async function send(file: File, options: SendOptions = {}) {
   lastFile.value = file
+  lastOptions.value = options
   retryable.value = true
   busy.value = true
   error.value = null
@@ -129,7 +133,7 @@ const openExisting = () => {
         :stage="stage"
         :error="error"
         :retryable="retryable && lastFile !== null"
-        @retry="lastFile && send(lastFile)"
+        @retry="lastFile && send(lastFile, lastOptions)"
       />
       <div class="grid grid-cols-2 gap-3" data-testid="file-boxes">
         <UploadDropzone :busy="busy" @select="(file) => send(file)" />

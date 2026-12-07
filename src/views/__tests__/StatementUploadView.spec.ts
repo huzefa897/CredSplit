@@ -112,6 +112,27 @@ describe('StatementUploadView reading card', () => {
     )
   })
 
+  it('keeps the answer to a question when Retry sends the file again', async () => {
+    vi.mocked(statementService.upload)
+      .mockRejectedValueOnce(
+        new ApiError('conflict', 'x', 'same_period', {}, { statementId: 's-9', canReplace: true }),
+      )
+      .mockRejectedValueOnce(new ApiError('network'))
+    const view = await mountView()
+    await choose(view)
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'Replace it')!
+      .trigger('click')
+    await flushPromises()
+
+    await view.get('[role="alert"] button').trigger('click')
+    await vi.waitFor(() => expect(statementService.upload).toHaveBeenCalledTimes(3))
+    expect(vi.mocked(statementService.upload).mock.calls[2]?.[1]).toMatchObject({
+      replaces: 's-9',
+    })
+  })
+
   it('offers no Retry for a file that was refused, only another file', async () => {
     vi.mocked(statementService.upload).mockRejectedValueOnce(
       new ApiError('invalid-request', 'x', 'not_pdf'),

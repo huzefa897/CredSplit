@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
+import { isRetryableError } from '@/services/apiError'
 import { groupService } from '@/services/group.service'
 import { statementService } from '@/services/statement.service'
 import { useAuthStore } from '@/stores/auth'
@@ -23,6 +24,8 @@ export const useOverviewStore = defineStore('overview', () => {
   const entries = ref<StatementEntry[]>([])
   const status = ref<LoadStatus>('idle')
   const error = ref<string | null>(null)
+  // False when retrying can't help (e.g. 401/403), so the views stop retrying on their own.
+  const retryable = ref(true)
 
   // Bumped when the account changes: an answer that started before it is for a previous person.
   let epoch = 0
@@ -37,8 +40,10 @@ export const useOverviewStore = defineStore('overview', () => {
   async function load() {
     const mine = epoch
     const current = ++request
-    status.value = 'loading'
+    // Content already shown stays while it refreshes; only a first load shows the skeleton.
+    if (status.value !== 'ready') status.value = 'loading'
     error.value = null
+    retryable.value = true
     try {
       const found = await groupService.list(false)
       const lists = await Promise.all(found.map((g) => statementService.list(g.id)))
@@ -53,6 +58,7 @@ export const useOverviewStore = defineStore('overview', () => {
       entries.value = []
       groups.value = []
       error.value = statementErrorMessage(err)
+      retryable.value = isRetryableError(err)
       status.value = 'error'
     }
   }
@@ -63,6 +69,7 @@ export const useOverviewStore = defineStore('overview', () => {
     entries.value = []
     status.value = 'idle'
     error.value = null
+    retryable.value = true
   }
 
   watch(
@@ -73,5 +80,5 @@ export const useOverviewStore = defineStore('overview', () => {
     { flush: 'sync' },
   )
 
-  return { groups, entries, status, error, needsAttention, load, clear }
+  return { groups, entries, status, error, retryable, needsAttention, load, clear }
 })

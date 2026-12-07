@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhCheck, PhSignOut } from '@phosphor-icons/vue'
-import { onMounted } from 'vue'
+import { nextTick, onMounted } from 'vue'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/components/common/SkeletonLines.vue'
@@ -20,6 +20,17 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ]
+
+// A radio group is one tab stop; the arrow keys move the choice, as in a native one.
+function onThemeKey(event: KeyboardEvent, index: number) {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const next = THEMES[(index + step + THEMES.length) % THEMES.length]!
+  setPreference(next.value)
+  const group = (event.currentTarget as HTMLElement).parentElement
+  void nextTick(() => group?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
+}
 
 useAutoRetry(
   () => meStore.status,
@@ -68,11 +79,12 @@ onMounted(() => void meStore.load())
       <h2 id="theme-label" class="mb-2 text-sm font-semibold">Appearance</h2>
       <div role="radiogroup" aria-labelledby="theme-label" class="grid grid-cols-3 gap-2">
         <button
-          v-for="theme in THEMES"
+          v-for="(theme, index) in THEMES"
           :key="theme.value"
           type="button"
           role="radio"
           :aria-checked="preference === theme.value"
+          :tabindex="preference === theme.value ? 0 : -1"
           class="flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none"
           :class="
             preference === theme.value
@@ -80,6 +92,7 @@ onMounted(() => void meStore.load())
               : 'border-border-strong glass hover:bg-muted'
           "
           @click="setPreference(theme.value)"
+          @keydown="onThemeKey($event, index)"
         >
           <PhCheck
             v-if="preference === theme.value"
