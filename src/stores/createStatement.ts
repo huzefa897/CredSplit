@@ -86,7 +86,10 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
   // A verified statement takes its people now; one in review is asked on the statement page
   // once it is verified. A failure here is not the upload failing: the page asks again.
   async function shareWith(detail: StatementDetail, groupId: string): Promise<StatementDetail> {
-    if (chosenGroupId.value !== groupId || detail.status !== 'verified') return detail
+    const chosen = chosenGroupId.value === groupId
+    // The choice is used once, so a later upload to the same group never inherits it.
+    chosenGroupId.value = null
+    if (!chosen || detail.status !== 'verified') return detail
     try {
       return await statementService.setParticipants(detail.id, detail.version, selectedIds.value)
     } catch {
@@ -96,13 +99,14 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
 
   async function upload(groupId: string, input: UploadInput): Promise<StatementDetail> {
     const mine = epoch
+    let detail: StatementDetail
     try {
-      const detail = await statementService.upload(groupId, input)
-      if (mine !== epoch) throw new Error('You signed out before this upload finished.')
-      return detail
+      detail = await statementService.upload(groupId, input)
     } catch (err) {
       throw toUploadRefused(err)
     }
+    if (mine !== epoch) throw new Error('You signed out before this upload finished.')
+    return detail
   }
 
   function clear() {

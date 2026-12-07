@@ -120,10 +120,11 @@ describe('StatementUploadView reading card', () => {
       .mockRejectedValueOnce(new ApiError('network'))
     const view = await mountView()
     await choose(view)
-    await view
-      .findAll('button')
-      .find((b) => b.text() === 'Replace it')!
-      .trigger('click')
+    // The question is a dialog rendered in a portal on the body, not inside the view.
+    const replace = Array.from(document.body.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Replace it',
+    )!
+    replace.click()
     await flushPromises()
 
     await view.get('[role="alert"] button').trigger('click')

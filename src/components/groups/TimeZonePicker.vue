@@ -44,6 +44,17 @@ function onFocusOut(event: FocusEvent) {
   if (!root.value?.contains(event.relatedTarget as Node | null)) open.value = false
 }
 
+// Typing after the list was closed (Enter, Escape) opens it again, searching for what was typed.
+function onInput(event: Event) {
+  if (!open.value) {
+    open.value = true
+    limit.value = PAGE
+    query.value = (event as InputEvent).data ?? ''
+    return
+  }
+  query.value = (event.target as HTMLInputElement).value
+}
+
 function onKey(event: KeyboardEvent) {
   if (!open.value) {
     if (event.key === 'ArrowDown') {
@@ -85,7 +96,7 @@ function onKey(event: KeyboardEvent) {
       :placeholder="open ? 'Search time zones' : undefined"
       @focus="show"
       @click="!open && show()"
-      @input="query = ($event.target as HTMLInputElement).value"
+      @input="onInput"
       @keydown="onKey"
     />
     <PhCaretDown

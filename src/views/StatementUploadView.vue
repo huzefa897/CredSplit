@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BackBar from '@/components/layout/BackBar.vue'
@@ -39,6 +39,9 @@ const error = ref<string | null>(null)
 const pending = ref<{ file: File; refusal: UploadRefused } | null>(null)
 
 onMounted(() => void meStore.load())
+// A read that finishes after the person left this page must not pull them back to a statement.
+let left = false
+onBeforeUnmount(() => (left = true))
 
 async function send(file: File, options: SendOptions = {}) {
   lastFile.value = file
@@ -53,7 +56,7 @@ async function send(file: File, options: SendOptions = {}) {
     const detail = await createStore.shareWith(read, groupId.value)
     // A fast read still shows every step done before the page moves on.
     await finish()
-    await router.push(createDoneRoute(detail.id))
+    if (!left) await router.push(createDoneRoute(detail.id))
   } catch (err) {
     if (err instanceof UploadRefused) {
       // A refusal with a code would come again for the same file: the person needs another one.
