@@ -95,4 +95,20 @@ describe('AccountView theme', () => {
     await group.findAll('[role="radio"]')[1]!.trigger('click')
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
+
+  it('moves the choice with the arrow keys and keeps one tab stop', async () => {
+    const view = await mountView()
+    await flushPromises()
+
+    const radios = () => view.get('[role="radiogroup"]').findAll('[role="radio"]')
+    await radios()[1]!.trigger('click')
+    await radios()[1]!.trigger('keydown', { key: 'ArrowRight' })
+
+    expect(radios()[2]!.attributes('aria-checked')).toBe('true')
+    expect(radios().map((r) => r.attributes('tabindex'))).toEqual(['-1', '-1', '0'])
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+    await radios()[2]!.trigger('keydown', { key: 'ArrowRight' })
+    expect(radios()[0]!.attributes('aria-checked')).toBe('true')
+  })
 })

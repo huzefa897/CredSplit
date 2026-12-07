@@ -47,6 +47,7 @@ const others = computed(() => drafts.value.filter((e) => e.statement.status !== 
 useAutoRetry(
   () => overview.status,
   () => void overview.load(),
+  () => overview.retryable,
 )
 
 onMounted(() => void overview.load())

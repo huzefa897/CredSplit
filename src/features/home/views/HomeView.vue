@@ -25,6 +25,7 @@ const GLANCE = 3
 useAutoRetry(
   () => overview.status,
   () => void overview.load(),
+  () => overview.retryable,
 )
 
 onMounted(() => {

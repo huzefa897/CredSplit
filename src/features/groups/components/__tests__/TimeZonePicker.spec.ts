@@ -34,6 +34,17 @@ describe('TimeZonePicker', () => {
     expect(picker.find('[role="listbox"]').exists()).toBe(true)
   })
 
+  it('opens the list again when typing after a choice closed it', async () => {
+    picker = mountPicker()
+    const input = picker.get('input')
+    await input.trigger('focus')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(picker.find('[role="listbox"]').exists()).toBe(false)
+
+    await input.trigger('input', { data: 'L' })
+    expect(picker.find('[role="listbox"]').exists()).toBe(true)
+  })
+
   it('filters as you type, by words, ignoring slashes and underscores', async () => {
     picker = mountPicker()
     await picker.get('input').trigger('focus')

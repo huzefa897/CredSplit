@@ -114,4 +114,28 @@ describe('overview store', () => {
     expect(store.entries).toEqual([])
     expect(store.status).toBe('idle')
   })
+
+  it('keeps the entries it shows while a reload runs', async () => {
+    vi.mocked(groupService.list).mockResolvedValue([testGroup])
+    vi.mocked(statementService.list).mockResolvedValue([testStatement])
+    const store = useOverviewStore()
+    await store.load()
+
+    const reload = store.load()
+    expect(store.status).toBe('ready')
+    expect(store.entries).toHaveLength(1)
+    await reload
+  })
+
+  it('marks a refused account as not retryable, and a network failure as retryable', async () => {
+    const store = useOverviewStore()
+    vi.mocked(groupService.list).mockRejectedValueOnce(new ApiError('forbidden'))
+    await store.load()
+    expect(store.status).toBe('error')
+    expect(store.retryable).toBe(false)
+
+    vi.mocked(groupService.list).mockRejectedValueOnce(new ApiError('network'))
+    await store.load()
+    expect(store.retryable).toBe(true)
+  })
 })

@@ -231,7 +231,7 @@ Settings:
 
 - `types/statement.ts`; `services/statement.service.ts` (multipart upload, row writes, PDF as a blob, parsers for every shape); card calls in `group.service.ts`; fakes in `test/mocks/`.
 - `stores/statements.ts` holds the group's statement list and the current statement. It applies each `StatementDetail` returned by a write, and is cleared on logout.
-- Routes: `/groups/:id/statements/new` (`StatementUploadView`) and `/statements/:id` (`StatementView`, which shows review mode while in review and summary mode once verified).
+- Routes: `/create/:id/files` (`StatementUploadView`) and `/statements/:id` (`StatementView`, which shows review mode while in review and summary mode once verified).
 - `components/statements/`:
   - `UploadDropzone` (with refusal messages per code), `ReplaceDialog`, `DiscardDialog`.
   - `CheckList` (five checks, pass or fail).
