@@ -94,8 +94,9 @@ describe('AssignView', () => {
     expect(assignmentService.acceptSuggestions).toHaveBeenCalled()
   })
 
-  it('does not act on keys while typing or while help is open', async () => {
+  it('does not act on keys while typing or while help is open, and shows no key letters', async () => {
     const view = await mountView()
+    expect(view.find('kbd').exists()).toBe(false)
     press('?')
     await flushPromises()
     expect(document.body.textContent).toContain('Keyboard shortcuts')

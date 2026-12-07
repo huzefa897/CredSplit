@@ -85,9 +85,6 @@ function applyCustom() {
         :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined"
         @click="emit('assign', { member: p.id })"
       >
-        <kbd v-if="i < 9" class="font-mono text-xs text-muted-foreground" aria-hidden="true">{{
-          i + 1
-        }}</kbd>
         <span class="truncate">{{ p.name }}</span>
         <PhCheck v-if="soloOf === p.id" class="ml-auto" weight="bold" aria-hidden="true" />
       </Button>
@@ -102,7 +99,6 @@ function applyCustom() {
         aria-keyshortcuts="g"
         @click="emit('assign', { combined: true })"
       >
-        <kbd class="font-mono text-xs text-muted-foreground" aria-hidden="true">G</kbd>
         <PhUsersThree aria-hidden="true" />
         <span class="truncate">Combined</span>
         <PhCheck v-if="isCombined" class="ml-auto" weight="bold" aria-hidden="true" />

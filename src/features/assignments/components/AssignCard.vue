@@ -165,7 +165,6 @@ const drag = ref<HTMLElement | null>(null)
         >
           <PhTag aria-hidden="true" />
           {{ categoryName ? 'Change category' : 'Category' }}
-          <kbd class="font-mono text-xs text-muted-foreground" aria-hidden="true">C</kbd>
         </Button>
         <Button
           v-if="row.status === 'skipped'"
@@ -178,7 +177,6 @@ const drag = ref<HTMLElement | null>(null)
         <Button v-else type="button" variant="outline" aria-keyshortcuts="s" @click="emit('skip')">
           <PhSkipForward aria-hidden="true" />
           Skip
-          <kbd class="font-mono text-xs text-muted-foreground" aria-hidden="true">S</kbd>
         </Button>
       </div>
     </div>
