@@ -3,14 +3,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import router from '@/router'
-import { authService } from '@/services/auth.service'
-import { meService } from '@/services/me.service'
+import { authService } from '@/features/auth/services/auth.service'
+import { meService } from '@/features/auth/services/me.service'
 import { resetAuthService, signInAs, testUser } from '@/test/mocks/authService'
 import { resetMeService } from '@/test/mocks/meService'
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
-vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
-vi.mock('@/services/me.service', () => import('@/test/mocks/meService'))
+vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
+vi.mock('@/features/auth/services/me.service', () => import('@/test/mocks/meService'))
 
 // A fresh pinia per navigation: the auth store waits for the provider's restored session.
 // force: the shared router may already be on this path from an earlier test.

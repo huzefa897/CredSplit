@@ -6,10 +6,10 @@ import {
   type User,
 } from 'firebase/auth'
 
-import { AuthError, type AuthErrorCode } from '@/services/authErrors'
+import { AuthError, type AuthErrorCode } from '@/features/auth/services/authErrors'
 import { getFirebaseAuth } from '@/services/authProviders/firebase/config'
 import type { AuthProvider, SignInMethod } from '@/services/authProviders/types'
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
 // Firebase Auth. Firebase keeps the session itself (IndexedDB) and restores it asynchronously on
 // load; listen with onAuthStateChanged rather than reading it synchronously.

@@ -14,4 +14,4 @@ globalThis.ResizeObserver ??= class {
 
 // Sign-in lands on home, which asks the backend who is signed in: every test gets the /me fake,
 // so none can reach the API through it. A test that needs the real one uses vi.unmock.
-vi.mock('@/services/me.service', () => import('@/test/mocks/meService'))
+vi.mock('@/features/auth/services/me.service', () => import('@/test/mocks/meService'))

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails if a production build (dist/) contains dev login, which must exist only in the dev server
-# (src/services/devLogin.ts, docs/security.md). Run after `pnpm build`.
+# (src/features/auth/services/devLogin.ts, docs/security.md). Run after `pnpm build`.
 #
 # It looks for the "dev-login-only" marker, which the code carries on purpose (the storage key in
 # devLogin.ts, the data attribute on DevSignInButton.vue), so rewording the UI can't make it pass

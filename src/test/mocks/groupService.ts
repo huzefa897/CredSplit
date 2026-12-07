@@ -1,9 +1,9 @@
 import { vi } from 'vitest'
 
-import type { Group, GroupCard, GroupDetail, Member } from '@/types/group'
+import type { Group, GroupCard, GroupDetail, Member } from '@/features/groups/types/group'
 
 // A fake groupService. Use it with
-//   vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
+//   vi.mock('@/features/groups/services/group.service', () => import('@/test/mocks/groupService'))
 // and call resetGroupService() in beforeEach.
 
 export const testOwnerMember: Member = {

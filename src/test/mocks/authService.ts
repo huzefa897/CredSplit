@@ -1,9 +1,9 @@
 import { vi } from 'vitest'
 
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
 // A fake authService for view, store and router tests. Use it with
-//   vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
+//   vi.mock('@/features/auth/services/auth.service', () => import('@/test/mocks/authService'))
 // and call resetAuthService() in beforeEach. Nothing here touches an auth provider.
 
 export const testUser: AuthUser = { id: 'provider-uid-1', email: 'owner@example.com' }

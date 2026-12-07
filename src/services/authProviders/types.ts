@@ -1,4 +1,4 @@
-import type { AuthUser } from '@/types/auth'
+import type { AuthUser } from '@/features/auth/types/auth'
 
 // The ways a person can sign in. Add one here (e.g. 'microsoft', 'email-link') when a provider
 // supports it, then give it a button on the login page.
