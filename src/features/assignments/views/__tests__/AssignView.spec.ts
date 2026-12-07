@@ -292,7 +292,7 @@ describe('AssignView list', () => {
     expect(view.get('[data-testid=bulk-bar]').text()).toContain('2 selected')
     await view
       .findAll('button')
-      .find((b) => b.attributes('aria-label') === 'Assign…')!
+      .find((b) => b.text() === 'Assign…')!
       .trigger('click')
     await flushPromises()
     const sheet = document.body.querySelector('[role=dialog]')!
@@ -331,7 +331,7 @@ describe('AssignView list', () => {
     await view.get('[aria-label="Select SHOP 2"]').trigger('click')
     await view
       .findAll('button')
-      .find((b) => b.attributes('aria-label') === 'Skip')!
+      .find((b) => b.text() === 'Skip')!
       .trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('Skip 1 transaction?')

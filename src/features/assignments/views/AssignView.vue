@@ -271,14 +271,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
 
       <!-- One line: which transactions on the left, how to view them on the right; each is a
            single joined control with a clear division, the way the nav is. -->
-      <div
-        class="mb-4 flex items-center justify-between gap-2"
-        :class="
-          mode === 'list' && count > 0
-            ? 'sticky top-2 z-10 -mx-1 rounded-lg bg-background p-1 shadow-sm'
-            : ''
-        "
-      >
+      <div class="mb-4 flex items-center justify-between gap-2">
         <div
           v-if="mode === 'cards'"
           class="inline-flex overflow-hidden rounded-lg border bg-card"
@@ -297,14 +290,17 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
             {{ d.label }}
           </Button>
         </div>
-        <BulkBar
+        <Button
           v-else
-          :count="count"
-          @assign="bulkOwnerOpen = true"
-          @category="bulkCategoryOpen = true"
-          @skip="pending = { kind: 'skip' }"
-          @clear="list.clearSelection()"
-        />
+          type="button"
+          size="sm"
+          variant="outline"
+          class="min-h-11 sm:min-h-9"
+          :disabled="list.filtered.value.length === 0 || count === list.filtered.value.length"
+          @click="list.selectAllMatching()"
+        >
+          Select all {{ list.filtered.value.length }}
+        </Button>
         <div
           class="inline-flex overflow-hidden rounded-lg border bg-card"
           role="group"
@@ -385,24 +381,14 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           :categories="store.activeCategories"
           @change="list.setFilters"
         />
-        <p class="mb-3 text-sm text-muted-foreground">
-          <template v-if="count === 0">
-            {{ list.filtered.value.length }} of {{ store.rows.length }} transactions. Tick rows to
-            change them together.
-          </template>
-          <template v-else>
-            {{ count }} of {{ list.filtered.value.length }} ticked.
-            <Button
-              v-if="count < list.filtered.value.length"
-              type="button"
-              size="sm"
-              variant="ghost"
-              @click="list.selectAllMatching()"
-            >
-              Select all {{ list.filtered.value.length }}
-            </Button>
-          </template>
-        </p>
+        <BulkBar
+          class="sticky top-2 z-10 mb-3 shadow-sm"
+          :count="count"
+          @assign="bulkOwnerOpen = true"
+          @category="bulkCategoryOpen = true"
+          @skip="pending = { kind: 'skip' }"
+          @clear="list.clearSelection()"
+        />
         <AssignmentList
           :rows="list.shown.value"
           :selected="list.selected.value"
