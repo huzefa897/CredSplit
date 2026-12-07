@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button'
 import type { Category } from '@/features/assignments/types/assignment'
 
 // Pick a category, separately from who owns the transaction. Three show at first and "See more"
-// opens the rest (with "No category"); "Manage categories" sits on the heading's line.
+// opens the rest; tapping the chosen one again clears it. "Manage categories" sits on the heading's line.
 const props = defineProps<{
   categories: Category[]
   selectedId: string | null
@@ -46,7 +46,7 @@ const collapsible = computed(() => props.categories.length > SHOWN + 1)
           class="w-full justify-start"
           :class="selectedId === c.id ? 'border-primary bg-primary-subtle' : ''"
           :aria-pressed="selectedId === c.id"
-          @click="$emit('select', c.id)"
+          @click="$emit('select', selectedId === c.id ? null : c.id)"
         >
           <span class="truncate">{{ c.name }}</span>
           <PhCheck v-if="selectedId === c.id" class="ml-auto" weight="bold" aria-hidden="true" />
@@ -61,16 +61,6 @@ const collapsible = computed(() => props.categories.length > SHOWN + 1)
           @click="expanded = true"
         >
           See more
-        </Button>
-      </li>
-      <li v-if="!collapsible || expanded">
-        <Button
-          type="button"
-          variant="ghost"
-          class="w-full justify-start"
-          @click="$emit('select', null)"
-        >
-          No category
         </Button>
       </li>
     </ul>
