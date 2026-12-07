@@ -126,3 +126,26 @@ describe('StatementsView drafts', () => {
     expect(view.text()).toContain('Nothing has been split yet')
   })
 })
+
+describe('StatementsView group filter', () => {
+  it('narrows to one group from ?group= and clears with the chip', async () => {
+    vi.mocked(statementService.list).mockResolvedValue([
+      testStatement,
+      { ...testStatement, id: 's-other', groupId: 'g-other' },
+    ])
+    signInAs()
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    await router.push({ name: 'statements', query: { group: testStatement.groupId }, force: true })
+    const view = mount(StatementsView, { global: { plugins: [pinia, router] } })
+    mounted.push(view)
+    await flushPromises()
+
+    expect(view.find('[data-testid="group-filter"]').exists()).toBe(true)
+    expect(view.findAll('ul[aria-label="Statements"] > li')).toHaveLength(1)
+
+    await view.get('[data-testid="group-filter"] button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.query.group).toBeUndefined())
+    expect(view.find('[data-testid="group-filter"]').exists()).toBe(false)
+  })
+})

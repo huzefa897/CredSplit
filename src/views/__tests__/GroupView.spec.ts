@@ -8,7 +8,6 @@ import { groupService } from '@/services/group.service'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import { resetGroupService, testGroupDetail } from '@/test/mocks/groupService'
 import { resetStatementService } from '@/test/mocks/statementService'
-import { statementService } from '@/services/statement.service'
 import GroupView from '@/views/GroupView.vue'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
@@ -45,14 +44,6 @@ beforeEach(() => {
 })
 
 describe('GroupView', () => {
-  it('lists the group’s statements and opens one', async () => {
-    const view = await mountView()
-
-    expect(view.get('ul[aria-label="Statements"]').text()).toContain('transactions')
-    await view.get('ul[aria-label="Statements"] button').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
-  })
-
   it('no longer has an Upload a statement button (the Create flow starts it)', async () => {
     const view = await mountView()
     expect(buttonByText(view, 'Upload a statement')).toBeUndefined()
@@ -70,17 +61,20 @@ describe('GroupView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('groups'))
   })
 
-  it('shows a failed statement load as an error with a retry', async () => {
-    vi.mocked(statementService.list).mockRejectedValueOnce(new ApiError('network'))
-    const view = await mountView()
-
-    expect(view.text()).toContain("Couldn't reach the server")
-  })
-
   it('shows the group’s cards', async () => {
     const view = await mountView()
 
     expect(view.get('ul[aria-label="Cards"]').text()).toContain('••9001')
+  })
+
+  it('does not list the group’s statements, but links to them on the Statements page, filtered', async () => {
+    const view = await mountView()
+    expect(view.find('ul[aria-label="Statements"]').exists()).toBe(false)
+
+    const link = view.get('a[href*="/statements"]')
+    expect(link.text()).toBe('Click here')
+    expect(link.attributes('href')).toContain('group=g-1')
+    expect(view.text()).toContain('Want to see the statements for this group?')
   })
 
   it('shows a skeleton while the group loads', async () => {

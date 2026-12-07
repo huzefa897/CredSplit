@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhArchive, PhArrowCounterClockwise, PhPencilSimple } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
@@ -10,18 +10,14 @@ import SkeletonRows from '@/components/common/SkeletonRows.vue'
 import BackBar from '@/components/layout/BackBar.vue'
 import CardList from '@/components/groups/CardList.vue'
 import MemberList from '@/components/groups/MemberList.vue'
-import StatementList from '@/components/statements/StatementList.vue'
-import UploadHistory from '@/components/statements/UploadHistory.vue'
 import { Button } from '@/components/ui/button'
 import { useAutoRetry } from '@/composables/useAutoRetry'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/stores/groups'
 import { useMeStore } from '@/stores/me'
-import { useStatementsStore } from '@/stores/statements'
 
 const groupsStore = useGroupsStore()
 const meStore = useMeStore()
-const statementsStore = useStatementsStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -44,8 +40,6 @@ onMounted(() => {
 })
 
 function loadStatementParts(id: string) {
-  void statementsStore.loadStatements(id)
-  void statementsStore.loadAttempts(id)
   void groupsStore.loadCards(id)
 }
 
@@ -157,39 +151,16 @@ function restore() {
       <h2 class="mb-3 font-semibold">Members</h2>
       <MemberList :members="group.members" readonly />
 
-      <section class="mt-10" aria-labelledby="statements-heading">
-        <div class="mb-3 flex items-center justify-between gap-3">
-          <h2 id="statements-heading" class="font-semibold">Statements</h2>
-        </div>
-        <p
-          v-if="statementsStore.statementsStatus === 'error'"
-          class="text-sm text-destructive"
-          role="alert"
+      <!-- A group's statements grow without end, so they are not listed here. -->
+      <p class="mt-10 text-sm text-muted-foreground">
+        Want to see the statements for this group?
+        <RouterLink
+          :to="{ name: 'statements', query: { group: group.id } }"
+          class="font-medium text-primary underline underline-offset-4"
         >
-          {{ statementsStore.statementsError }}
-          <Button variant="link" size="sm" @click="statementsStore.loadStatements(groupId)">
-            Try again
-          </Button>
-        </p>
-        <LoadingRegion
-          v-else-if="statementsStore.statementsStatus !== 'ready'"
-          label="Loading statements…"
-        >
-          <SkeletonRows :rows="2" bordered />
-        </LoadingRegion>
-        <p v-else-if="!statementsStore.statements.length" class="text-sm text-muted-foreground">
-          No statements yet.
-        </p>
-        <StatementList
-          v-else
-          :statements="statementsStore.statements"
-          @open="(id) => router.push({ name: 'statement', params: { id } })"
-        />
-        <details v-if="statementsStore.attempts.length" class="mt-4">
-          <summary class="cursor-pointer text-sm text-muted-foreground">Upload history</summary>
-          <UploadHistory class="mt-2" :attempts="statementsStore.attempts" />
-        </details>
-      </section>
+          Click here
+        </RouterLink>
+      </p>
 
       <section class="mt-10" aria-labelledby="cards-heading">
         <h2 id="cards-heading" class="mb-3 font-semibold">

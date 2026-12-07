@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { PhX } from '@phosphor-icons/vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import LoadingRegion from '@/components/common/LoadingRegion.vue'
 import SkeletonRows from '@/components/common/SkeletonRows.vue'
@@ -12,19 +13,35 @@ import { useOverviewStore } from '@/stores/overview'
 
 const overview = useOverviewStore()
 const router = useRouter()
+const route = useRoute()
+
+// ?group=<id> narrows the page to one group (the group page links here), with a chip to clear it.
+const groupFilter = computed(() =>
+  typeof route.query.group === 'string' ? route.query.group : null,
+)
+const scoped = computed(() =>
+  groupFilter.value
+    ? overview.entries.filter((e) => e.statement.groupId === groupFilter.value)
+    : overview.entries,
+)
+const groupFilterName = computed(
+  () => overview.groups.find((g) => g.id === groupFilter.value)?.name ?? 'this group',
+)
+const clearFilter = () => void router.replace({ name: 'statements' })
 
 // A draft is a statement that has not been split yet: still in review or verified. Once people
 // start assigning its transactions (and when it is final) it is a statement.
 const isDraft = (e: { statement: { status: string } }) =>
   e.statement.status === 'in_review' || e.statement.status === 'verified'
-const drafts = computed(() => overview.entries.filter(isDraft))
-const split = computed(() => overview.entries.filter((e) => !isDraft(e)))
+const drafts = computed(() => scoped.value.filter(isDraft))
+const split = computed(() => scoped.value.filter((e) => !isDraft(e)))
 
 // The tab the person picked; until then, the statements, or the drafts if there is no split one.
 const picked = ref<'statements' | 'drafts' | null>(null)
 const tab = computed(() => picked.value ?? (split.value.length ? 'statements' : 'drafts'))
 
 // Drafts waiting for a person come first; the rest follow in the same order.
+const attention = computed(() => scoped.value.filter((e) => e.statement.status === 'in_review'))
 const others = computed(() => drafts.value.filter((e) => e.statement.status !== 'in_review'))
 
 useAutoRetry(
@@ -63,6 +80,22 @@ const open = (id: string) => void router.push({ name: 'statement', params: { id 
     </p>
 
     <template v-else>
+      <p v-if="groupFilter" class="mb-4" data-testid="group-filter">
+        <span
+          class="inline-flex min-h-9 items-center gap-1 rounded-full border bg-primary-subtle py-1 pr-1 pl-3 text-sm font-medium"
+        >
+          {{ groupFilterName }}
+          <button
+            type="button"
+            class="flex size-8 items-center justify-center rounded-full hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            aria-label="Show all statements"
+            @click="clearFilter"
+          >
+            <PhX class="size-4" aria-hidden="true" />
+          </button>
+        </span>
+      </p>
+
       <div class="mb-5 flex gap-1 rounded-xl border bg-muted p-1" role="group" aria-label="Show">
         <button
           v-for="t in [
@@ -98,17 +131,13 @@ const open = (id: string) => void router.push({ name: 'statement', params: { id 
         <p v-if="!drafts.length" class="rounded-lg border glass p-4 text-sm">
           No drafts. Every statement has been split.
         </p>
-        <section
-          v-if="overview.needsAttention.length"
-          aria-label="Needs attention"
-          class="mb-8 animate-rise-in"
-        >
+        <section v-if="attention.length" aria-label="Needs attention" class="mb-8 animate-rise-in">
           <h2 class="mb-2 text-sm font-semibold">Needs attention</h2>
-          <StatementEntryList :entries="overview.needsAttention" @open="open" />
+          <StatementEntryList :entries="attention" @open="open" />
         </section>
 
         <section v-if="others.length" aria-label="Drafts" class="animate-rise-in">
-          <h2 v-if="overview.needsAttention.length" class="mb-2 text-sm font-semibold">Others</h2>
+          <h2 v-if="attention.length" class="mb-2 text-sm font-semibold">Others</h2>
           <StatementEntryList :entries="others" @open="open" />
         </section>
       </template>
