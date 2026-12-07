@@ -1,13 +1,16 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import { isRetryableError } from '@/shared/services/apiError'
-import { groupService } from '@/features/groups/services/group.service'
-import { statementService } from '@/features/statements/services/statement.service'
-import { useAuthStore } from '@/features/auth/stores/auth'
-import { statementErrorMessage, type LoadStatus } from '@/features/statements/stores/statements'
-import type { Group } from '@/features/groups/types/group'
-import type { Statement } from '@/features/statements/types/statement'
+import { createSessionScope } from '@/shared/stores/sessionScope'
+import { groupService, type Group } from '@/features/groups'
+import {
+  statementErrorMessage,
+  statementService,
+  type LoadStatus,
+  type Statement,
+} from '@/features/statements'
+import { useAuthStore } from '@/features/auth'
 
 export interface StatementEntry {
   statement: Statement
@@ -27,10 +30,8 @@ export const useOverviewStore = defineStore('overview', () => {
   // False when retrying can't help (e.g. 401/403), so the views stop retrying on their own.
   const retryable = ref(true)
 
-  // Bumped when the account changes: an answer that started before it is for a previous person.
-  let epoch = 0
-  // The latest load: an earlier one that answers late must not replace it.
-  let request = 0
+  // Answers that arrive after the account changed (or after a newer call) change nothing.
+  const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
 
   // Statements in review wait for a person to correct or confirm them.
   const needsAttention = computed(() =>
@@ -38,8 +39,7 @@ export const useOverviewStore = defineStore('overview', () => {
   )
 
   async function load() {
-    const mine = epoch
-    const current = ++request
+    const live = scope.begin('request')
     // Content already shown stays while it refreshes; only a first load shows the skeleton.
     if (status.value !== 'ready') status.value = 'loading'
     error.value = null
@@ -47,14 +47,14 @@ export const useOverviewStore = defineStore('overview', () => {
     try {
       const found = await groupService.list(false)
       const lists = await Promise.all(found.map((g) => statementService.list(g.id)))
-      if (mine !== epoch || current !== request) return
+      if (!live()) return
       groups.value = found
       entries.value = found
         .flatMap((g, i) => lists[i]!.map((statement) => ({ statement, groupName: g.name })))
         .sort((a, b) => b.statement.createdAt.localeCompare(a.statement.createdAt))
       status.value = 'ready'
     } catch (err) {
-      if (mine !== epoch || current !== request) return
+      if (!live()) return
       entries.value = []
       groups.value = []
       error.value = statementErrorMessage(err)
@@ -64,21 +64,13 @@ export const useOverviewStore = defineStore('overview', () => {
   }
 
   function clear() {
-    epoch += 1
+    scope.invalidate()
     groups.value = []
     entries.value = []
     status.value = 'idle'
     error.value = null
     retryable.value = true
   }
-
-  watch(
-    () => authStore.user?.id ?? null,
-    (userId, previousUserId) => {
-      if (userId !== previousUserId) clear()
-    },
-    { flush: 'sync' },
-  )
 
   return { groups, entries, status, error, retryable, needsAttention, load, clear }
 })

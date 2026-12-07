@@ -3,14 +3,14 @@ import { PhCheckCircle } from '@phosphor-icons/vue'
 import { onMounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 
-import GroupList from '@/features/groups/components/GroupList.vue'
+import { GroupList } from '@/features/groups'
 import LoadingRegion from '@/shared/components/common/LoadingRegion.vue'
 import SkeletonRows from '@/shared/components/common/SkeletonRows.vue'
-import StatementEntryList from '@/features/statements/components/StatementEntryList.vue'
+import { StatementEntryList } from '@/features/statements'
 import { Button } from '@/shared/ui/button'
 import { useAutoRetry } from '@/shared/composables/useAutoRetry'
 import AppLayout from '@/shared/layouts/AppLayout.vue'
-import { useMeStore } from '@/features/auth/stores/me'
+import { useMeStore } from '@/features/auth'
 import { useOverviewStore } from '@/features/home/stores/overview'
 
 // A read-only overview: the groups at a glance and the statements waiting for a person. Changes

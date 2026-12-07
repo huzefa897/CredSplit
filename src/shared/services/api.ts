@@ -1,8 +1,6 @@
 import axios, { isAxiosError } from 'axios'
 
 import { ApiError } from '@/shared/services/apiError'
-import { authService } from '@/features/auth/services/auth.service'
-import { AuthError } from '@/features/auth/services/authErrors'
 import { noteRateLimited } from '@/shared/services/rateLimit'
 
 // Same-origin /api/v1 by default: the Vite dev server proxies /api to Django (vite.config.ts).
@@ -12,8 +10,26 @@ export const api = axios.create({
   timeout: 15_000,
 })
 
+// Who signs the requests. The shared client knows nothing of sign-in: the app registers the
+// auth feature's adapter once at startup (main.ts), so shared/ never imports a feature.
+export interface ApiAuth {
+  /** The Authorization header value for the signed-in person, or null when signed out. */
+  getAuthorization(): Promise<string | null>
+  /** A message when this error from the auth source means the network is down, else null. */
+  networkFailure(error: unknown): string | null
+}
+
+let auth: ApiAuth = {
+  getAuthorization: () => Promise.resolve(null),
+  networkFailure: () => null,
+}
+
+export function setApiAuth(source: ApiAuth) {
+  auth = source
+}
+
 api.interceptors.request.use(async (config) => {
-  const authorization = await authService.getAuthorization()
+  const authorization = await auth.getAuthorization()
 
   if (authorization) {
     config.headers.Authorization = authorization
@@ -80,9 +96,8 @@ export async function apiSend<T>(
 
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) return error
-  if (error instanceof AuthError && error.code === 'network') {
-    return new ApiError('network', error.message)
-  }
+  const networkMessage = auth.networkFailure(error)
+  if (networkMessage !== null) return new ApiError('network', networkMessage)
   if (!isAxiosError(error)) {
     return new ApiError('unknown', error instanceof Error ? error.message : String(error))
   }

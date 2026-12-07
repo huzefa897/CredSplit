@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { useAuthStore } from '@/features/auth/stores/auth'
+import { useAuthStore } from '@/features/auth'
 import HomeView from '@/features/home/views/HomeView.vue'
 import LoginView from '@/features/auth/views/LoginView.vue'
 

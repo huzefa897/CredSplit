@@ -1,10 +1,10 @@
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
-import { groupService } from '@/features/groups/services/group.service'
+import { createSessionScope } from '@/shared/stores/sessionScope'
+import { groupService, type Group, type Member } from '@/features/groups'
 import { statementService } from '@/features/statements/services/statement.service'
-import { useAuthStore } from '@/features/auth/stores/auth'
-import type { Group, Member } from '@/features/groups/types/group'
+import { useAuthStore } from '@/features/auth'
 import type { StatementDetail, UploadInput } from '@/features/statements/types/statement'
 import { toUploadRefused } from '@/features/statements/utils/statementErrors'
 import { apiErrorMessage } from '@/shared/services/apiError'
@@ -24,22 +24,20 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
   const membersError = ref<string | null>(null)
   const selectedIds = ref<string[]>([])
   const chosenGroupId = ref<string | null>(null)
-  let epoch = 0
-  // The latest loadGroups call: an earlier one that answers late must not replace it.
-  let groupsRequest = 0
+  // Answers that arrive after the account changed (or after a newer call) change nothing.
+  const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
 
   async function loadGroups() {
-    const mine = epoch
-    const request = ++groupsRequest
+    const live = scope.begin('groups')
     status.value = 'loading'
     error.value = null
     try {
       const result = await groupService.list(false)
-      if (mine !== epoch || request !== groupsRequest) return
+      if (!live()) return
       groups.value = result
       status.value = 'ready'
     } catch (err) {
-      if (mine !== epoch || request !== groupsRequest) return
+      if (!live()) return
       error.value = apiErrorMessage(err)
       status.value = 'error'
     }
@@ -50,18 +48,18 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
       openGroupId.value = null
       return
     }
-    const mine = epoch
+    const live = scope.begin()
     openGroupId.value = groupId
     members.value = null
     membersError.value = null
     selectedIds.value = []
     try {
       const detail = await groupService.get(groupId)
-      if (mine !== epoch || openGroupId.value !== groupId) return
+      if (!live() || openGroupId.value !== groupId) return
       members.value = detail.members
       selectedIds.value = detail.members.filter((m) => m.isActive).map((m) => m.id)
     } catch (err) {
-      if (mine !== epoch || openGroupId.value !== groupId) return
+      if (!live() || openGroupId.value !== groupId) return
       membersError.value = apiErrorMessage(err)
     }
   }
@@ -101,19 +99,19 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
   }
 
   async function upload(groupId: string, input: UploadInput): Promise<StatementDetail> {
-    const mine = epoch
+    const live = scope.begin()
     let detail: StatementDetail
     try {
       detail = await statementService.upload(groupId, input)
     } catch (err) {
       throw toUploadRefused(err)
     }
-    if (mine !== epoch) throw new Error('You signed out before this upload finished.')
+    if (!live()) throw new Error('You signed out before this upload finished.')
     return detail
   }
 
   function clear() {
-    epoch++
+    scope.invalidate()
     openGroupId.value = null
     members.value = null
     membersError.value = null
@@ -123,14 +121,6 @@ export const useCreateStatementStore = defineStore('createStatement', () => {
     status.value = 'idle'
     error.value = null
   }
-
-  watch(
-    () => authStore.user?.id ?? null,
-    (userId, previousUserId) => {
-      if (userId !== previousUserId) clear()
-    },
-    { flush: 'sync' },
-  )
 
   return {
     groups,

@@ -9,7 +9,7 @@ import StatementEntryList from '@/features/statements/components/StatementEntryL
 import { Button } from '@/shared/ui/button'
 import { useAutoRetry } from '@/shared/composables/useAutoRetry'
 import AppLayout from '@/shared/layouts/AppLayout.vue'
-import { useOverviewStore } from '@/features/home/stores/overview'
+import { useOverviewStore } from '@/features/home'
 
 const overview = useOverviewStore()
 const router = useRouter()

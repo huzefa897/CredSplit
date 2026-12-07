@@ -52,7 +52,7 @@ All settings below come from the environment; `backend/.env.example` lists every
 
 ## 5. No auth tokens stored by the app
 
-- The app never stores the Firebase ID token. `shared/services/api.ts` asks `authService.getAuthorization()` for it on each request; Firebase caches and refreshes it. Never put a token in `localStorage`, `sessionStorage`, a cookie, a URL or a store.
+- The app never stores the Firebase ID token. `shared/services/api.ts` asks the registered `ApiAuth` (the auth feature's `apiAuth`, which calls `authService.getAuthorization()`) for it on each request; Firebase caches and refreshes it. Never put a token in `localStorage`, `sessionStorage`, a cookie, a URL or a store.
 - The Firebase SDK keeps its own session (with a refresh token) in IndexedDB, so people stay signed in after a reload; logout clears it. For stricter sessions, `browserSessionPersistence` (per tab) or `inMemoryPersistence` is a one-line change (`setPersistence` in `services/authProviders/firebase/config.ts`).
 
 ## 6. Secrets stay server-side

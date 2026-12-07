@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhCaretDown, PhCheck } from '@phosphor-icons/vue'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 
 // A time zone chosen by typing: the long list is filtered as you type and shown a page at a time,
 // with a small arrow to open more.
@@ -26,6 +26,13 @@ const hidden = computed(() => filtered.value.length - visible.value.length)
 watch(query, () => {
   limit.value = PAGE
   active.value = 0
+})
+
+// Arrow keys move the highlight; keep it inside the scrolled list.
+const optionId = (index: number) => `${props.id}-option-${index}`
+watch(active, async () => {
+  await nextTick()
+  document.getElementById(optionId(active.value))?.scrollIntoView?.({ block: 'nearest' })
 })
 
 function show() {
@@ -92,6 +99,7 @@ function onKey(event: KeyboardEvent) {
       aria-autocomplete="list"
       :aria-expanded="open"
       :aria-controls="`${id}-list`"
+      :aria-activedescendant="open && visible.length ? optionId(active) : undefined"
       :value="open ? query : model"
       :placeholder="open ? 'Search time zones' : undefined"
       @focus="show"
@@ -110,6 +118,7 @@ function onKey(event: KeyboardEvent) {
       class="glass absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border bg-card p-1 shadow-lg"
       role="listbox"
       aria-label="Time zones"
+      @mousedown.prevent
     >
       <p v-if="!filtered.length" class="px-3 py-2 text-sm text-muted-foreground">
         No time zone matches “{{ query.trim() }}”.
@@ -117,6 +126,7 @@ function onKey(event: KeyboardEvent) {
       <div
         v-for="(zone, i) in visible"
         :key="zone"
+        :id="optionId(i)"
         role="option"
         :aria-selected="zone === model"
         class="flex min-h-10 cursor-pointer items-center justify-between rounded-md px-3 text-sm"

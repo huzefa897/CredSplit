@@ -5,9 +5,12 @@ import { createPinia } from 'pinia'
 
 import App from './App.vue'
 import router from './router'
+import { apiAuth } from '@/features/auth'
+import { setApiAuth } from '@/shared/services/api'
 import { initTheme } from '@/shared/composables/useTheme'
 
 initTheme()
+setApiAuth(apiAuth)
 
 const app = createApp(App)
 const pinia = createPinia()

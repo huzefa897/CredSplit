@@ -14,7 +14,7 @@ import TimeZonePicker from '@/features/groups/components/TimeZonePicker.vue'
 import { useAutoRetry } from '@/shared/composables/useAutoRetry'
 import AppLayout from '@/shared/layouts/AppLayout.vue'
 import { useGroupsStore } from '@/features/groups/stores/groups'
-import { useMeStore } from '@/features/auth/stores/me'
+import { useMeStore } from '@/features/auth'
 import { timeZoneOptions } from '@/features/groups/utils/timeZones'
 
 // The page for editing one group: its name, time zone and members, and nothing else (no

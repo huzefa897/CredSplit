@@ -4,7 +4,7 @@ import { PhCaretDown, PhCheckCircle, PhCircle } from '@phosphor-icons/vue'
 import SkeletonRows from '@/shared/components/common/SkeletonRows.vue'
 import LoadingRegion from '@/shared/components/common/LoadingRegion.vue'
 import { Button } from '@/shared/ui/button'
-import type { Group, Member } from '@/features/groups/types/group'
+import type { Group, Member } from '@/features/groups'
 
 // The groups as a list that opens in place: choosing one shows its members as rows to tick
 // (a tinted row with a check glyph and the word "Sharing" is a chosen one; colour is never alone).

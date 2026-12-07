@@ -3,7 +3,7 @@ import { PhQuestion } from '@phosphor-icons/vue'
 import { ref } from 'vue'
 
 import { Button } from '@/shared/ui/button'
-import type { CardDefault, GroupCard, Member } from '@/features/groups/types/group'
+import type { CardDefault, GroupCard, Member } from '@/features/groups'
 
 // Cards first seen on a statement: say what each is for, or skip, which means "ask each time".
 // A default only suggests; nothing is assigned until a person confirms it.

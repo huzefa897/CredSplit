@@ -1,10 +1,11 @@
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
+import { createSessionScope } from '@/shared/stores/sessionScope'
 import { ApiError } from '@/shared/services/apiError'
 import { statementErrorMessage, UploadRefused } from '@/features/statements/utils/statementErrors'
 import { statementService } from '@/features/statements/services/statement.service'
-import { useAuthStore } from '@/features/auth/stores/auth'
+import { useAuthStore } from '@/features/auth'
 import type {
   NewRow,
   RowChanges,
@@ -26,14 +27,11 @@ export const useStatementsStore = defineStore('statements', () => {
   const currentStatus = ref<LoadStatus>('idle')
   const currentError = ref<string | null>(null)
 
-  // Bumped by clear(): an answer that started before it is for a previous person.
-  let epoch = 0
-  // The latest call of each kind: an earlier one that answers late must not replace it.
-  let currentRequest = 0
+  // Answers that arrive after the account changed (or after a newer call) change nothing.
+  const scope = createSessionScope(() => authStore.user?.id ?? null, clear)
 
   async function loadStatement(id: string) {
-    const mine = epoch
-    const request = ++currentRequest
+    const live = scope.begin('currentRequest')
     // Another statement's rows must never show under this one while it loads.
     if (current.value?.id !== id) {
       current.value = null
@@ -46,12 +44,12 @@ export const useStatementsStore = defineStore('statements', () => {
         statementService.get(id),
         statementService.rows(id),
       ])
-      if (mine !== epoch || request !== currentRequest) return
+      if (!live()) return
       current.value = detail
       rows.value = list
       currentStatus.value = 'ready'
     } catch (err) {
-      if (mine !== epoch || request !== currentRequest) return
+      if (!live()) return
       current.value = null
       rows.value = []
       currentError.value = statementErrorMessage(err)
@@ -62,9 +60,9 @@ export const useStatementsStore = defineStore('statements', () => {
   // The rows change with a write (new ids, new order): read them again. A failure to do so leaves
   // the old rows, and the statement is flagged so the screen can say it needs a reload.
   async function refreshRows(id: string) {
-    const mine = epoch
+    const live = scope.begin()
     const list = await statementService.rows(id)
-    if (mine === epoch && current.value?.id === id) rows.value = list
+    if (live() && current.value?.id === id) rows.value = list
   }
 
   async function apply(detail: StatementDetail) {
@@ -84,7 +82,7 @@ export const useStatementsStore = defineStore('statements', () => {
     id: string,
     action: () => Promise<StatementDetail>,
   ): Promise<StatementDetail> {
-    const mine = epoch
+    const live = scope.begin()
     let detail: StatementDetail
     try {
       detail = await action()
@@ -95,7 +93,7 @@ export const useStatementsStore = defineStore('statements', () => {
       }
       throw new Error(statementErrorMessage(err))
     }
-    if (mine !== epoch) throw new Error('You signed out before this change finished.')
+    if (!live()) throw new Error('You signed out before this change finished.')
     await apply(detail)
     return detail
   }
@@ -125,13 +123,13 @@ export const useStatementsStore = defineStore('statements', () => {
   const reprocess = (id: string) => write(id, () => statementService.reprocess(open(id), version()))
 
   async function discard(id: string) {
-    const mine = epoch
+    const live = scope.begin()
     try {
       await statementService.discard(id)
     } catch (err) {
       throw new Error(statementErrorMessage(err))
     }
-    if (mine !== epoch) throw new Error('You signed out before this change finished.')
+    if (!live()) throw new Error('You signed out before this change finished.')
     if (current.value?.id === id) {
       current.value = null
       rows.value = []
@@ -149,21 +147,12 @@ export const useStatementsStore = defineStore('statements', () => {
   }
 
   function clear() {
-    epoch += 1
+    scope.invalidate()
     current.value = null
     rows.value = []
     currentStatus.value = 'idle'
     currentError.value = null
   }
-
-  // Like the groups store: the previous person's statements go as soon as the account changes.
-  watch(
-    () => authStore.user?.id ?? null,
-    (userId, previousUserId) => {
-      if (userId !== previousUserId) clear()
-    },
-    { flush: 'sync' },
-  )
 
   return {
     current,
