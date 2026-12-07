@@ -16,6 +16,7 @@ type Pattern = {
   group: string[]
   message: string
   allowTypeImports?: boolean
+  importNames?: string[]
 }
 
 /** Import paths of a layer: `@/features/<feature>/<layer>/*` and `@/shared/<layer>/*`. */
@@ -74,6 +75,13 @@ const componentBans: Pattern[] = [
   layerBans('views', 'a component must not depend on a view'),
   {
     group: layerGroups('services'),
+    allowTypeImports: true,
+    message: 'Components do not call services: use a store or emit an event.',
+  },
+  {
+    // A feature's index.ts re-exports its services for stores; components must not use them.
+    group: ['@/features/*'],
+    importNames: ['groupService', 'statementService'],
     allowTypeImports: true,
     message: 'Components do not call services: use a store or emit an event.',
   },

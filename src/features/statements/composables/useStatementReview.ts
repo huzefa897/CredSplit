@@ -1,10 +1,9 @@
 import { computed, onMounted, ref, watch, type Ref } from 'vue'
 
 import { useAutoRetry } from '@/shared/composables/useAutoRetry'
-import { useGroupsStore } from '@/features/groups'
+import { useGroupsStore, type CardDefault } from '@/features/groups'
 import { useMeStore } from '@/features/auth'
 import { useStatementsStore } from '@/features/statements/stores/statements'
-import type { CardDefault } from '@/features/groups'
 import type { NewRow, RowChanges, TransactionKind } from '@/features/statements/types/statement'
 import { formatCents } from '@/shared/utils/money'
 

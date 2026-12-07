@@ -3,12 +3,14 @@ import { defineStore } from 'pinia'
 
 import { isRetryableError } from '@/shared/services/apiError'
 import { createSessionScope } from '@/shared/stores/sessionScope'
-import { groupService } from '@/features/groups'
-import { statementService } from '@/features/statements'
+import { groupService, type Group } from '@/features/groups'
+import {
+  statementErrorMessage,
+  statementService,
+  type LoadStatus,
+  type Statement,
+} from '@/features/statements'
 import { useAuthStore } from '@/features/auth'
-import { statementErrorMessage, type LoadStatus } from '@/features/statements'
-import type { Group } from '@/features/groups'
-import type { Statement } from '@/features/statements'
 
 export interface StatementEntry {
   statement: Statement
