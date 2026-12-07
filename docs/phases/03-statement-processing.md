@@ -231,7 +231,7 @@ Settings:
 
 - `types/statement.ts`; `services/statement.service.ts` (multipart upload, row writes, PDF as a blob, parsers for every shape); card calls in `group.service.ts`; fakes in `test/mocks/`.
 - `stores/statements.ts` holds the group's statement list and the current statement. It applies each `StatementDetail` returned by a write, and is cleared on logout.
-- Routes: `/groups/:id/statements/new` (`StatementUploadView`) and `/statements/:id` (`StatementView`, which shows review mode while in review and summary mode once verified).
+- Routes: `/create/:id/files` (`StatementUploadView`) and `/statements/:id` (`StatementView`, which shows review mode while in review and summary mode once verified).
 - `components/statements/`:
   - `UploadDropzone` (with refusal messages per code), `ReplaceDialog`, `DiscardDialog`.
   - `CheckList` (five checks, pass or fail).
@@ -241,8 +241,8 @@ Settings:
   - `StatementSummary`.
   - `ParticipantPicker` (active members pre-ticked).
   - `NewCardsPrompt` (Combined / member / Ask).
-  - `UploadHistory`.
-- The group page gets a Statements section and a Cards settings section (`components/groups/CardList`).
+  - ~~`UploadHistory`~~ (dropped: the group page no longer shows the upload history; the backend still records attempts at `upload-attempts/`).
+- The group page gets a Cards settings section (`components/groups/CardList`).
 - Viewing the PDF fetches it with auth and opens it from an object URL. There's never a public link.
 - A 409 `stale` reloads the statement and says so inline.
 

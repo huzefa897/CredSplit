@@ -16,3 +16,14 @@ export function formatDateTime(iso: string): string {
   if (Number.isNaN(date.getTime())) return iso
   return date.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+// A day heading for a list grouped by day: "Tue 11 Aug". Read from the date's own parts.
+export function formatDayHeading(iso: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso)
+  if (!match) return iso
+  const [, year, month, day] = match
+  return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))).toLocaleDateString(
+    'en-AU',
+    { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' },
+  )
+}

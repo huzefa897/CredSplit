@@ -4,20 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/services/apiError'
 import { statementService } from '@/services/statement.service'
 import { useAuthStore } from '@/stores/auth'
-import { statementErrorMessage, UploadRefused, useStatementsStore } from '@/stores/statements'
+import { statementErrorMessage, useStatementsStore } from '@/stores/statements'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import {
   resetStatementService,
   testReviewDetail,
   testRows,
-  testStatement,
   testStatementDetail,
 } from '@/test/mocks/statementService'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
-
-const file = new File(['%PDF-'], 'december.pdf', { type: 'application/pdf' })
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -26,28 +23,6 @@ beforeEach(() => {
 })
 
 describe('loading', () => {
-  it('loads a group’s statements and its history', async () => {
-    const store = useStatementsStore()
-    await store.loadStatements('g-1')
-    await store.loadAttempts('g-1')
-
-    expect(store.statementsStatus).toBe('ready')
-    expect(store.statements).toEqual([testStatement])
-    expect(store.attempts).toHaveLength(1)
-  })
-
-  it('shows a failed load as an error, never an empty list', async () => {
-    vi.mocked(statementService.list).mockRejectedValueOnce(new ApiError('network'))
-    const store = useStatementsStore()
-    await store.loadStatements('g-1')
-
-    expect(store.statementsStatus).toBe('error')
-    expect(store.statementsError).toContain("Couldn't reach the server")
-    await store.loadStatements('g-1')
-    expect(store.statementsStatus).toBe('ready')
-    expect(store.statementsError).toBeNull()
-  })
-
   it('loads one statement with its rows', async () => {
     const store = useStatementsStore()
     await store.loadStatement('s-1')
@@ -92,58 +67,12 @@ describe('loading', () => {
     await auth.init()
     const store = useStatementsStore()
     await store.loadStatement('s-1')
-    await store.loadStatements('g-1')
 
     signInAs({ id: 'u2', email: 'b@example.com' })
     await auth.init()
     auth.user = { id: 'u2', email: 'b@example.com' }
 
     expect(store.current).toBeNull()
-    expect(store.statements).toEqual([])
-  })
-})
-
-describe('uploading', () => {
-  it('opens the statement the backend answers with and refreshes the lists', async () => {
-    const store = useStatementsStore()
-    const detail = await store.upload('g-1', { file })
-
-    expect(detail).toEqual(testStatementDetail)
-    expect(store.current).toEqual(testStatementDetail)
-    expect(store.rows).toEqual(testRows)
-    expect(statementService.list).toHaveBeenCalledWith('g-1')
-    expect(statementService.attempts).toHaveBeenCalledWith('g-1')
-  })
-
-  it('says what a refused file is, in words, and still refreshes the history', async () => {
-    vi.mocked(statementService.upload).mockRejectedValueOnce(
-      new ApiError('invalid-request', '400', 'encrypted'),
-    )
-    const store = useStatementsStore()
-    const error = await store.upload('g-1', { file }).catch((e: unknown) => e)
-
-    expect(error).toBeInstanceOf(UploadRefused)
-    expect((error as UploadRefused).message).toContain('password')
-    expect(store.current).toBeNull()
-    expect(statementService.attempts).toHaveBeenCalled()
-  })
-
-  it('carries the existing statement of a duplicate and whether it can be replaced', async () => {
-    vi.mocked(statementService.upload).mockRejectedValueOnce(
-      new ApiError('conflict', '409', 'same_period', {}, { statementId: 's-9', canReplace: true }),
-    )
-    const store = useStatementsStore()
-    const error = (await store.upload('g-1', { file }).catch((e: unknown) => e)) as UploadRefused
-    expect(error).toMatchObject({ code: 'same_period', statementId: 's-9', canReplace: true })
-  })
-
-  it('carries the accounts of a changed account', async () => {
-    vi.mocked(statementService.upload).mockRejectedValueOnce(
-      new ApiError('conflict', '409', 'account_changed', {}, { current: '1234', new: '5678' }),
-    )
-    const store = useStatementsStore()
-    const error = (await store.upload('g-1', { file }).catch((e: unknown) => e)) as UploadRefused
-    expect(error).toMatchObject({ currentAccount: '1234', newAccount: '5678' })
   })
 })
 
@@ -222,28 +151,13 @@ describe('writes', () => {
     await store.reprocess('s-1')
     expect(statementService.reprocess).toHaveBeenCalledWith('s-1', testStatementDetail.version)
   })
-
-  it('keep the list row in step with the statement', async () => {
-    const store = useStatementsStore()
-    await store.loadStatements('g-1')
-    await store.loadStatement('s-1')
-    vi.mocked(statementService.confirmKinds).mockResolvedValueOnce({
-      ...testStatementDetail,
-      status: 'in_review',
-      correctionsCount: 2,
-    })
-    await store.confirmKinds('s-1', [1])
-    expect(store.statements[0]).toMatchObject({ status: 'in_review', correctionsCount: 2 })
-  })
 })
 
 describe('discarding and the PDF', () => {
-  it('removes a discarded statement from the list and the screen', async () => {
+  it('closes a discarded statement', async () => {
     const store = useStatementsStore()
-    await store.loadStatements('g-1')
     await store.loadStatement('s-1')
-    await store.discard('s-1', 'g-1')
-    expect(store.statements).toEqual([])
+    await store.discard('s-1')
     expect(store.current).toBeNull()
   })
 
@@ -252,9 +166,9 @@ describe('discarding and the PDF', () => {
       new ApiError('conflict', '409', 'statement_finalised'),
     )
     const store = useStatementsStore()
-    await store.loadStatements('g-1')
-    await expect(store.discard('s-1', 'g-1')).rejects.toThrow('finalised')
-    expect(store.statements).toHaveLength(1)
+    await store.loadStatement('s-1')
+    await expect(store.discard('s-1')).rejects.toThrow('finalised')
+    expect(store.current).not.toBeNull()
   })
 
   it('fetches the PDF as a blob', async () => {

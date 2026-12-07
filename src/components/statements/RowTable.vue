@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { PhXCircle } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
 
 import RowEditor, { type RowValues } from '@/components/statements/RowEditor.vue'
 import { Button } from '@/components/ui/button'
 import type { RowChanges, StatementCheck, StatementRow } from '@/types/statement'
-import { formatDate } from '@/utils/dates'
+import { formatDate, formatDayHeading } from '@/utils/dates'
 import { formatCents } from '@/utils/money'
 
 const props = defineProps<{
@@ -62,17 +63,27 @@ function save(row: StatementRow, values: RowValues) {
   else emit('edit', row.id, changes)
 }
 
+// A heading above the first row of each day, on a phone (the table has a date column elsewhere).
+const startsDay = (index: number) =>
+  index === 0 || props.rows[index - 1]!.date !== props.rows[index]!.date
+
+// Only the kinds worth a second look get a tag; a purchase is the usual case.
+const isUsual = (row: StatementRow) => row.kind === 'purchase'
+
 // The parent closes the editor once the backend accepted the change.
 defineExpose({ close: () => (editingId.value = null) })
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-xl border">
-    <table class="w-full text-sm">
+  <div class="overflow-x-auto rounded-lg border glass">
+    <!-- One table everywhere; on a phone each row becomes a small card (date, description and
+         kind on the left, amount and balance on the right) and the header row is for screen
+         readers only. -->
+    <table class="w-full text-sm max-md:block">
       <caption class="sr-only">
         Transactions read from the statement
       </caption>
-      <thead class="border-b bg-muted/40 text-left text-xs text-muted-foreground">
+      <thead class="border-b bg-muted text-left text-xs text-muted-foreground max-md:sr-only">
         <tr>
           <th scope="col" class="px-3 py-2 font-medium">Date</th>
           <th scope="col" class="px-3 py-2 font-medium">Description</th>
@@ -84,20 +95,37 @@ defineExpose({ close: () => (editingId.value = null) })
           </th>
         </tr>
       </thead>
-      <tbody class="divide-y">
-        <template v-for="row in rows" :key="row.id">
+      <tbody class="divide-y max-md:block">
+        <template v-for="(row, index) in rows" :key="row.id">
+          <tr v-if="startsDay(index)" class="md:hidden max-md:block" data-day>
+            <th
+              scope="rowgroup"
+              class="block bg-muted/60 px-3 py-1.5 text-left text-xs font-semibold text-muted-foreground"
+            >
+              {{ formatDayHeading(row.date) }}
+            </th>
+          </tr>
           <tr
-            :class="failures.has(row.id) ? 'bg-destructive/5' : ''"
+            :class="[
+              'max-md:grid max-md:grid-cols-[1fr_auto] max-md:gap-x-3 max-md:px-3 max-md:py-2.5',
+              failures.has(row.id) ? 'bg-destructive/5' : '',
+            ]"
             :data-row="row.id"
             :data-flagged="failures.has(row.id) || undefined"
           >
-            <td class="px-3 py-2 whitespace-nowrap">{{ formatDate(row.date) }}</td>
-            <td class="px-3 py-2">
+            <td data-label="Date" class="px-3 py-2 whitespace-nowrap max-md:hidden">
+              {{ formatDate(row.date) }}
+            </td>
+            <td data-label="Description" class="px-3 py-2 max-md:col-start-1 max-md:p-0">
               {{ row.description }}
               <span v-if="row.origin === 'added'" class="ml-1 text-xs text-muted-foreground">
                 (added)
               </span>
-              <p v-if="failures.has(row.id)" class="mt-1 text-xs text-destructive">
+              <p
+                v-if="failures.has(row.id)"
+                class="mt-1 flex items-center gap-1 text-xs text-destructive"
+              >
+                <PhXCircle class="size-3.5 shrink-0" weight="bold" aria-hidden="true" />
                 Check failed:
                 {{
                   failures
@@ -107,14 +135,41 @@ defineExpose({ close: () => (editingId.value = null) })
                 }}
               </p>
             </td>
-            <td class="px-3 py-2">{{ row.kind }}</td>
-            <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+            <td
+              data-label="Kind"
+              class="px-3 py-2 max-md:col-start-1 max-md:p-0"
+              :class="isUsual(row) ? 'max-md:hidden' : ''"
+            >
+              <span
+                class="inline-block rounded-full border px-2 py-0.5 text-xs capitalize max-md:mt-1"
+                :class="
+                  isUsual(row)
+                    ? 'border-transparent px-0 text-muted-foreground'
+                    : 'bg-card font-medium'
+                "
+              >
+                {{ row.kind }}
+              </span>
+            </td>
+            <td
+              data-label="Amount"
+              class="px-3 py-2 text-right font-mono font-medium whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:p-0"
+              :class="row.amountCents < 0 ? 'text-success' : ''"
+            >
               {{ formatCents(row.amountCents) }}
             </td>
-            <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+            <td
+              data-label="Balance"
+              class="px-3 py-2 text-right font-mono whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:p-0 max-md:text-xs max-md:text-muted-foreground"
+              :class="editable || failures.has(row.id) ? '' : 'max-md:hidden'"
+            >
               {{ row.balanceCents === null ? '' : formatCents(row.balanceCents) }}
             </td>
-            <td v-if="editable" class="px-3 py-2 text-right">
+            <td
+              v-if="editable"
+              data-label="Actions"
+              class="px-3 py-2 text-right max-md:col-span-2 max-md:p-0 max-md:text-left"
+            >
               <Button
                 size="sm"
                 variant="ghost"
@@ -126,14 +181,18 @@ defineExpose({ close: () => (editingId.value = null) })
               </Button>
             </td>
           </tr>
-          <tr v-if="failures.has(row.id) && editingId !== row.id" :data-pdf-line="row.id">
-            <td :colspan="editable ? 6 : 5" class="bg-destructive/5 px-3 pb-2 text-xs">
+          <tr
+            v-if="failures.has(row.id) && editingId !== row.id"
+            :data-pdf-line="row.id"
+            class="max-md:block"
+          >
+            <td :colspan="editable ? 6 : 5" class="bg-destructive/5 px-3 pb-2 text-xs max-md:block">
               <span class="text-muted-foreground">The PDF says:</span>
-              <code class="ml-1 break-all">{{ row.sourceText }}</code>
+              <code class="ml-1 font-mono break-all">{{ row.sourceText }}</code>
             </td>
           </tr>
-          <tr v-if="editingId === row.id">
-            <td :colspan="editable ? 6 : 5" class="px-3 pb-3">
+          <tr v-if="editingId === row.id" class="max-md:block">
+            <td :colspan="editable ? 6 : 5" class="px-3 pb-3 max-md:block">
               <RowEditor
                 mode="edit"
                 :initial="{

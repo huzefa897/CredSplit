@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhLockSimple } from '@phosphor-icons/vue'
 import { defineAsyncComponent, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -41,14 +42,14 @@ async function handleDevSignIn() {
 
 <template>
   <AuthLayout>
-    <header class="mb-8 text-center">
-      <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Welcome back</h1>
-      <p class="mt-2 text-muted-foreground">Sign in to continue</p>
+    <header class="mb-6 text-center">
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome back</h1>
+      <p class="mt-1 text-sm text-muted-foreground">Sign in to split your card expenses.</p>
     </header>
 
     <p
       v-if="authStore.loginNotice"
-      class="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+      class="mb-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
       role="alert"
     >
       {{ authStore.loginNotice }}
@@ -68,7 +69,8 @@ async function handleDevSignIn() {
       @sign-in="handleDevSignIn"
     />
 
-    <p class="mt-6 text-center text-sm text-muted-foreground">
+    <p class="mt-6 flex items-start justify-center gap-2 text-center text-sm text-muted-foreground">
+      <PhLockSimple class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       Sign in with the Google account an administrator added.
     </p>
   </AuthLayout>

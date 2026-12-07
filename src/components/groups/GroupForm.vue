@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 
 import { Button } from '@/components/ui/button'
+import TimeZonePicker from '@/components/groups/TimeZonePicker.vue'
+import { timeZoneOptions } from '@/utils/timeZones'
 
 const props = defineProps<{
   submitLabel: string
@@ -17,13 +19,7 @@ const emit = defineEmits<{ submit: [value: { name: string; timeZone: string }]; 
 const name = ref(props.initialName ?? '')
 const timeZone = ref(props.initialTimeZone)
 
-const zones = (() => {
-  // Not in every TypeScript lib yet; every current browser has it.
-  const all = (
-    Intl as unknown as { supportedValuesOf(key: 'timeZone'): string[] }
-  ).supportedValuesOf('timeZone')
-  return all.includes(props.initialTimeZone) ? all : [props.initialTimeZone, ...all]
-})()
+const zones = timeZoneOptions(props.initialTimeZone)
 
 function submit() {
   emit('submit', { name: name.value.trim(), timeZone: timeZone.value })
@@ -37,7 +33,7 @@ function submit() {
       <input
         id="group-name"
         v-model="name"
-        class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        class="field w-full"
         maxlength="80"
         required
         autocomplete="off"
@@ -47,13 +43,7 @@ function submit() {
 
     <div class="space-y-1.5">
       <label class="text-sm font-medium" for="group-time-zone">Time zone</label>
-      <select
-        id="group-time-zone"
-        v-model="timeZone"
-        class="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <option v-for="zone in zones" :key="zone" :value="zone">{{ zone }}</option>
-      </select>
+      <TimeZonePicker id="group-time-zone" v-model="timeZone" :zones="zones" />
     </div>
 
     <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>

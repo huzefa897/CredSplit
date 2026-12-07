@@ -14,7 +14,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="rounded-xl border">
+  <div class="rounded-lg border">
     <ul class="divide-y">
       <li
         v-for="row in rows"
@@ -31,7 +31,7 @@ const emit = defineEmits<{
         <label class="flex items-center gap-2">
           <span class="text-xs text-muted-foreground">Kind</span>
           <select
-            class="h-8 rounded-lg border border-input bg-background px-2 text-sm"
+            class="field"
             :value="row.kind"
             :disabled="busy"
             :aria-label="`Kind of ${row.description}`"

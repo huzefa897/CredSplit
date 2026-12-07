@@ -8,7 +8,6 @@ import { groupService } from '@/services/group.service'
 import { resetAuthService, signInAs } from '@/test/mocks/authService'
 import { resetGroupService, testGroupDetail } from '@/test/mocks/groupService'
 import { resetStatementService } from '@/test/mocks/statementService'
-import { statementService } from '@/services/statement.service'
 import GroupView from '@/views/GroupView.vue'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
@@ -28,6 +27,11 @@ async function mountView() {
   return view
 }
 
+const dialogButton = (text: string) =>
+  [...document.body.querySelectorAll('[role="alertdialog"] button')].find(
+    (b) => b.textContent?.trim() === text,
+  ) as HTMLButtonElement
+
 const buttonByText = (view: Awaited<ReturnType<typeof mountView>>, text: string) =>
   view.findAll('button').find((b) => b.text() === text)!
 
@@ -40,32 +44,37 @@ beforeEach(() => {
 })
 
 describe('GroupView', () => {
-  it('lists the group’s statements and opens one', async () => {
+  it('no longer has an Upload a statement button (the Create flow starts it)', async () => {
     const view = await mountView()
-
-    expect(view.get('ul[aria-label="Statements"]').text()).toContain('transactions')
-    await view.get('ul[aria-label="Statements"] button').trigger('click')
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement'))
+    expect(buttonByText(view, 'Upload a statement')).toBeUndefined()
   })
 
-  it('goes to the upload screen', async () => {
+  it('shows the actions in the pinned bar after a curved Back, and Back goes to the groups', async () => {
     const view = await mountView()
-    await buttonByText(view, 'Upload a statement').trigger('click')
+    const labels = view
+      .get('[role="toolbar"]')
+      .findAll('button')
+      .map((b) => b.text())
 
-    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement-upload'))
-  })
-
-  it('shows a failed statement load as an error with a retry', async () => {
-    vi.mocked(statementService.list).mockRejectedValueOnce(new ApiError('network'))
-    const view = await mountView()
-
-    expect(view.text()).toContain("Couldn't reach the server")
+    expect(labels).toEqual(['Back', 'Edit group', 'Archive'])
+    await buttonByText(view, 'Back').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('groups'))
   })
 
   it('shows the group’s cards', async () => {
     const view = await mountView()
 
     expect(view.get('ul[aria-label="Cards"]').text()).toContain('••9001')
+  })
+
+  it('does not list the group’s statements, but links to them on the Statements page, filtered', async () => {
+    const view = await mountView()
+    expect(view.find('ul[aria-label="Statements"]').exists()).toBe(false)
+
+    const link = view.get('a[href*="/statements"]')
+    expect(link.text()).toBe('Click here')
+    expect(link.attributes('href')).toContain('group=g-1')
+    expect(view.text()).toContain('Want to see the statements for this group?')
   })
 
   it('shows a skeleton while the group loads', async () => {
@@ -94,38 +103,19 @@ describe('GroupView', () => {
     expect(view.get('h1').text()).toBe('Flat 12')
   })
 
-  it('adds a member and clears the field once the backend accepts it', async () => {
-    const view = await mountView()
-    await view.get('#new-member-name').setValue('Sam')
-    await view.get('#new-member-name').element.closest('form')!.dispatchEvent(new Event('submit'))
-    await flushPromises()
-
-    expect(groupService.addMember).toHaveBeenCalledWith('g-1', { name: 'Sam' })
-    expect((view.get('#new-member-name').element as HTMLInputElement).value).toBe('')
-  })
-
-  it('shows a refused member change inline', async () => {
-    vi.mocked(groupService.updateMember).mockRejectedValueOnce(
-      new ApiError('conflict', 'no', 'last_active_member'),
-    )
-    const view = await mountView()
-    await view.get('[aria-label="Deactivate Alex"]').trigger('click')
-    await flushPromises()
-
-    expect(view.get('[role="alert"]').text()).toBe('A group needs at least one active member.')
-  })
-
   it('asks before archiving, then shows the group as archived and read-only', async () => {
     const view = await mountView()
     await buttonByText(view, 'Archive').trigger('click')
     expect(groupService.archive).not.toHaveBeenCalled()
 
-    await buttonByText(view, 'Archive group').trigger('click')
+    await flushPromises()
+    expect(document.body.textContent).toContain('Archive Flat 12?')
+    dialogButton('Archive group').click()
     await flushPromises()
 
     expect(groupService.archive).toHaveBeenCalledWith('g-1')
     expect(view.text()).toContain('Archived')
-    expect(view.find('#new-member-name').exists()).toBe(false)
+    expect(buttonByText(view, 'Edit group')).toBeUndefined()
     expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(false)
     expect(buttonByText(view, 'Restore group').exists()).toBe(true)
   })
@@ -137,7 +127,7 @@ describe('GroupView', () => {
     await flushPromises()
 
     expect(groupService.restore).toHaveBeenCalledWith('g-1')
-    expect(view.find('#new-member-name').exists()).toBe(true)
+    expect(buttonByText(view, 'Edit group')).toBeDefined()
   })
 
   it('shows a refused restore inline', async () => {
@@ -152,16 +142,14 @@ describe('GroupView', () => {
     expect(view.get('[role="alert"]').text()).toContain('already has this name')
   })
 
-  it('renames the group', async () => {
+  it('has no editing on the page: members are only listed, and Edit group opens its own page', async () => {
     const view = await mountView()
-    await buttonByText(view, 'Edit group').trigger('click')
-    await view.get('#group-name').setValue('Flat 13')
-    await view.get('#group-name').element.closest('form')!.dispatchEvent(new Event('submit'))
-    await flushPromises()
+    expect(view.find('[aria-label="Rename Alex"]').exists()).toBe(false)
+    expect(view.find('#new-member-name').exists()).toBe(false)
+    expect(view.find('#group-name').exists()).toBe(false)
 
-    expect(groupService.update).toHaveBeenCalledWith('g-1', {
-      name: 'Flat 13',
-      timeZone: 'Australia/Sydney',
-    })
+    await buttonByText(view, 'Edit group').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('group-edit'))
+    expect(router.currentRoute.value.params.id).toBe('g-1')
   })
 })

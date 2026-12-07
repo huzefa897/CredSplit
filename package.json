@@ -20,6 +20,8 @@
     "check:conflicts": "scripts/check-merge-conflicts.sh"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
     "@phosphor-icons/vue": "^2.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.1",

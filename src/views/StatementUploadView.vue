@@ -1,43 +1,67 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import LoadingRegion from '@/components/common/LoadingRegion.vue'
-import SkeletonLines from '@/components/common/SkeletonLines.vue'
+import BackBar from '@/components/layout/BackBar.vue'
 import AccountSwitchConfirm from '@/components/statements/AccountSwitchConfirm.vue'
+import CsvUploadBox from '@/components/statements/CsvUploadBox.vue'
+import JourneySteps from '@/components/statements/JourneySteps.vue'
 import ReplaceDialog from '@/components/statements/ReplaceDialog.vue'
+import StatementReadingCard from '@/components/statements/StatementReadingCard.vue'
 import UploadDropzone from '@/components/statements/UploadDropzone.vue'
 import { Button } from '@/components/ui/button'
-import { useLogout } from '@/composables/useLogout'
+import { useReadingStages } from '@/composables/useReadingStages'
 import AppLayout from '@/layouts/AppLayout.vue'
-import { UploadRefused, useStatementsStore } from '@/stores/statements'
+import { useCreateStatementStore } from '@/stores/createStatement'
 import { useMeStore } from '@/stores/me'
+import { bankById } from '@/utils/banks'
+import { createDoneRoute, createGroupRoute, goBack } from '@/utils/createFlow'
+import { UploadRefused } from '@/utils/statementErrors'
 
-const statementsStore = useStatementsStore()
+const createStore = useCreateStatementStore()
 const meStore = useMeStore()
 const route = useRoute()
 const router = useRouter()
-const logout = useLogout()
 
-const personLabel = computed(() => meStore.me?.name || meStore.me?.email || '')
+const bank = computed(() => bankById(route.query.bank) ?? bankById('anz'))
 const groupId = computed(() => String(route.params.id))
 
+type SendOptions = { replaces?: string; confirmAccount?: boolean }
+
 const busy = ref(false)
+const { stage, finish } = useReadingStages(busy)
+// The file of the last attempt, so Retry sends it again.
+const lastFile = ref<File | null>(null)
+const lastOptions = ref<SendOptions>({})
+const retryable = ref(true)
 const error = ref<string | null>(null)
 // The file that was refused with a question: asking again sends the same file with the answer.
 const pending = ref<{ file: File; refusal: UploadRefused } | null>(null)
 
 onMounted(() => void meStore.load())
+// A read that finishes after the person left this page must not pull them back to a statement.
+let left = false
+onBeforeUnmount(() => (left = true))
 
-async function send(file: File, options: { replaces?: string; confirmAccount?: boolean } = {}) {
+async function send(file: File, options: SendOptions = {}) {
+  lastFile.value = file
+  lastOptions.value = options
+  retryable.value = true
   busy.value = true
   error.value = null
   pending.value = null
   try {
-    const detail = await statementsStore.upload(groupId.value, { file, ...options })
-    await router.push({ name: 'statement', params: { id: detail.id } })
+    const read = await createStore.upload(groupId.value, { file, ...options })
+    // The people chosen in the group step are saved on a verified statement right away.
+    const detail = await createStore.shareWith(read, groupId.value)
+    // A fast read still shows every step done before the page moves on.
+    await finish()
+    if (!left) await router.push(createDoneRoute(detail.id))
   } catch (err) {
     if (err instanceof UploadRefused) {
+      // A refusal with a code would come again for the same file: the person needs another one.
+      // Without a code the failure was the connection or the server, which can pass.
+      retryable.value = err.code === null
       if (err.code === 'same_period' || err.code === 'account_changed') {
         pending.value = { file, refusal: err }
       } else {
@@ -59,25 +83,32 @@ const openExisting = () => {
 </script>
 
 <template>
-  <AppLayout :person-label="personLabel" @logout="logout">
-    <Button
-      class="mb-4"
-      variant="ghost"
-      size="sm"
-      @click="router.push({ name: 'group', params: { id: groupId } })"
-    >
-      Back to group
-    </Button>
-    <h1 class="mb-1 text-2xl font-bold tracking-tight">Upload a statement</h1>
+  <AppLayout>
+    <JourneySteps current="files" :bank="bank?.name" />
+    <template #bar>
+      <BackBar
+        label="Back to the group step"
+        @back="goBack(router, createGroupRoute(bank?.id ?? 'anz'))"
+      />
+    </template>
+    <h1 class="mb-1 text-2xl font-semibold tracking-tight">Attach the statement</h1>
     <p class="mb-6 text-sm text-muted-foreground">
-      Upload this month’s credit card statement as a PDF. It is read and checked in a few seconds.
+      Attach this month’s credit card statement. It is read and checked in a few seconds.
     </p>
 
-    <LoadingRegion v-if="busy" label="Reading your statement…">
-      <SkeletonLines :lines="5" card heading />
-    </LoadingRegion>
+    <!-- Teleported to the body: the page is animated, and a transformed parent would make a
+         fixed overlay cover only the page instead of the whole screen. -->
+    <Teleport to="body">
+      <div
+        v-if="busy"
+        class="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-background/70 p-4 backdrop-blur-md"
+        data-testid="reading-modal"
+      >
+        <StatementReadingCard class="w-full max-w-sm" :stage="stage" />
+      </div>
+    </Teleport>
 
-    <template v-else>
+    <div>
       <ReplaceDialog
         v-if="pending?.refusal.code === 'same_period'"
         class="mb-4"
@@ -99,7 +130,18 @@ const openExisting = () => {
           >Open the existing statement</Button
         >
       </div>
-      <UploadDropzone :error="error" @select="(file) => send(file)" />
-    </template>
+      <StatementReadingCard
+        v-if="error"
+        class="mb-4"
+        :stage="stage"
+        :error="error"
+        :retryable="retryable && lastFile !== null"
+        @retry="lastFile && send(lastFile, lastOptions)"
+      />
+      <div class="grid grid-cols-2 gap-3" data-testid="file-boxes">
+        <UploadDropzone :busy="busy" @select="(file) => send(file)" />
+        <CsvUploadBox />
+      </div>
+    </div>
   </AppLayout>
 </template>

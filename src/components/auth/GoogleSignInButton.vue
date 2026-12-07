@@ -20,7 +20,7 @@ const emit = defineEmits<{
     <Button
       type="button"
       variant="outline"
-      class="relative h-12 w-full gap-3 text-base"
+      class="relative h-12 w-full gap-3 bg-card text-base"
       :disabled="loading"
       :aria-busy="loading"
       :aria-describedby="error ? 'sign-in-error' : undefined"

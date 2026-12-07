@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-import type { Statement, StatementDetail, StatementRow, UploadAttempt } from '@/types/statement'
+import type { Statement, StatementDetail, StatementRow } from '@/types/statement'
 
 // A fake statementService. Use it with
 //   vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
@@ -100,20 +100,8 @@ export const testRows: StatementRow[] = [
   },
 ]
 
-export const testAttempt: UploadAttempt = {
-  id: 1,
-  fileName: 'december.pdf',
-  size: 12345,
-  result: 'verified',
-  reasonCode: '',
-  checksSummary: { balance_chain: true },
-  statementId: 's-1',
-  at: '2026-12-06T00:00:00Z',
-}
-
 export const statementService = {
   list: vi.fn(),
-  attempts: vi.fn(),
   get: vi.fn(),
   rows: vi.fn(),
   upload: vi.fn(),
@@ -130,7 +118,6 @@ export const statementService = {
 
 export function resetStatementService() {
   statementService.list.mockReset().mockResolvedValue([testStatement])
-  statementService.attempts.mockReset().mockResolvedValue([testAttempt])
   statementService.get.mockReset().mockResolvedValue(testStatementDetail)
   statementService.rows.mockReset().mockResolvedValue(testRows)
   statementService.upload.mockReset().mockResolvedValue(testStatementDetail)

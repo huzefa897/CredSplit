@@ -20,7 +20,7 @@ const LABEL_WIDTHS = ['w-28', 'w-20', 'w-32', 'w-24']
 </script>
 
 <template>
-  <div :class="cn(card && 'rounded-xl border p-4 sm:p-6')">
+  <div :class="cn(card && 'rounded-lg border p-4 sm:p-6')">
     <Skeleton v-if="heading" class="mb-4 h-5 w-28" />
     <div class="space-y-3">
       <div v-for="line in lines" :key="line" class="flex justify-between gap-4">

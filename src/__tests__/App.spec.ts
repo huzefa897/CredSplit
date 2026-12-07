@@ -12,6 +12,8 @@ import type { AuthUser } from '@/types/auth'
 
 vi.mock('@/services/auth.service', () => import('@/test/mocks/authService'))
 vi.mock('@/services/me.service', () => import('@/test/mocks/meService'))
+vi.mock('@/services/group.service', () => import('@/test/mocks/groupService'))
+vi.mock('@/services/statement.service', () => import('@/test/mocks/statementService'))
 
 let notify: (user: AuthUser | null) => void = () => {}
 
@@ -59,8 +61,6 @@ describe('App', () => {
     expect(meService.getMe).toHaveBeenCalledTimes(2)
     expect(router.currentRoute.value.name).toBe('home')
     expect(useMeStore().me).toEqual(other)
-    expect(app.text()).toContain('Someone Else')
-    expect(app.text()).not.toContain('Test Person')
     app.unmount()
   })
 

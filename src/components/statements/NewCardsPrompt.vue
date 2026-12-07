@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PhQuestion } from '@phosphor-icons/vue'
 import { ref } from 'vue'
 
 import { Button } from '@/components/ui/button'
@@ -31,15 +32,18 @@ function save(card: GroupCard) {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border" aria-label="New cards">
-    <li v-for="card in cards" :key="card.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
-      <span class="font-medium tabular-nums">••{{ card.last4 }}</span>
+  <ul class="space-y-2" aria-label="New cards">
+    <li
+      v-for="card in cards"
+      :key="card.id"
+      class="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-warning bg-warning-subtle px-4 py-3"
+      data-unconfirmed
+    >
+      <PhQuestion class="size-5 shrink-0 text-warning" weight="bold" aria-hidden="true" />
+      <span class="font-mono font-medium tabular-nums">••{{ card.last4 }}</span>
+      <span class="text-xs font-medium">Not confirmed</span>
       <label class="sr-only" :for="`card-${card.id}`">What card ••{{ card.last4 }} is for</label>
-      <select
-        :id="`card-${card.id}`"
-        v-model="choice[card.id]"
-        class="h-8 rounded-lg border border-input bg-background px-2.5 text-sm"
-      >
+      <select :id="`card-${card.id}`" v-model="choice[card.id]" class="field">
         <option value="ask">Ask me each time</option>
         <option value="combined">Shared by everyone</option>
         <option v-for="m in members" :key="m.id" :value="m.id">{{ m.name }}’s own</option>

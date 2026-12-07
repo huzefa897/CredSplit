@@ -96,19 +96,6 @@ export interface StatementRow {
   origin: 'parsed' | 'added'
 }
 
-export type AttemptResult = 'verified' | 'in_review' | 'refused' | 'replaced' | 'discarded'
-
-export interface UploadAttempt {
-  id: number
-  fileName: string
-  size: number
-  result: AttemptResult
-  reasonCode: string
-  checksSummary: Record<string, boolean>
-  statementId: string | null
-  at: string
-}
-
 export interface UploadInput {
   file: File
   // The statement this file replaces (same account and period, not finalised).

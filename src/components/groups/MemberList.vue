@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { PhPencilSimple, PhTrash, PhUserCheck, PhUserMinus } from '@phosphor-icons/vue'
 import { nextTick, ref } from 'vue'
 
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import type { Member } from '@/types/group'
 
@@ -17,6 +19,23 @@ const emit = defineEmits<{
   setActive: [id: string, isActive: boolean]
   remove: [id: string]
 }>()
+
+// A change that is hard to undo waits for a yes.
+const pending = ref<{ kind: 'deactivate' | 'delete'; member: Member } | null>(null)
+const asking = ref(false)
+
+function ask(kind: 'deactivate' | 'delete', member: Member) {
+  pending.value = { kind, member }
+  asking.value = true
+}
+
+function confirm() {
+  const p = pending.value
+  asking.value = false
+  if (!p) return
+  if (p.kind === 'deactivate') emit('setActive', p.member.id, false)
+  else emit('remove', p.member.id)
+}
 
 const editingId = ref<string | null>(null)
 const draft = ref('')
@@ -36,7 +55,7 @@ function saveEdit(member: Member) {
 </script>
 
 <template>
-  <ul class="divide-y rounded-xl border">
+  <ul class="divide-y rounded-lg border">
     <li
       v-for="member in members"
       :key="member.id"
@@ -49,7 +68,7 @@ function saveEdit(member: Member) {
             :id="`rename-${member.id}`"
             v-model="draft"
             :aria-label="`Name for ${member.name}`"
-            class="h-8 min-w-0 flex-1 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            class="field min-w-0 flex-1"
             maxlength="60"
           />
           <Button type="submit" size="sm">Save</Button>
@@ -66,35 +85,68 @@ function saveEdit(member: Member) {
 
       <div v-if="!readonly && editingId !== member.id" class="flex gap-1">
         <Button
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           :disabled="busyId === member.id"
           :aria-label="`Rename ${member.name}`"
+          :title="`Rename ${member.name}`"
           @click="startEdit(member)"
         >
-          Rename
+          <PhPencilSimple class="size-5" aria-hidden="true" />
         </Button>
         <Button
-          v-if="!member.isOwner"
-          size="sm"
+          v-if="!member.isOwner && !member.isActive"
+          size="icon-sm"
           variant="ghost"
           :disabled="busyId === member.id"
-          :aria-label="`${member.isActive ? 'Deactivate' : 'Reactivate'} ${member.name}`"
-          @click="emit('setActive', member.id, !member.isActive)"
+          :aria-label="`Reactivate ${member.name}`"
+          :title="`Reactivate ${member.name}`"
+          @click="emit('setActive', member.id, true)"
         >
-          {{ member.isActive ? 'Deactivate' : 'Reactivate' }}
+          <PhUserCheck class="size-5" aria-hidden="true" />
+        </Button>
+        <Button
+          v-if="!member.isOwner && member.isActive"
+          size="icon-sm"
+          variant="ghost"
+          :disabled="busyId === member.id"
+          :aria-label="`Deactivate ${member.name}`"
+          :title="`Deactivate ${member.name}`"
+          @click="ask('deactivate', member)"
+        >
+          <PhUserMinus class="size-5" aria-hidden="true" />
         </Button>
         <Button
           v-if="!member.isOwner"
-          size="sm"
-          variant="destructive"
+          size="icon-sm"
+          variant="ghost"
+          class="text-destructive hover:bg-destructive-subtle hover:text-destructive"
           :disabled="busyId === member.id"
           :aria-label="`Delete ${member.name}`"
-          @click="emit('remove', member.id)"
+          :title="`Delete ${member.name}`"
+          @click="ask('delete', member)"
         >
-          Delete
+          <PhTrash class="size-5" aria-hidden="true" />
         </Button>
       </div>
     </li>
   </ul>
+
+  <ConfirmDialog
+    :open="asking"
+    :title="
+      pending?.kind === 'delete'
+        ? `Delete ${pending.member.name}?`
+        : `Deactivate ${pending?.member.name ?? ''}?`
+    "
+    :description="
+      pending?.kind === 'delete'
+        ? 'They are removed from this group for good. A member that is part of a statement can only be deactivated.'
+        : 'They are left out of new statements. Their past shares stay, and you can reactivate them later.'
+    "
+    :confirm-label="pending?.kind === 'delete' ? 'Delete member' : 'Deactivate member'"
+    :destructive="pending?.kind === 'delete'"
+    @update:open="asking = $event"
+    @confirm="confirm"
+  />
 </template>

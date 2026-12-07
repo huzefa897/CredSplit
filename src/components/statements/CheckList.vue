@@ -26,7 +26,7 @@ const LABELS: Record<string, string> = {
     >
       <PhCheckCircle
         v-if="check.passed"
-        class="mt-0.5 size-4 shrink-0 text-emerald-600"
+        class="mt-0.5 size-4 shrink-0 text-success"
         weight="fill"
         aria-label="Passed"
       />

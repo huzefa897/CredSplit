@@ -21,6 +21,24 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/create',
+      name: 'create-group',
+      component: () => import('@/views/NewStatementView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/statements',
+      name: 'statements',
+      component: () => import('@/views/StatementsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/account',
+      name: 'account',
+      component: () => import('@/views/AccountView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/login',
       name: 'login',
       component: LoginView,
@@ -39,8 +57,14 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/groups/:id/statements/new',
-      name: 'statement-upload',
+      path: '/groups/:id/edit',
+      name: 'group-edit',
+      component: () => import('@/views/GroupEditView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/create/:id/files',
+      name: 'create-files',
       component: () => import('@/views/StatementUploadView.vue'),
       meta: { requiresAuth: true },
     },
