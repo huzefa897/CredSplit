@@ -62,6 +62,11 @@ const drag = ref<HTMLElement | null>(null)
 // The back is kept in the page just long enough to flip away, then dropped.
 const FLIP_MS = 500
 const splitting = ref(false)
+// Tall enough that the split table and its buttons show whole for this many people (the list scrolls
+// past a handful); the front is given the same height so the card never changes size when it turns.
+const cardMinHeight = computed(
+  () => `min(calc(19rem + ${props.participants.length} * 3.25rem), 34rem)`,
+)
 const backMounted = ref(false)
 let unmount: ReturnType<typeof setTimeout> | undefined
 watch(splitting, (on) => {
@@ -99,6 +104,7 @@ onBeforeUnmount(() => clearTimeout(unmount))
       <div
         class="face rounded-xl border bg-card p-4 shadow-sm"
         :class="row.status === 'suggested' ? 'border-dashed border-warning' : ''"
+        :style="{ minHeight: cardMinHeight }"
         :inert="splitting ? true : undefined"
         :aria-hidden="splitting ? true : undefined"
       >
