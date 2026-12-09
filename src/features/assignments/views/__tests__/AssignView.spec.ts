@@ -193,6 +193,17 @@ describe('AssignView', () => {
     expect(view.find('[data-testid=all-assigned]').exists()).toBe(false)
   })
 
+  it('never shows a card payment as a card or counts it', async () => {
+    vi.mocked(assignmentService.rows).mockResolvedValue([
+      { ...testAssignedRows[0]!, id: 9, kind: 'payment', description: 'PAYMENT THANKS' },
+      ...testAssignedRows,
+    ])
+    const view = await mountView()
+    expect(view.get('[data-testid=assign-card]').text()).toContain('SHOP 1')
+    expect(view.get('[data-testid=assign-card]').text()).not.toContain('PAYMENT')
+    expect(view.get('[data-testid=progress-text]').text()).toContain('0 of 4 assigned')
+  })
+
   it('keeps the card in focus when switching to All', async () => {
     const view = await mountView()
     press('ArrowRight')

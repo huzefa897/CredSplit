@@ -187,6 +187,8 @@ def _rows(statement, row_ids) -> list[StatementRow]:
         rows = []
     if len(rows) != len(ids):
         raise ValidationError({"rowIds": ["Choose rows of this statement."]})
+    if any(r.kind == Kind.PAYMENT for r in rows):
+        raise ValidationError({"rowIds": ["Payments to the card are not split."]})
     return rows
 
 
@@ -589,9 +591,11 @@ def redo(statement, actor, *, version=None) -> Change:
 
 def progress(statement) -> dict:
     """The real counts, always worked out from the rows (never stored)."""
-    total = StatementRow.objects.filter(statement=statement).count()
+    # Card payments are not expenses: they are never split, so they are not part of the count.
+    total = StatementRow.objects.filter(statement=statement).exclude(kind=Kind.PAYMENT).count()
     counts = dict(
         RowAssignment.objects.filter(row__statement=statement)
+        .exclude(row__kind=Kind.PAYMENT)
         .values_list("status")
         .annotate(n=Count("pk"))
         .values_list("status", "n")

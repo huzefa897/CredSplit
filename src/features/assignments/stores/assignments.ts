@@ -49,18 +49,20 @@ export const useAssignmentsStore = defineStore('assignments', () => {
   let queue: Promise<unknown> = Promise.resolve()
   let pending = 0
 
-  // Always the real count of the rows on screen.
+  // Always the real count of the rows on screen. Card payments are not expenses, are never split
+  // and so are not part of the count (the backend counts them the same way).
+  const splittable = computed(() => rows.value.filter((r) => r.kind !== 'payment'))
   const progress = computed<Progress>(() => {
-    const count = (s: string) => rows.value.filter((r) => r.status === s).length
+    const count = (s: string) => splittable.value.filter((r) => r.status === s).length
     const assigned = count('assigned')
     const suggested = count('suggested')
     const skipped = count('skipped')
     return {
-      total: rows.value.length,
+      total: splittable.value.length,
       assigned,
       suggested,
       skipped,
-      unassigned: rows.value.length - assigned - suggested - skipped,
+      unassigned: splittable.value.length - assigned - suggested - skipped,
     }
   })
 

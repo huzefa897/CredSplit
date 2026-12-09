@@ -19,7 +19,8 @@ pytestmark = pytest.mark.django_db
 
 
 def ids(statement, n=3):
-    return list(statement.rows.values_list("pk", flat=True)[:n])
+    """The first n rows that can be split (card payments never are)."""
+    return list(statement.rows.exclude(kind="payment").values_list("pk", flat=True)[:n])
 
 
 def state(row_id):
@@ -330,7 +331,7 @@ def test_unskip_ignores_rows_that_are_not_skipped():
 
 def test_progress_counts_only_assigned_and_equals_the_real_rows():
     statement, group, (a, _) = make_assignable()
-    total = statement.rows.count()
+    total = statement.rows.exclude(kind="payment").count()
     r = ids(statement, 6)
     services.assign(statement, group.owner, row_ids=r[:2], allocation={"member": str(a.pk)})
     services.skip(statement, group.owner, row_ids=r[2:3])
@@ -668,7 +669,7 @@ def test_summary_is_complete_when_every_row_is_assigned_and_payments_are_kept_ap
     services.assign(
         statement,
         group.owner,
-        row_ids=list(statement.rows.values_list("pk", flat=True)),
+        row_ids=list(statement.rows.exclude(kind="payment").values_list("pk", flat=True)),
         allocation={"member": me.pk},
     )
     s = services.summary(statement)

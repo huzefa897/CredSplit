@@ -71,11 +71,13 @@ export function useAssignSession(id: Ref<string>) {
   const deckKind = ref<Deck>('todo')
   const deck = computed<AssignedRow[]>(() =>
     store.rows.filter((r) =>
-      deckKind.value === 'all'
-        ? true
-        : deckKind.value === 'skipped'
-          ? r.status === 'skipped'
-          : r.status === 'unassigned' || r.status === 'suggested',
+      r.kind === 'payment'
+        ? false // card payments are never split, so they are never a card
+        : deckKind.value === 'all'
+          ? true
+          : deckKind.value === 'skipped'
+            ? r.status === 'skipped'
+            : r.status === 'unassigned' || r.status === 'suggested',
     ),
   )
 

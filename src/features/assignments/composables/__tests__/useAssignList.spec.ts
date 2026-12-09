@@ -49,4 +49,14 @@ describe('useAssignList', () => {
     rows.value = rows.value.map((r) => (r.id === 1 ? { ...r, status: 'assigned' } : r))
     expect(list.selectedIds.value).toEqual([2, 3, 4])
   })
+
+  it('never ticks or counts a card payment, even with Select all', () => {
+    const rows = many(3)
+    rows[1] = { ...rows[1]!, kind: 'payment' }
+    const list = useAssignList(ref(rows))
+    list.selectAllMatching()
+    expect(list.selectedIds.value).toEqual([1, 3])
+    expect(list.matchingCount.value).toBe(2)
+    expect(list.filtered.value).toHaveLength(3) // still listed
+  })
 })

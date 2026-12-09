@@ -42,7 +42,9 @@ const categoryName = (id: string | null) => props.categories.find((c) => c.id ==
         :class="r.status === 'suggested' ? 'border-l-2 border-dashed border-l-warning' : ''"
         :data-testid="`row-${r.id}`"
       >
+        <span v-if="r.kind === 'payment'" class="mt-1 size-5 shrink-0" aria-hidden="true" />
         <input
+          v-else
           type="checkbox"
           class="mt-1 size-5"
           :checked="selected.has(r.id)"
@@ -50,13 +52,14 @@ const categoryName = (id: string | null) => props.categories.find((c) => c.id ==
           @click="$emit('toggle', r.id, ($event as MouseEvent).shiftKey)"
         />
         <div
-          class="min-w-0 flex-1 cursor-pointer rounded-md text-left"
-          role="button"
-          tabindex="0"
-          :aria-label="`Edit ${r.description}`"
-          @click="$emit('edit', r.id)"
-          @keydown.enter.self.prevent="$emit('edit', r.id)"
-          @keydown.space.self.prevent="$emit('edit', r.id)"
+          class="min-w-0 flex-1 rounded-md text-left"
+          :class="r.kind === 'payment' ? '' : 'cursor-pointer'"
+          :role="r.kind === 'payment' ? undefined : 'button'"
+          :tabindex="r.kind === 'payment' ? undefined : 0"
+          :aria-label="r.kind === 'payment' ? undefined : `Edit ${r.description}`"
+          @click="r.kind !== 'payment' && $emit('edit', r.id)"
+          @keydown.enter.self.prevent="r.kind !== 'payment' && $emit('edit', r.id)"
+          @keydown.space.self.prevent="r.kind !== 'payment' && $emit('edit', r.id)"
         >
           <div class="flex items-baseline justify-between gap-2">
             <p class="min-w-0 truncate font-medium">{{ r.description }}</p>
@@ -69,7 +72,12 @@ const categoryName = (id: string | null) => props.categories.find((c) => c.id ==
             >
           </p>
           <div class="mt-1 flex flex-wrap items-center gap-2 text-sm">
-            <AssignStatusTag :status="r.status" />
+            <span
+              v-if="r.kind === 'payment'"
+              class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
+              >Payment, not split</span
+            >
+            <AssignStatusTag v-else :status="r.status" />
             <span v-if="r.shares.length">{{ describeOwners(r, names, participants.length) }}</span>
             <span
               v-if="categoryName(r.categoryId)"

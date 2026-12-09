@@ -81,7 +81,12 @@ class GroupStatementsView(APIView):
             Statement.objects.filter(group=group)
             .annotate(
                 row_count=Count("rows"),
-                assigned_count=Count("rows", filter=Q(rows__assignment__status="assigned")),
+                # Card payments are never split, so they are left out of "every row assigned".
+                split_count=Count("rows", filter=~Q(rows__kind="payment")),
+                assigned_count=Count(
+                    "rows",
+                    filter=Q(rows__assignment__status="assigned") & ~Q(rows__kind="payment"),
+                ),
             )
             .order_by("-period_end", "-created_at")
         )

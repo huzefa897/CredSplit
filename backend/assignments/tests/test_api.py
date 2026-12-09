@@ -26,7 +26,8 @@ def url(statement, suffix=""):
 
 
 def rows(statement, n=3):
-    return list(statement.rows.values_list("pk", flat=True)[:n])
+    """The first n rows that can be split (card payments never are)."""
+    return list(statement.rows.exclude(kind="payment").values_list("pk", flat=True)[:n])
 
 
 def assign(client, statement, row_ids, allocation, **extra):
@@ -171,7 +172,8 @@ def test_progress_endpoint(setup):
     client, statement, group, (a, _) = setup
     assign(client, statement, rows(statement, 2), {"member": str(a.pk)})
     body = client.get(url(statement, "progress/")).json()
-    assert body["assigned"] == 2 and body["total"] == statement.rows.count()
+    assert body["assigned"] == 2
+    assert body["total"] == statement.rows.exclude(kind="payment").count()
     assert body["canUndo"] is True
     assert body["status"] == "assigning" and body["version"] == statement.version
 
@@ -386,10 +388,25 @@ def test_a_statement_says_when_every_row_is_assigned(setup):
     client, statement, group, people = setup
     listing = f"{API}groups/{group.id}/statements/"
     assert client.get(listing).json()["results"][0]["assignmentComplete"] is False
-    ids = list(statement.rows.values_list("pk", flat=True))
+    ids = list(statement.rows.exclude(kind="payment").values_list("pk", flat=True))
     assert assign(client, statement, ids[:-1], {"member": str(people[0].pk)}).status_code == 200
     assert client.get(listing).json()["results"][0]["assignmentComplete"] is False
     assert assign(client, statement, ids[-1:], {"member": str(people[0].pk)}).status_code == 200
     assert client.get(listing).json()["results"][0]["assignmentComplete"] is True
     detail = client.get(f"{API}statements/{statement.id}/").json()
     assert detail["assignmentComplete"] is True
+
+
+def test_card_payments_are_never_split_and_never_counted(setup):
+    client, statement, group, people = setup
+    payment = statement.rows.filter(kind="payment").first()
+    ids = rows(statement, 1000)
+    refused = assign(client, statement, [payment.pk], {"member": str(people[0].pk)})
+    assert refused.status_code == 400
+    body = client.get(url(statement, "summary/")).json()
+    assert body["progress"]["total"] == len(ids)
+    assert assign(client, statement, ids, {"member": str(people[0].pk)}).status_code == 200
+    body = client.get(url(statement, "summary/")).json()
+    assert body["complete"] is True
+    listing = f"{API}groups/{group.id}/statements/"
+    assert client.get(listing).json()["results"][0]["assignmentComplete"] is True

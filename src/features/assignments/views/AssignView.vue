@@ -380,7 +380,7 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         <BulkBar
           class="sticky top-2 z-10 mb-3 shadow-sm"
           :count="count"
-          :matching="list.filtered.value.length"
+          :matching="list.matchingCount.value"
           @assign="bulkOwnerOpen = true"
           @category="bulkCategoryOpen = true"
           @skip="pending = { kind: 'skip' }"

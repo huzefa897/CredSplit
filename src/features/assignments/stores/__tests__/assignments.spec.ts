@@ -50,6 +50,16 @@ describe('loading', () => {
     expect(store.rows).toEqual([])
   })
 
+  it('leaves card payments out of the count', async () => {
+    vi.mocked(assignmentService.rows).mockResolvedValueOnce([
+      ...testAssignedRows,
+      { ...testAssignedRows[0]!, id: 9, kind: 'payment', amountCents: -50000 },
+    ])
+    const store = await loaded()
+    expect(store.rows).toHaveLength(5)
+    expect(store.progress.total).toBe(4)
+  })
+
   it('counts the real rows on screen', async () => {
     const store = await loaded()
     expect(store.progress).toEqual({

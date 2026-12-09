@@ -74,6 +74,15 @@ describe('AssignmentList', () => {
     expect(wrapper.text()).toContain('40 more')
   })
 
+  it('lists a card payment as not split: no tick box, not editable', async () => {
+    const payment = { ...testAssignedRows[0]!, id: 9, kind: 'payment', description: 'PAYMENT' }
+    const wrapper = mountList({ rows: [payment, ...testAssignedRows] })
+    const row = wrapper.get('[data-testid=row-9]')
+    expect(row.text()).toContain('Payment, not split')
+    expect(row.find('input[type=checkbox]').exists()).toBe(false)
+    expect(row.find('[role=button]').exists()).toBe(false)
+  })
+
   it('says when nothing matches', () => {
     expect(mountList({ rows: [] }).get('[data-testid=list-empty]').text()).toContain(
       'No transactions match',

@@ -62,10 +62,12 @@ class StatementSerializer(serializers.ModelSerializer):
 
     def get_assignmentComplete(self, statement) -> bool:
         """Every row is assigned (the assignments summary's rule): the create journey is over."""
+        splittable = statement.rows.exclude(kind="payment")
         assigned = getattr(statement, "assigned_count", None)
-        if assigned is None:
-            assigned = statement.rows.filter(assignment__status="assigned").count()
-        total = self.get_rowCount(statement)
+        total = getattr(statement, "split_count", None)
+        if assigned is None or total is None:
+            assigned = splittable.filter(assignment__status="assigned").count()
+            total = splittable.count()
         return total > 0 and assigned == total
 
 
