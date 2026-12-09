@@ -117,7 +117,7 @@ describe('StatementView after verification', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Save people')!
+      .find((b) => b.text() === 'Save')!
       .trigger('click')
     await flushPromises()
 
@@ -133,6 +133,25 @@ describe('StatementView after verification', () => {
       expect(view.get('[data-testid="people"]').text()).toContain('Alex')
       await view.get('[data-testid="assign-link"]').trigger('click')
       await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('assign'))
+    })
+
+    it('opens People in a modal that closes once saved, with Assign still in the bar', async () => {
+      vi.mocked(statementService.get).mockResolvedValue(chosen)
+      vi.mocked(statementService.setParticipants).mockResolvedValueOnce(chosen)
+      const view = await mountView()
+      expect(view.find('input[type=checkbox]').exists()).toBe(false) // no inline checkboxes
+      await view
+        .findAll('button')
+        .find((b) => b.attributes('aria-label') === 'Change people')!
+        .trigger('click')
+      await flushPromises()
+      const modal = document.body.querySelector('[role="dialog"]')!
+      expect(modal.querySelectorAll('input[type=checkbox]').length).toBeGreaterThan(0)
+      expect(view.find('[data-testid="assign-link"]').exists()).toBe(true)
+      ;[...modal.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click()
+      await flushPromises()
+      expect(statementService.setParticipants).toHaveBeenCalled()
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     })
 
     it('asks what to do with the transactions of a person being removed, then sends the choice', async () => {
@@ -155,14 +174,15 @@ describe('StatementView after verification', () => {
         .findAll('button')
         .find((b) => b.attributes('aria-label') === 'Change people')!
         .trigger('click')
-      const box = view
-        .findAll('input[type=checkbox]')
-        .find((b) => (b.element as HTMLInputElement).value === 'm-alex')!
-      await box.setValue(false)
-      await view
-        .findAll('button')
-        .find((b) => b.text() === 'Save people')!
-        .trigger('click')
+      await flushPromises()
+      const modal = document.body.querySelector('[role="dialog"]')!
+      expect(modal.textContent).toContain('Alex')
+      const box = [...modal.querySelectorAll('input[type=checkbox]')].find(
+        (b) => (b as HTMLInputElement).value === 'm-alex',
+      ) as HTMLInputElement
+      box.click()
+      await flushPromises()
+      ;[...modal.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click()
       await flushPromises()
 
       expect(document.body.textContent).toContain('Who takes over their transactions?')

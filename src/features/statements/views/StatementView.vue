@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
+  PhArrowRight,
   PhArrowsClockwise,
   PhCaretDown,
   PhFilePdf,
-  PhListChecks,
   PhMagnifyingGlass,
   PhTrash,
   PhUsers,
@@ -12,6 +12,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import JourneySteps from '@/features/statements/components/JourneySteps.vue'
+import BottomSheet from '@/shared/components/common/BottomSheet.vue'
 import BackBar from '@/shared/components/layout/BackBar.vue'
 import LoadingRegion from '@/shared/components/common/LoadingRegion.vue'
 import SkeletonLines from '@/shared/components/common/SkeletonLines.vue'
@@ -127,23 +128,10 @@ const {
           <PhTrash class="size-5" aria-hidden="true" />
           Discard
         </Button>
-        <template v-if="isVerified && statement.participantIds.length && !changingPeople">
+        <template v-if="isVerified && statement.participantIds.length">
           <Button
-            class="h-auto min-h-12 flex-1 flex-col gap-0.5 bg-success-solid px-1 py-1.5 text-xs text-success-solid-foreground hover:bg-success-solid/85"
-            as-child
-          >
-            <RouterLink
-              :to="{ name: 'assign', params: { id: statement.id } }"
-              title="Assign transactions"
-              aria-label="Assign transactions"
-              data-testid="assign-link"
-            >
-              <PhListChecks class="size-5" aria-hidden="true" />
-              Assign
-            </RouterLink>
-          </Button>
-          <Button
-            class="h-auto min-h-12 flex-1 flex-col gap-0.5 bg-success-solid px-1 py-1.5 text-xs text-success-solid-foreground hover:bg-success-solid/85"
+            class="h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs"
+            variant="ghost"
             title="Change people"
             aria-label="Change people"
             :disabled="busy"
@@ -151,6 +139,16 @@ const {
           >
             <PhUsers class="size-5" aria-hidden="true" />
             People
+          </Button>
+          <Button class="min-h-12 flex-1" as-child>
+            <RouterLink
+              :to="{ name: 'assign', params: { id: statement.id } }"
+              title="Assign transactions"
+              aria-label="Assign transactions"
+              data-testid="assign-link"
+            >
+              Assign<PhArrowRight aria-hidden="true" />
+            </RouterLink>
           </Button>
         </template>
       </BackBar>
@@ -275,7 +273,7 @@ const {
 
       <template v-if="isVerified">
         <section
-          v-if="!statement.participantIds.length || changingPeople"
+          v-if="!statement.participantIds.length"
           class="mb-6"
           aria-labelledby="people-heading"
         >
@@ -289,15 +287,6 @@ const {
             :error="resolving ? null : formError"
             @save="(ids) => saveParticipants(ids)"
           />
-          <Button
-            v-if="changingPeople"
-            class="mt-2"
-            variant="ghost"
-            size="sm"
-            @click="changingPeople = false"
-          >
-            Cancel
-          </Button>
         </section>
         <section v-else class="mb-6" aria-labelledby="people-heading">
           <h2 id="people-heading" class="mb-1 font-semibold">People</h2>
@@ -305,6 +294,19 @@ const {
             {{ peopleNames }}
           </p>
         </section>
+        <BottomSheet
+          v-if="statement.participantIds.length"
+          v-model:open="changingPeople"
+          title="People"
+        >
+          <ParticipantPicker
+            :members="members"
+            :selected-ids="statement.participantIds"
+            :busy="busy"
+            :error="resolving ? null : formError"
+            @save="(ids) => saveParticipants(ids)"
+          />
+        </BottomSheet>
         <ParticipantResolutionDialog
           v-if="resolving"
           :open="true"

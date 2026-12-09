@@ -43,6 +43,6 @@ function submit() {
       </label>
     </fieldset>
     <p v-if="shownError" class="text-sm text-destructive" role="alert">{{ shownError }}</p>
-    <Button type="submit" size="sm" :disabled="busy">Save people</Button>
+    <Button type="submit" :disabled="busy">Save</Button>
   </form>
 </template>
