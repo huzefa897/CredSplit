@@ -97,10 +97,18 @@ export function useAssignSession(id: Ref<string>) {
   const next = () => show(Math.min(index.value + 1, deck.value.length - 1))
   const previous = () => show(Math.max(index.value - 1, 0))
 
+  // Switching decks keeps the card in focus when it belongs to the new one; otherwise the next
+  // card after it (in the statement's order) that does, else the first.
   function setDeck(kind: Deck) {
+    const keep = current.value
     deckKind.value = kind
     currentId.value = null
     lastIndex = 0
+    if (!keep) return
+    const from = store.rows.findIndex((r) => r.id === keep.id)
+    const inDeck = new Set(deck.value.map((r) => r.id))
+    const target = store.rows.slice(from).find((r) => inDeck.has(r.id))
+    if (target) show(deck.value.findIndex((r) => r.id === target.id))
   }
 
   // After a change the card leaves a "to do" or "skipped" deck, so the next one slides in; in

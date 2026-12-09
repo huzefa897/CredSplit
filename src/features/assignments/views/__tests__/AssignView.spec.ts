@@ -193,6 +193,20 @@ describe('AssignView', () => {
     expect(view.find('[data-testid=all-assigned]').exists()).toBe(false)
   })
 
+  it('keeps the card in focus when switching to All', async () => {
+    const view = await mountView()
+    press('ArrowRight')
+    press('ArrowRight')
+    await flushPromises()
+    expect(view.get('[data-testid=assign-card]').text()).toContain('SHOP 3')
+    await view
+      .findAll('button')
+      .find((b) => b.text() === 'All')!
+      .trigger('click')
+    await flushPromises()
+    expect(view.get('[data-testid=assign-card]').text()).toContain('SHOP 3')
+  })
+
   it('lists skipped transactions in their own deck and brings one back', async () => {
     vi.mocked(assignmentService.rows).mockResolvedValue([
       { ...testAssignedRows[0]!, status: 'skipped' },
