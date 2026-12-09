@@ -102,7 +102,7 @@ onBeforeUnmount(() => clearTimeout(unmount))
       :class="splitting ? '[transform:rotateY(180deg)]' : ''"
     >
       <div
-        class="face rounded-xl border bg-card p-4 shadow-sm"
+        class="face flex flex-col rounded-xl border bg-card p-4 shadow-sm"
         :class="row.status === 'suggested' ? 'border-dashed border-warning' : ''"
         :style="{ minHeight: cardMinHeight }"
         :inert="splitting ? true : undefined"
@@ -143,7 +143,7 @@ onBeforeUnmount(() => clearTimeout(unmount))
           <p v-else class="mt-1 text-muted-foreground">That purchase isn’t assigned yet.</p>
         </div>
 
-        <div class="mt-4 space-y-3 border-t pt-4">
+        <div class="mt-4 flex flex-1 flex-col justify-center space-y-3 border-t pt-4">
           <Button
             v-if="row.status === 'suggested'"
             type="button"

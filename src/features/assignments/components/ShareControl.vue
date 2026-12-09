@@ -38,7 +38,7 @@ const isCombined = computed(
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div class="space-y-4">
     <SplitByShares
       v-if="splitting && participants.length > 1"
       :participants="participants"
@@ -53,34 +53,39 @@ const isCombined = computed(
       "
       @back="splitting = false"
     />
-    <div v-else class="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Assign to">
+    <div
+      v-else
+      class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2"
+      role="group"
+      aria-label="Assign to"
+    >
       <Button
         v-for="(p, i) in participants"
         :key="p.id"
         type="button"
         variant="outline"
-        class="min-w-0 justify-start px-3"
+        class="h-auto min-h-11 min-w-0 justify-start px-3 py-2 text-left whitespace-normal"
         :class="soloOf === p.id ? 'border-primary bg-primary-subtle' : ''"
         :disabled="disabled"
         :aria-pressed="soloOf === p.id"
         :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined"
         @click="emit('assign', { member: p.id })"
       >
-        <span class="truncate">{{ p.name }}</span>
+        <span class="min-w-0 break-words">{{ p.name }}</span>
         <PhCheck v-if="soloOf === p.id" class="ml-auto" weight="bold" aria-hidden="true" />
       </Button>
       <Button
         v-if="participants.length > 1"
         type="button"
         variant="outline"
-        class="min-w-0 justify-start px-3"
+        class="h-auto min-h-11 min-w-0 justify-start px-3 py-2 text-left whitespace-normal"
         :class="isCombined ? 'border-primary bg-primary-subtle' : ''"
         :disabled="disabled"
         :aria-pressed="isCombined"
         aria-keyshortcuts="g"
         @click="emit('assign', { combined: true })"
       >
-        <span class="truncate">Combined</span>
+        <span class="min-w-0 break-words">Combined</span>
         <PhCheck v-if="isCombined" class="ml-auto" weight="bold" aria-hidden="true" />
       </Button>
     </div>
