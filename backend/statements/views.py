@@ -2,7 +2,7 @@
 row, PDF or history is a 404 (docs/security.md). Logic lives in services.py."""
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import FileResponse
 from rest_framework import status
 from rest_framework.generics import get_object_or_404
@@ -79,7 +79,10 @@ class GroupStatementsView(APIView):
         group = _group(request, group_id)
         queryset = (
             Statement.objects.filter(group=group)
-            .annotate(row_count=Count("rows"))
+            .annotate(
+                row_count=Count("rows"),
+                assigned_count=Count("rows", filter=Q(rows__assignment__status="assigned")),
+            )
             .order_by("-period_end", "-created_at")
         )
         paginator = PageNumberPagination()

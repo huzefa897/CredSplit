@@ -380,3 +380,16 @@ def test_summary_endpoint_shape_and_other_peoples_statements_are_404(setup):
     assert {p["memberId"] for p in body["people"]} == {str(m.pk) for m in people}
     client.force_authenticate(make_user())
     assert client.get(url(statement, "summary/")).status_code == 404
+
+
+def test_a_statement_says_when_every_row_is_assigned(setup):
+    client, statement, group, people = setup
+    listing = f"{API}groups/{group.id}/statements/"
+    assert client.get(listing).json()["results"][0]["assignmentComplete"] is False
+    ids = list(statement.rows.values_list("pk", flat=True))
+    assert assign(client, statement, ids[:-1], {"member": str(people[0].pk)}).status_code == 200
+    assert client.get(listing).json()["results"][0]["assignmentComplete"] is False
+    assert assign(client, statement, ids[-1:], {"member": str(people[0].pk)}).status_code == 200
+    assert client.get(listing).json()["results"][0]["assignmentComplete"] is True
+    detail = client.get(f"{API}statements/{statement.id}/").json()
+    assert detail["assignmentComplete"] is True

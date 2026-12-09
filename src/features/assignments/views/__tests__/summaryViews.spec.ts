@@ -52,6 +52,15 @@ describe('StatementSummaryView', () => {
     expect(view.text()).toContain('Payments to the card ($500.00)')
   })
 
+  it('has no stepper, and a pencil that goes back to the assigning', async () => {
+    const view = await open(StatementSummaryView, 'statement-summary', { id: 's-1' })
+    expect(view.text()).not.toContain('(done)')
+    expect(view.find('[aria-label="Journey"], ol').exists()).toBe(false)
+    expect(view.get('[data-testid=edit-assignments]').attributes('href')).toBe(
+      '/statements/s-1/assign',
+    )
+  })
+
   it('links each person to their own statement', async () => {
     const view = await open(StatementSummaryView, 'statement-summary', { id: 's-1' })
     const link = view.get('[aria-label=People] a')

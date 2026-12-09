@@ -72,6 +72,7 @@ export function parseStatement(data: unknown): Statement {
     openingBalanceCents: data.openingBalanceCents,
     closingBalanceCents: data.closingBalanceCents,
     rowCount: data.rowCount,
+    assignmentComplete: data.assignmentComplete === true,
     correctionsCount: data.correctionsCount,
     verifiedAt: data.verifiedAt,
     createdAt: data.createdAt,

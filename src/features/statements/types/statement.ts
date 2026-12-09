@@ -51,6 +51,8 @@ export interface Statement {
   openingBalanceCents: number
   closingBalanceCents: number
   rowCount: number
+  // Every row assigned: the create journey is over.
+  assignmentComplete: boolean
   correctionsCount: number
   verifiedAt: string | null
   createdAt: string

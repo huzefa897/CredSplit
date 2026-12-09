@@ -38,7 +38,7 @@ describe('StatementEntryList', () => {
     for (const button of list.findAll('button')) expect(button.classes()).toContain('min-h-11')
   })
 
-  it('offers a per-person view once people have started splitting, not before', async () => {
+  it('opens the per-person totals for a statement being split, and has no By person button', async () => {
     const splitting = [
       {
         statement: { ...testStatement, id: 's-3', status: 'assigning' as const },
@@ -47,10 +47,23 @@ describe('StatementEntryList', () => {
       ...entries,
     ]
     const list = mount(StatementEntryList, { props: { entries: splitting } })
-    const links = list.findAll('button').filter((b) => b.text() === 'By person')
-    expect(links).toHaveLength(1)
-    await links[0]!.trigger('click')
+    expect(list.findAll('button').filter((b) => b.text() === 'By person')).toHaveLength(0)
+    await list.findAll('button')[0]!.trigger('click')
     expect(list.emitted('people')).toEqual([['s-3']])
+    expect(list.emitted('open')).toBeUndefined()
+  })
+
+  it('opens the per-person totals, not the journey, once every transaction is assigned', async () => {
+    const done = [
+      {
+        statement: { ...testStatement, status: 'assigning' as const, assignmentComplete: true },
+        groupName: 'Flat 12',
+      },
+    ]
+    const list = mount(StatementEntryList, { props: { entries: done } })
+    expect(list.findAll('button').filter((b) => b.text() === 'By person')).toHaveLength(0)
+    await list.findAll('button')[0]!.trigger('click')
+    expect(list.emitted('people')).toEqual([[testStatement.id]])
     expect(list.emitted('open')).toBeUndefined()
   })
 })

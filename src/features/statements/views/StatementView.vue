@@ -209,7 +209,7 @@ const {
       />
 
       <JourneySteps
-        v-if="isVerified"
+        v-if="isVerified && !statement.assignmentComplete"
         :current="statement.participantIds.length ? 'assign' : 'members'"
       />
 

@@ -29,6 +29,7 @@ class StatementSerializer(serializers.ModelSerializer):
     openingBalanceCents = serializers.IntegerField(source="opening_balance_cents")
     closingBalanceCents = serializers.IntegerField(source="closing_balance_cents")
     rowCount = serializers.SerializerMethodField()
+    assignmentComplete = serializers.SerializerMethodField()
     correctionsCount = serializers.IntegerField(source="corrections_count")
     verifiedAt = serializers.DateTimeField(source="verified_at")
     createdAt = serializers.DateTimeField(source="created_at")
@@ -46,6 +47,7 @@ class StatementSerializer(serializers.ModelSerializer):
             "openingBalanceCents",
             "closingBalanceCents",
             "rowCount",
+            "assignmentComplete",
             "correctionsCount",
             "verifiedAt",
             "createdAt",
@@ -57,6 +59,14 @@ class StatementSerializer(serializers.ModelSerializer):
     def get_rowCount(self, statement) -> int:
         annotated = getattr(statement, "row_count", None)
         return annotated if annotated is not None else statement.rows.count()
+
+    def get_assignmentComplete(self, statement) -> bool:
+        """Every row is assigned (the assignments summary's rule): the create journey is over."""
+        assigned = getattr(statement, "assigned_count", None)
+        if assigned is None:
+            assigned = statement.rows.filter(assignment__status="assigned").count()
+        total = self.get_rowCount(statement)
+        return total > 0 and assigned == total
 
 
 class CorrectionSerializer(serializers.ModelSerializer):

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PhCaretRight, PhCheckCircle, PhWarning } from '@phosphor-icons/vue'
+import { PhCaretRight, PhCheckCircle, PhPencilSimple, PhWarning } from '@phosphor-icons/vue'
 
-import { JourneySteps } from '@/features/statements'
 import { useAssignmentsStore } from '@/features/assignments/stores/assignments'
 import { formatMonth } from '@/features/assignments/utils/month'
 import BackBar from '@/shared/components/layout/BackBar.vue'
@@ -14,8 +13,8 @@ import AppLayout from '@/shared/layouts/AppLayout.vue'
 import { formatDate } from '@/shared/utils/dates'
 import { formatCents } from '@/shared/utils/money'
 
-// The end of the create journey: every transaction assigned, and what each person owes for the
-// statement's month. The backend works the totals out from the stored shares.
+// Where the create journey ends: every transaction assigned, and what each person owes for the
+// statement's month. No stepper here: the journey is over. The pencil goes back to the assigning. The backend works the totals out from the stored shares.
 const route = useRoute()
 const router = useRouter()
 const store = useAssignmentsStore()
@@ -52,15 +51,25 @@ onMounted(() => void store.loadSummary(id.value))
     </div>
 
     <template v-else-if="summary">
-      <JourneySteps current="complete" />
-      <div class="mb-4">
-        <h1 class="text-2xl font-semibold tracking-tight">
-          {{ summary.complete ? 'Complete' : formatMonth(summary.month) }}
-        </h1>
-        <p class="text-sm text-muted-foreground" data-testid="month">
-          {{ formatMonth(summary.month) }} · {{ formatDate(summary.periodStart) }} to
-          {{ formatDate(summary.periodEnd) }}
-        </p>
+      <div class="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight">
+            {{ summary.complete ? 'Complete' : formatMonth(summary.month) }}
+          </h1>
+          <p class="text-sm text-muted-foreground" data-testid="month">
+            {{ formatMonth(summary.month) }} · {{ formatDate(summary.periodStart) }} to
+            {{ formatDate(summary.periodEnd) }}
+          </p>
+        </div>
+        <RouterLink
+          :class="buttonVariants({ size: 'icon', variant: 'outline' })"
+          :to="{ name: 'assign', params: { id } }"
+          aria-label="Edit assignments"
+          title="Edit assignments"
+          data-testid="edit-assignments"
+        >
+          <PhPencilSimple aria-hidden="true" />
+        </RouterLink>
       </div>
 
       <p
