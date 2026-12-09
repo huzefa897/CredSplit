@@ -139,14 +139,14 @@ describe('StatementView after verification', () => {
       vi.mocked(statementService.get).mockResolvedValue(chosen)
       vi.mocked(statementService.setParticipants).mockResolvedValueOnce(chosen)
       const view = await mountView()
-      expect(view.find('input[type=checkbox]').exists()).toBe(false) // no inline checkboxes
+      expect(view.find('[aria-pressed]').exists()).toBe(false) // no inline picker
       await view
         .findAll('button')
         .find((b) => b.attributes('aria-label') === 'Change people')!
         .trigger('click')
       await flushPromises()
       const modal = document.body.querySelector('[role="dialog"]')!
-      expect(modal.querySelectorAll('input[type=checkbox]').length).toBeGreaterThan(0)
+      expect(modal.querySelectorAll('button[aria-pressed]').length).toBeGreaterThan(0)
       expect(view.find('[data-testid="assign-link"]').exists()).toBe(true)
       ;[...modal.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click()
       await flushPromises()
@@ -177,10 +177,11 @@ describe('StatementView after verification', () => {
       await flushPromises()
       const modal = document.body.querySelector('[role="dialog"]')!
       expect(modal.textContent).toContain('Alex')
-      const box = [...modal.querySelectorAll('input[type=checkbox]')].find(
-        (b) => (b as HTMLInputElement).value === 'm-alex',
-      ) as HTMLInputElement
-      box.click()
+      const tile = [...modal.querySelectorAll('button[aria-pressed]')].find((b) =>
+        b.textContent?.includes('Alex'),
+      ) as HTMLButtonElement
+      expect(tile.getAttribute('aria-pressed')).toBe('true')
+      tile.click()
       await flushPromises()
       ;[...modal.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click()
       await flushPromises()
