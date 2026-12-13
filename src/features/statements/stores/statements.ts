@@ -3,17 +3,23 @@ import { defineStore } from 'pinia'
 
 import { createSessionScope } from '@/shared/stores/sessionScope'
 import { ApiError } from '@/shared/services/apiError'
-import { statementErrorMessage, UploadRefused } from '@/features/statements/utils/statementErrors'
+import {
+  SharesHeld,
+  statementErrorMessage,
+  toSharesHeld,
+  UploadRefused,
+} from '@/features/statements/utils/statementErrors'
 import { statementService } from '@/features/statements/services/statement.service'
 import { useAuthStore } from '@/features/auth'
 import type {
   NewRow,
   RowChanges,
+  ShareResolution,
   StatementDetail,
   StatementRow,
 } from '@/features/statements/types/statement'
 
-export { UploadRefused, statementErrorMessage }
+export { SharesHeld, UploadRefused, statementErrorMessage }
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -91,7 +97,7 @@ export const useStatementsStore = defineStore('statements', () => {
       if (err instanceof ApiError && err.code === 'stale') {
         await loadStatement(id).catch(() => undefined)
       }
-      throw new Error(statementErrorMessage(err))
+      throw toSharesHeld(err) ?? new Error(statementErrorMessage(err))
     }
     if (!live()) throw new Error('You signed out before this change finished.')
     await apply(detail)
@@ -118,8 +124,8 @@ export const useStatementsStore = defineStore('statements', () => {
     write(id, () => statementService.setDeclaredTotals(open(id), version(), totals))
   const confirmKinds = (id: string, rowIds: number[]) =>
     write(id, () => statementService.confirmKinds(open(id), version(), rowIds))
-  const setParticipants = (id: string, memberIds: string[]) =>
-    write(id, () => statementService.setParticipants(open(id), version(), memberIds))
+  const setParticipants = (id: string, memberIds: string[], resolution?: ShareResolution) =>
+    write(id, () => statementService.setParticipants(open(id), version(), memberIds, resolution))
   const reprocess = (id: string) => write(id, () => statementService.reprocess(open(id), version()))
 
   async function discard(id: string) {

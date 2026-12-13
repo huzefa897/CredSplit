@@ -1,6 +1,6 @@
 # Phase 04: Transaction assignment
 
-**Status:** Drafted (product spec only; the technical design and tickets are written when the phase starts). Roadmap: [roadmap.md](../roadmap.md). Decisions from phases 02 and 03 are fixed.
+**Status:** In review (built; technical design in [../assignments.md](../assignments.md)). Roadmap: [roadmap.md](../roadmap.md). Decisions from phases 02 and 03 are fixed.
 
 ## Objective and scope
 
@@ -18,11 +18,12 @@ In scope: transaction cards; one-click and swipe assignment; keyboard shortcuts;
 6. I undo my last action, and change any earlier assignment.
 7. I skip a transaction and come back to the skipped ones later.
 8. I always see progress ("84 of 120 assigned, 9 skipped") and my work is saved without pressing anything.
-9. I can leave and return, on another device too, and carry on where I stopped.
+9. When every transaction is assigned, the create journey ends on "Complete": the statement's month with each person's total, and each person's own statement for that month, also reachable from the Statements list.
+10. I can leave and return, on another device too, and carry on where I stopped.
 
 ## Business rules
 
-- A1. Every transaction ends with exactly one **owner**: a participant of this statement, or **Combined**. A transaction can't be partly assigned in this phase.
+- A1. Every transaction ends fully divided by integer **shares** among participants of this statement: one owner (all shares to one member), **Combined** (one share each, stored as a snapshot) or a custom split by shares (e.g. 9 shares to the person who collected from 8 outsiders). Outsiders are never recorded. A transaction can't be partly assigned. The server computes the cents (`split_cents`: integers only, remainder cents one each in participant order); the client never sends amounts.
 - A2. Only the statement's participants (P3) can own transactions.
 - A3. **Category is independent of owner.** A category is optional, also when finalising (phase 05, C7), and any transaction can have one. Categories belong to the owner's account: a starter list (e.g. Groceries, Dining, Transport, Utilities, Shopping, Entertainment, Travel, Health, Fees & interest, Other), editable. Deleting a category in use is blocked; archiving is allowed.
 - A4. Statuses per transaction: **unassigned**, **suggested** (from a card default; not yet counting), **assigned**, **skipped**. Progress counts only _assigned_. Skipped and suggested are shown separately and block finalising.
@@ -31,7 +32,9 @@ In scope: transaction cards; one-click and swipe assignment; keyboard shortcuts;
 - A7. **Refunds follow their purchase.** When assigning a refund, the app offers the purchase it likely reverses (same merchant, matching amount) and defaults to the same owner and category. The user can accept or choose differently.
 - A8. Every change is saved as it's made and is undoable. History of changes (who, what, when, before and after) is kept for the statement.
 - A9. A finalised statement is read-only. An unfinalised one stays editable.
-- A10. Changing participants (P2) when transactions are already assigned to the removed member forces a choice first: reassign those to someone else, to Combined, or unassign them.
+- A10. Changing participants (P2) when the removed member holds shares forces a choice first (409 `members_hold_shares`): give all their shares to one remaining participant, or unassign those transactions.
+- A11. Undo and redo work across devices from stored events; undo is refused (409 `stale_undo`) if a row has since changed. A new change closes the redo chain.
+- S1. Card defaults (Combined or a member) produce suggestions on first open and after participant changes; "ask" gives none; a refund's matching purchase is offered, never applied.
 
 ## Functional requirements
 
@@ -70,14 +73,13 @@ In scope: transaction cards; one-click and swipe assignment; keyboard shortcuts;
 
 ## Out of scope
 
-Splitting one transaction across people (phase 08), learning from past statements (phase 06), merchant rules (phase 06), calculations and totals per person (phase 05).
+Percentage and typed-amount splits (phase 08), learning from past statements (phase 06), merchant rules (phase 06), calculations and totals per person (phase 05).
 
 ## Open questions
 
 Each has a proposed default so nothing blocks the roadmap.
 
-- Are categories global or per group? Default: per owner account.
-- Is "Combined" one fixed pseudo-owner, or the group's whole participant list? Default: one fixed value, equal split resolved in phase 05.
+Decided: categories belong to the owner's account; Combined is one share per participant, stored as a snapshot (not a pseudo-owner).
 
 ## Definition of done
 

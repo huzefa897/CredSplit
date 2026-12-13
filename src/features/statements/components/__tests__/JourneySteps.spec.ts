@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import JourneySteps from '@/features/statements/components/JourneySteps.vue'
 
 describe('JourneySteps', () => {
-  it('lists Bank, Group, Files and Members in order, as an ordered list', () => {
+  it('lists Bank, Group, Files, Members, Assign and Complete in order, as an ordered list', () => {
     const steps = mount(JourneySteps, { props: { current: 'group' } })
 
     expect(steps.find('ol').exists()).toBe(true)
@@ -13,6 +13,8 @@ describe('JourneySteps', () => {
       'Group',
       'Files',
       'Members',
+      'Assign',
+      'Complete',
     ])
   })
 
@@ -24,6 +26,8 @@ describe('JourneySteps', () => {
       'done',
       'done',
       'current',
+      'upcoming',
+      'upcoming',
       'upcoming',
     ])
     expect(items[2]!.attributes('aria-current')).toBe('step')

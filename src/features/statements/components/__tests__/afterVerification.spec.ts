@@ -35,7 +35,7 @@ describe('ParticipantPicker', () => {
     const wrapper = mount(ParticipantPicker, {
       props: { members: [testOwnerMember], selectedIds: [] },
     })
-    await wrapper.get('input[type="checkbox"]').setValue(false)
+    await wrapper.get('button[aria-pressed="true"]').trigger('click')
 
     await wrapper.get('form').trigger('submit')
 

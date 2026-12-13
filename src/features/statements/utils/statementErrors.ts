@@ -1,4 +1,5 @@
 import { ApiError, apiErrorMessage } from '@/shared/services/apiError'
+import type { ShareHolder } from '@/features/statements/types/statement'
 
 // What a refused upload or write means to a person, by the backend's code.
 const MESSAGES: Record<string, string> = {
@@ -16,7 +17,37 @@ const MESSAGES: Record<string, string> = {
   statement_locked: "This statement is verified, so its rows can't change.",
   statement_finalised: 'This statement is finalised and cannot change.',
   statement_not_verified: 'Verify the statement before choosing who shares it.',
+  members_hold_shares: 'Some transactions are assigned to people you are removing.',
   total_already_read: 'This total was read from the PDF, so it cannot be typed in.',
+}
+
+// Removing people who hold shares needs a decision first: carries who, and on how many rows.
+export class SharesHeld extends Error {
+  constructor(
+    message: string,
+    readonly holders: ShareHolder[],
+  ) {
+    super(message)
+    this.name = 'SharesHeld'
+  }
+}
+
+export function toSharesHeld(error: unknown): SharesHeld | null {
+  if (!(error instanceof ApiError) || error.code !== 'members_hold_shares') return null
+  const raw = error.details.holders
+  const holders = Array.isArray(raw)
+    ? raw.flatMap((h): ShareHolder[] =>
+        typeof h === 'object' &&
+        h !== null &&
+        'memberId' in h &&
+        typeof h.memberId === 'string' &&
+        'rows' in h &&
+        typeof h.rows === 'number'
+          ? [{ memberId: h.memberId, rows: h.rows }]
+          : [],
+      )
+    : []
+  return new SharesHeld(statementErrorMessage(error), holders)
 }
 
 export function statementErrorMessage(error: unknown): string {

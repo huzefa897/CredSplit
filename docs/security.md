@@ -121,6 +121,7 @@ Every API request is limited (`config/throttling.py`); over a limit is 429 with 
 - **Per address, before authentication** (`ApiRateLimitMiddleware`, `DJANGO_THROTTLE_ADDRESS`, default 300/minute), on every `/api/` request except the health checks. It's middleware because DRF checks throttles only after authentication, so requests with no token or a bad one would otherwise never be counted.
 - **Per signed-in person** (`UserRateThrottle`, `DJANGO_THROTTLE_USER`, default 300/minute).
 - **Writes per person** (`WriteRateThrottle`, `DJANGO_THROTTLE_WRITES`, default 30/minute): POST, PUT, PATCH and DELETE.
+- **Assignments** (`assignments` scope, `DJANGO_THROTTLE_ASSIGNMENTS`, 240/minute) on assignment writes, replacing the general write limit there because one tap is one write; **bulk** (`assignment_bulk`, `DJANGO_THROTTLE_ASSIGNMENT_BULK`, 30/minute) on suggest and accept-all. The assignment endpoints are owner-scoped (other people's statements and categories are 404) and never log statement text.
 - **Health and readiness** (`HealthCheckRateThrottle`, `DJANGO_THROTTLE_HEALTH`, default 10/minute per address, shared by the two), counted in the process's memory (the `health` cache, bounded), never in PostgreSQL, so pings cost no database work.
 - **Admin login** (item 1).
 

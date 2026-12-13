@@ -21,6 +21,7 @@ export const testStatement: Statement = {
   openingBalanceCents: 100000,
   closingBalanceCents: 150000,
   rowCount: 2,
+  assignmentComplete: false,
   correctionsCount: 0,
   verifiedAt: '2026-12-06T00:00:00Z',
   createdAt: '2026-12-06T00:00:00Z',

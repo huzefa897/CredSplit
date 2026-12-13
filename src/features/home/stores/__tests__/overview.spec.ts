@@ -62,6 +62,20 @@ describe('overview store', () => {
     expect(store.needsAttention.map((e) => e.statement.id)).toEqual(['s-2'])
   })
 
+  it('lists verified and assigning statements as ready to assign, never finalised ones', async () => {
+    vi.mocked(groupService.list).mockResolvedValue([testGroup])
+    vi.mocked(statementService.list).mockResolvedValue([
+      testStatement,
+      { ...testStatement, id: 's-2', status: 'assigning' },
+      { ...testStatement, id: 's-3', status: 'finalised' },
+      { ...testStatement, id: 's-4', status: 'in_review' },
+    ])
+    const store = useOverviewStore()
+    await store.load()
+
+    expect(store.toAssign.map((e) => e.statement.id).sort()).toEqual(['s-1', 's-2'])
+  })
+
   it('is ready and empty for a person with no groups', async () => {
     vi.mocked(groupService.list).mockResolvedValue([])
     const store = useOverviewStore()

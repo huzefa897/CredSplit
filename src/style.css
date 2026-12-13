@@ -205,6 +205,25 @@
   * {
     @apply border-border;
   }
+  /* Scrollbars take no room anywhere (no white gutter beside sheets or the page); scrolling still works. */
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  .overlay-thumb {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    width: 4px;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--foreground) 40%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
   body {
     @apply bg-background text-foreground;
     @apply font-sans;

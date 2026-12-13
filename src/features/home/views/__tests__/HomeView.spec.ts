@@ -71,6 +71,20 @@ describe('HomeView', () => {
     expect(attention.text()).toContain('In review')
   })
 
+  it('lists verified and assigning statements as ready to assign, and opens the assign screen', async () => {
+    vi.mocked(statementService.list).mockResolvedValue([
+      testStatement,
+      { ...testStatement, id: 's-2', status: 'assigning' },
+      { ...testStatement, id: 's-3', status: 'finalised' },
+    ])
+    const view = await mountHome()
+    const ready = view.get('section[aria-label="Ready to assign"]')
+
+    expect(ready.findAll('li')).toHaveLength(2)
+    await ready.get('button').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('assign'))
+  })
+
   it('says plainly that nothing needs attention', async () => {
     const view = await mountHome()
 

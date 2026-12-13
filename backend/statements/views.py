@@ -2,7 +2,7 @@
 row, PDF or history is a 404 (docs/security.md). Logic lives in services.py."""
 
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import FileResponse
 from rest_framework import status
 from rest_framework.generics import get_object_or_404
@@ -79,7 +79,15 @@ class GroupStatementsView(APIView):
         group = _group(request, group_id)
         queryset = (
             Statement.objects.filter(group=group)
-            .annotate(row_count=Count("rows"))
+            .annotate(
+                row_count=Count("rows"),
+                # Card payments are never split, so they are left out of "every row assigned".
+                split_count=Count("rows", filter=~Q(rows__kind="payment")),
+                assigned_count=Count(
+                    "rows",
+                    filter=Q(rows__assignment__status="assigned") & ~Q(rows__kind="payment"),
+                ),
+            )
             .order_by("-period_end", "-created_at")
         )
         paginator = PageNumberPagination()
@@ -208,7 +216,9 @@ class ParticipantsView(APIView):
         serializer = ParticipantsSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         d = serializer.validated_data
-        statement = services.set_participants(statement, request.user, d["version"], d["memberIds"])
+        statement = services.set_participants(
+            statement, request.user, d["version"], d["memberIds"], resolution=d.get("resolution")
+        )
         return _detail(statement)
 
 

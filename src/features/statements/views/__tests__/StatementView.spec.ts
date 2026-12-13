@@ -117,11 +117,89 @@ describe('StatementView after verification', () => {
     const view = await mountView()
     await view
       .findAll('button')
-      .find((b) => b.text() === 'Save people')!
+      .find((b) => b.text() === 'Save')!
       .trigger('click')
     await flushPromises()
 
     expect(statementService.setParticipants).toHaveBeenCalled()
+  })
+
+  describe('once people are chosen', () => {
+    const chosen = { ...testStatementDetail, participantIds: ['m-owner', 'm-alex'] }
+
+    it('names them and links to assigning', async () => {
+      vi.mocked(statementService.get).mockResolvedValue(chosen)
+      const view = await mountView()
+      expect(view.get('[data-testid="people"]').text()).toContain('Alex')
+      await view.get('[data-testid="assign-link"]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('assign'))
+    })
+
+    it('opens People in a modal that closes once saved, with Assign still in the bar', async () => {
+      vi.mocked(statementService.get).mockResolvedValue(chosen)
+      vi.mocked(statementService.setParticipants).mockResolvedValueOnce(chosen)
+      const view = await mountView()
+      expect(view.find('[aria-pressed]').exists()).toBe(false) // no inline picker
+      await view
+        .findAll('button')
+        .find((b) => b.attributes('aria-label') === 'Change people')!
+        .trigger('click')
+      await flushPromises()
+      const modal = document.body.querySelector('[role="dialog"]')!
+      expect(modal.querySelectorAll('button[aria-pressed]').length).toBeGreaterThan(0)
+      expect(view.find('[data-testid="assign-link"]').exists()).toBe(true)
+      ;[...modal.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click()
+      await flushPromises()
+      expect(statementService.setParticipants).toHaveBeenCalled()
+      expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    })
+
+    it('asks what to do with the transactions of a person being removed, then sends the choice', async () => {
+      vi.mocked(statementService.get).mockResolvedValue(chosen)
+      vi.mocked(statementService.setParticipants)
+        .mockRejectedValueOnce(
+          new ApiError(
+            'conflict',
+            'x',
+            'members_hold_shares',
+            {},
+            {
+              holders: [{ memberId: 'm-alex', rows: 3 }],
+            },
+          ),
+        )
+        .mockResolvedValueOnce(chosen)
+      const view = await mountView()
+      await view
+        .findAll('button')
+        .find((b) => b.attributes('aria-label') === 'Change people')!
+        .trigger('click')
+      await flushPromises()
+      const modal = document.body.querySelector('[role="dialog"]')!
+      expect(modal.textContent).toContain('Alex')
+      const tile = [...modal.querySelectorAll('button[aria-pressed]')].find((b) =>
+        b.textContent?.includes('Alex'),
+      ) as HTMLButtonElement
+      expect(tile.getAttribute('aria-pressed')).toBe('true')
+      tile.click()
+      await flushPromises()
+      ;[...modal.querySelectorAll('button')].find((b) => b.textContent === 'Save')!.click()
+      await flushPromises()
+
+      expect(document.body.textContent).toContain('Who takes over their transactions?')
+      expect(document.body.textContent).toContain('Alex: 3 transactions')
+      const remove = [...document.body.querySelectorAll('[role="dialog"] button')].find(
+        (b) => b.textContent === 'Remove them',
+      ) as HTMLButtonElement
+      remove.click()
+      await flushPromises()
+
+      expect(statementService.setParticipants).toHaveBeenLastCalledWith('s-1', 1, ['m-owner'], {
+        mode: 'give',
+        memberId: 'm-owner',
+      })
+      expect(document.body.textContent).not.toContain('Who takes over')
+    })
   })
 
   it('opens the kept PDF from a temporary link, in a window opened by the click itself', async () => {

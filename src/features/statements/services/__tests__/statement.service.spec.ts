@@ -156,6 +156,7 @@ describe('statementService', () => {
     await statementService.setDeclaredTotals('s-1', 3, { debits: 100 })
     await statementService.confirmKinds('s-1', 3, [4])
     await statementService.setParticipants('s-1', 3, ['m-1'])
+    await statementService.setParticipants('s-1', 3, ['m-1'], { mode: 'give', memberId: 'm-2' })
     await statementService.reprocess('s-1', 3)
 
     expect(request.mock.calls.map(([c]) => [c.method, c.url, c.data])).toEqual([
@@ -169,6 +170,11 @@ describe('statementService', () => {
       ['patch', '/statements/s-1/', { version: 3, declaredTotals: { debits: 100 } }],
       ['post', '/statements/s-1/confirm-kinds/', { version: 3, rowIds: [4] }],
       ['put', '/statements/s-1/participants/', { version: 3, memberIds: ['m-1'] }],
+      [
+        'put',
+        '/statements/s-1/participants/',
+        { version: 3, memberIds: ['m-1'], resolution: { mode: 'give', memberId: 'm-2' } },
+      ],
       ['post', '/statements/s-1/reprocess/', { version: 3 }],
     ])
   })

@@ -18,5 +18,6 @@ urlpatterns = [
     path("api/v1/ready/", readiness_check, name="ready"),
     path("api/v1/me/", me, name="me"),
     path("api/v1/", include("statements.urls")),
+    path("api/v1/", include("assignments.urls")),
     path("api/v1/", include(router.urls)),
 ]

@@ -109,3 +109,7 @@ backdrop covers the whole screen (a fixed overlay inside the animated page would
    focus ring.
 3. Test the rendered words, roles and emitted events; add colour pairs to `tokens.spec.ts`.
 4. Look at it at 375px and at desktop width, light and dark.
+
+## Scrollbars
+
+Native scrollbars are hidden everywhere (`style.css`) so they never take room beside a sheet or the page. `shared/lib/overlayScroll.ts` (installed in `main.ts`) floats one thin thumb over whatever is scrolling and fades it out when it stops. It is an indicator only, not draggable.
