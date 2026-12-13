@@ -679,3 +679,14 @@ def test_summary_is_complete_when_every_row_is_assigned_and_payments_are_kept_ap
     everything = sum(r.amount_cents for r in statement.rows.exclude(kind="payment"))
     assert {p["memberId"]: p["totalCents"] for p in s["people"]}[str(me.pk)] == everything
     assert {p["memberId"]: p["totalCents"] for p in s["people"]}[str(other.pk)] == 0
+
+
+def test_a_statement_with_assignments_and_history_can_be_discarded():
+    statement, group, (a, b) = make_assignable()
+    rows = ids(statement, 2)
+    services.assign(statement, group.owner, row_ids=rows, allocation={"member": str(b.pk)})
+    services.skip(statement, group.owner, row_ids=rows[:1])
+    statement_services.discard(statement, group.owner)
+    assert not Statement.objects.filter(pk=statement.pk).exists()
+    assert not RowAssignment.objects.exists()
+    assert not AssignmentEvent.objects.exists()

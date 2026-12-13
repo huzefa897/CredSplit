@@ -422,5 +422,37 @@ describe('AssignView list', () => {
       const journey = await mountView()
       expect(journey.find('ol[aria-label]').exists()).toBe(true)
     })
+
+    it('discards the statement after a confirmation, and goes to the list', async () => {
+      const view = await mountView({}, 'assignment-edit')
+      await view.get('[title="Discard statement"]').trigger('click')
+      await flushPromises()
+      expect(statementService.discard).not.toHaveBeenCalled()
+      const confirm = [...document.body.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Discard statement'),
+      )
+      confirm!.click()
+      await flushPromises()
+      expect(statementService.discard).toHaveBeenCalledWith(testStatementDetail.id)
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statements'))
+    })
+
+    it('says so when the discard is refused, and stays', async () => {
+      vi.mocked(statementService.discard).mockRejectedValueOnce(new Error('finalised'))
+      const view = await mountView({}, 'assignment-edit')
+      await view.get('[title="Discard statement"]').trigger('click')
+      await flushPromises()
+      ;[...document.body.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Discard statement'))!
+        .click()
+      await flushPromises()
+      expect(view.get('[role=alert]').text()).toContain('Something went wrong')
+      expect(router.currentRoute.value.name).toBe('assignment-edit')
+    })
+
+    it('has no Discard key in the create journey', async () => {
+      const view = await mountView()
+      expect(view.find('[title="Discard statement"]').exists()).toBe(false)
+    })
   })
 })

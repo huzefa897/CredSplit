@@ -7,12 +7,13 @@ import {
   PhListBullets,
   PhSparkle,
   PhSquaresFour,
+  PhTrash,
 } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppLayout from '@/shared/layouts/AppLayout.vue'
-import { JourneySteps } from '@/features/statements'
+import { JourneySteps, useStatementsStore } from '@/features/statements'
 import BackBar from '@/shared/components/layout/BackBar.vue'
 import BottomSheet from '@/shared/components/common/BottomSheet.vue'
 import ConfirmDialog from '@/shared/components/common/ConfirmDialog.vue'
@@ -56,6 +57,27 @@ const {
 } = session
 
 const helpOpen = ref(false)
+
+// Discarding from the edit view: the statement and its assignments are deleted for good (the
+// backend refuses a finalised one), then back to the Statements list.
+const statements = useStatementsStore()
+const confirmingDiscard = ref(false)
+const discarding = ref(false)
+const discardError = ref<string | null>(null)
+async function discard() {
+  discarding.value = true
+  discardError.value = null
+  try {
+    await statements.discard(id.value)
+    confirmingDiscard.value = false
+    await router.push({ name: 'statements' })
+  } catch (err) {
+    confirmingDiscard.value = false
+    discardError.value = err instanceof Error ? err.message : 'The statement was not discarded.'
+  } finally {
+    discarding.value = false
+  }
+}
 const categoryOpen = ref(false)
 const ownerOpen = ref(false)
 
@@ -258,6 +280,16 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           <PhKeyboard class="size-5" aria-hidden="true" />
           Keys
         </Button>
+        <Button
+          v-if="editMode"
+          :class="[buttonClass, 'text-destructive hover:text-destructive']"
+          variant="ghost"
+          title="Discard statement"
+          @click="confirmingDiscard = true"
+        >
+          <PhTrash class="size-5" aria-hidden="true" />
+          Discard
+        </Button>
       </BackBar>
     </template>
 
@@ -367,6 +399,10 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
           Complete
         </Button>
       </div>
+
+      <p v-if="discardError" class="mb-4 text-sm text-destructive" role="alert">
+        {{ discardError }}
+      </p>
 
       <p v-if="store.notice" class="mb-4 text-sm text-destructive" role="alert">
         {{ store.notice }}
@@ -480,6 +516,16 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
         confirm-label="Do it"
         @update:open="(o) => !o && (pending = null)"
         @confirm="confirmPending"
+      />
+      <ConfirmDialog
+        :open="confirmingDiscard"
+        title="Discard this statement?"
+        description="Its rows, assignments, corrections and the kept PDF are deleted for good. The history keeps a line saying it was discarded."
+        confirm-label="Discard statement"
+        destructive
+        :busy="discarding"
+        @update:open="(o) => !o && (confirmingDiscard = false)"
+        @confirm="discard"
       />
       <BottomSheet v-model:open="ownerOpen" title="Assign to">
         <ShareControl
