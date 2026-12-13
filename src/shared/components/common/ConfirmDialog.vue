@@ -14,7 +14,7 @@ import { buttonVariants } from '@/shared/ui/button'
 // Asks before a change that is hard to undo. A bottom sheet on a phone, a centred dialog from md
 // up; focus stays inside it and Escape or Cancel closes it. The actions do not close it: the
 // parent does, once the change is done (so a slow request shows as busy, not as a vanished question).
-withDefaults(
+const props = withDefaults(
   defineProps<{
     open: boolean
     title: string
@@ -30,10 +30,17 @@ withDefaults(
 )
 
 const emit = defineEmits<{ 'update:open': [open: boolean]; confirm: []; secondary: [] }>()
+
+// Escape and a click outside ask to close too; while the change is running they must not
+// (the buttons are disabled for the same reason).
+function onOpenChange(next: boolean) {
+  if (props.busy && !next) return
+  emit('update:open', next)
+}
 </script>
 
 <template>
-  <AlertDialogRoot :open="open" @update:open="emit('update:open', $event)">
+  <AlertDialogRoot :open="open" @update:open="onOpenChange">
     <AlertDialogPortal>
       <AlertDialogOverlay
         class="fixed inset-0 z-50 bg-foreground/40 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0"

@@ -101,4 +101,24 @@ describe('TimeZonePicker', () => {
     await input.trigger('keydown', { key: 'Escape' })
     expect(picker.find('[role="listbox"]').exists()).toBe(false)
   })
+
+  it('names the highlighted option for assistive technology as the arrows move', async () => {
+    picker = mountPicker('Africa/Abidjan')
+    const input = picker.get('input')
+    await input.trigger('focus')
+    await input.trigger('keydown', { key: 'ArrowDown' })
+
+    const active = picker.findAll('[role="option"]')[1]!
+    expect(input.attributes('aria-activedescendant')).toBe(active.attributes('id'))
+  })
+
+  it('keeps focus in the field when the list itself (its scrollbar) is pressed', async () => {
+    picker = mountPicker()
+    await picker.get('input').trigger('focus')
+    const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+
+    picker.get('[role="listbox"]').element.dispatchEvent(press)
+
+    expect(press.defaultPrevented).toBe(true)
+  })
 })
