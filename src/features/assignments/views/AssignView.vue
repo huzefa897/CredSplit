@@ -37,6 +37,8 @@ import type { Allocation } from '@/features/assignments/types/assignment'
 const route = useRoute()
 const router = useRouter()
 const id = computed(() => String(route.params.id))
+// Editing a finished statement from its totals, outside the create journey (route `assignment-edit`).
+const editMode = computed(() => route.meta.editing === true)
 
 const session = useAssignSession(id)
 const {
@@ -59,9 +61,16 @@ const ownerOpen = ref(false)
 
 // Cards (one transaction in focus) or the list; both read the same store, so switching loses
 // nothing: the filters, ticks and place in the deck live here, not in either view.
-const mode = computed<'cards' | 'list'>(() => (route.query.view === 'list' ? 'list' : 'cards'))
-const setMode = (view: 'cards' | 'list') =>
-  router.replace({ query: { ...route.query, view: view === 'list' ? 'list' : undefined } })
+// Editing opens as the list; the journey opens as cards.
+const mode = computed<'cards' | 'list'>(() => {
+  const view = route.query.view
+  if (view === 'list' || view === 'cards') return view
+  return editMode.value ? 'list' : 'cards'
+})
+const setMode = (view: 'cards' | 'list') => {
+  const fallback = editMode.value ? 'list' : 'cards'
+  return router.replace({ query: { ...route.query, view: view === fallback ? undefined : view } })
+}
 
 const list = useAssignList(computed(() => store.rows))
 const cards = computed(() =>
@@ -207,8 +216,8 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
   <AppLayout>
     <template #bar>
       <BackBar
-        label="Back to the statement"
-        @back="router.push({ name: 'statement', params: { id } })"
+        :label="editMode ? 'Back to the totals' : 'Back to the statement'"
+        @back="router.push({ name: editMode ? 'statement-summary' : 'statement', params: { id } })"
       >
         <Button
           :class="buttonClass"
@@ -267,8 +276,8 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
     </div>
 
     <template v-else-if="statement">
-      <JourneySteps current="assign" />
-      <h1 class="sr-only">Assign transactions</h1>
+      <JourneySteps v-if="!editMode" current="assign" />
+      <h1 class="sr-only">{{ editMode ? 'Edit assignments' : 'Assign transactions' }}</h1>
 
       <p v-if="blocked" class="mb-4 rounded-lg border p-4 text-sm" role="alert">
         {{ blocked }}
@@ -340,7 +349,9 @@ const buttonClass = 'h-auto min-h-12 flex-1 flex-col gap-0.5 px-1 py-1.5 text-xs
       </ProgressBar>
 
       <div
-        v-if="store.progress.total > 0 && store.progress.assigned === store.progress.total"
+        v-if="
+          !editMode && store.progress.total > 0 && store.progress.assigned === store.progress.total
+        "
         class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-success bg-success-subtle p-3 text-sm"
         data-testid="all-assigned"
       >

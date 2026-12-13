@@ -25,7 +25,10 @@ vi.mock(
 
 const mounted: { unmount(): void }[] = []
 
-async function mountView(detail: Partial<typeof testStatementDetail> = {}) {
+async function mountView(
+  detail: Partial<typeof testStatementDetail> = {},
+  routeName: 'assign' | 'assignment-edit' = 'assign',
+) {
   vi.mocked(statementService.get).mockResolvedValue({
     ...testStatementDetail,
     participantIds: ['m-owner', 'm-alex'],
@@ -34,7 +37,7 @@ async function mountView(detail: Partial<typeof testStatementDetail> = {}) {
   signInAs()
   const pinia = createPinia()
   setActivePinia(pinia)
-  await router.push({ name: 'assign', params: { id: testStatementDetail.id }, force: true })
+  await router.push({ name: routeName, params: { id: testStatementDetail.id }, force: true })
   const view = mount(AssignView, { global: { plugins: [pinia, router] }, attachTo: document.body })
   mounted.push(view)
   await flushPromises()
@@ -394,5 +397,30 @@ describe('AssignView list', () => {
     await flushPromises()
     expect(assignmentService.setCategory).toHaveBeenCalled()
     expect(document.body.querySelector('[role=dialog]')).not.toBeNull()
+  })
+
+  describe('as the edit view, apart from the create journey', () => {
+    const allAssigned = () =>
+      vi
+        .mocked(assignmentService.rows)
+        .mockResolvedValue(testAssignedRows.map((r) => ({ ...r, status: 'assigned' as const })))
+
+    it('has no stepper and no Complete, and goes back to the totals', async () => {
+      allAssigned()
+      const view = await mountView({}, 'assignment-edit')
+      expect(view.find('ol[aria-label]').exists()).toBe(false)
+      expect(view.find('[data-testid=all-assigned]').exists()).toBe(false)
+      expect(view.get('h1').text()).toBe('Edit assignments')
+      await view.get('[title="Back to the totals"]').trigger('click')
+      await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('statement-summary'))
+    })
+
+    it('opens as the list, and the journey still opens as cards', async () => {
+      const edit = await mountView({}, 'assignment-edit')
+      expect(edit.find('[data-testid=assign-card]').exists()).toBe(false)
+      expect(edit.find('[role=button][aria-label^="Edit "]').exists()).toBe(true)
+      const journey = await mountView()
+      expect(journey.find('ol[aria-label]').exists()).toBe(true)
+    })
   })
 })

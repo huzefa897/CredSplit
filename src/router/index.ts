@@ -81,6 +81,14 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      // The same screen as `assign`, but outside the create journey: no stepper, Back returns to
+      // the totals, and it opens as the list.
+      path: '/statements/:id/edit',
+      name: 'assignment-edit',
+      component: () => import('@/features/assignments/views/AssignView.vue'),
+      meta: { requiresAuth: true, editing: true },
+    },
+    {
       path: '/statements/:id/summary',
       name: 'statement-summary',
       component: () => import('@/features/assignments/views/StatementSummaryView.vue'),

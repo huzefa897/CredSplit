@@ -57,7 +57,7 @@ describe('StatementSummaryView', () => {
     expect(view.text()).not.toContain('(done)')
     expect(view.find('[aria-label="Journey"], ol').exists()).toBe(false)
     expect(view.get('[data-testid=edit-assignments]').attributes('href')).toBe(
-      '/statements/s-1/assign',
+      '/statements/s-1/edit',
     )
   })
 

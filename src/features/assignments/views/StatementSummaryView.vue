@@ -14,7 +14,7 @@ import { formatDate } from '@/shared/utils/dates'
 import { formatCents } from '@/shared/utils/money'
 
 // Where the create journey ends: every transaction assigned, and what each person owes for the
-// statement's month. No stepper here: the journey is over. The pencil goes back to the assigning. The backend works the totals out from the stored shares.
+// statement's month. No stepper here: the journey is over. The pencil opens the edit view (`assignment-edit`), apart from the journey. The backend works the totals out from the stored shares.
 const route = useRoute()
 const router = useRouter()
 const store = useAssignmentsStore()
@@ -63,7 +63,7 @@ onMounted(() => void store.loadSummary(id.value))
         </div>
         <RouterLink
           :class="buttonVariants({ size: 'icon', variant: 'outline' })"
-          :to="{ name: 'assign', params: { id } }"
+          :to="{ name: 'assignment-edit', params: { id } }"
           aria-label="Edit assignments"
           title="Edit assignments"
           data-testid="edit-assignments"
