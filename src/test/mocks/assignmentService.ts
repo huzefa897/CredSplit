@@ -56,6 +56,9 @@ export const testSummary: StatementSummary = {
   complete: true,
   progress: { total: 4, assigned: 4, suggested: 0, skipped: 0, unassigned: 0 },
   paymentsCents: -50000,
+  spentCents: 18000,
+  openingBalanceCents: 50000,
+  closingBalanceCents: 18000,
   people: [
     { memberId: 'm-1', name: 'Alex', totalCents: 6000, rowCount: 3 },
     { memberId: 'm-2', name: 'Sam', totalCents: 12000, rowCount: 2 },

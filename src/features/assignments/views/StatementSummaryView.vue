@@ -26,6 +26,19 @@ const left = computed(() => {
   return p ? p.total - p.assigned : 0
 })
 
+// Opening balance, payments (they lower it), what was bought and charged, and the closing
+// balance the card shows: the first three add up to the last.
+const reconciliation = computed(() => {
+  const s = summary.value
+  if (!s || s.openingBalanceCents === null || s.closingBalanceCents === null) return []
+  return [
+    { label: 'Previous balance', cents: s.openingBalanceCents },
+    { label: 'Payments', cents: s.paymentsCents },
+    { label: 'Purchases and charges', cents: s.spentCents },
+    { label: 'Closing balance', cents: s.closingBalanceCents, strong: true },
+  ]
+})
+
 onMounted(() => void store.loadSummary(id.value))
 </script>
 
@@ -120,6 +133,30 @@ onMounted(() => void store.loadSummary(id.value))
         Payments to the card ({{ formatCents(-summary.paymentsCents) }}) are not expenses and are
         left out of these totals.
       </p>
+
+      <!-- Why the people's totals are not the card's balance: the card's own arithmetic. -->
+      <template v-if="summary.openingBalanceCents !== null && summary.closingBalanceCents !== null">
+        <h2 class="mt-6 mb-2 text-sm font-semibold">How this matches the card</h2>
+        <dl
+          class="divide-y rounded-lg border glass text-sm"
+          aria-label="Card reconciliation"
+          data-testid="reconciliation"
+        >
+          <div
+            v-for="line in reconciliation"
+            :key="line.label"
+            class="flex justify-between gap-3 px-4 py-2.5"
+            :class="line.strong && 'font-semibold'"
+          >
+            <dt>{{ line.label }}</dt>
+            <dd class="font-mono tabular-nums">{{ formatCents(line.cents) }}</dd>
+          </div>
+        </dl>
+        <p class="mt-2 text-xs text-muted-foreground">
+          The totals above add up the “Purchases and charges” line. The payment settles last
+          statement’s balance, so it is not split.
+        </p>
+      </template>
     </template>
   </AppLayout>
 </template>

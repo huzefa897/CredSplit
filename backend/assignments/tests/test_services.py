@@ -681,6 +681,18 @@ def test_summary_is_complete_when_every_row_is_assigned_and_payments_are_kept_ap
     assert {p["memberId"]: p["totalCents"] for p in s["people"]}[str(other.pk)] == 0
 
 
+def test_summary_reconciles_the_card_balance_with_what_is_split():
+    statement, group, _ = make_assignable()
+    s = services.summary(statement)
+    spent = sum(r.amount_cents for r in statement.rows.exclude(kind="payment"))
+    payments = sum(r.amount_cents for r in statement.rows.filter(kind="payment"))
+    assert s["spentCents"] == spent
+    assert s["openingBalanceCents"] == statement.opening_balance_cents
+    assert s["closingBalanceCents"] == statement.closing_balance_cents
+    # The statement's own arithmetic: opening + spending + payments (negative) = closing.
+    assert s["openingBalanceCents"] + s["spentCents"] + payments == s["closingBalanceCents"]
+
+
 def test_a_statement_with_assignments_and_history_can_be_discarded():
     statement, group, (a, b) = make_assignable()
     rows = ids(statement, 2)

@@ -61,6 +61,26 @@ describe('StatementSummaryView', () => {
     )
   })
 
+  it('shows how the totals match the card: previous balance, payments, spending, closing', async () => {
+    const view = await open(StatementSummaryView, 'statement-summary', { id: 's-1' })
+    const text = view.get('[data-testid=reconciliation]').text()
+    expect(text).toContain('Previous balance')
+    expect(text).toContain('Payments')
+    expect(text).toContain('Purchases and charges')
+    expect(text).toContain('Closing balance')
+    expect(text).toContain('$180.00')
+  })
+
+  it('leaves the reconciliation out when the statement does not state its balances', async () => {
+    vi.mocked(assignmentService.summary).mockResolvedValue({
+      ...testSummary,
+      openingBalanceCents: null,
+      closingBalanceCents: null,
+    })
+    const view = await open(StatementSummaryView, 'statement-summary', { id: 's-1' })
+    expect(view.find('[data-testid=reconciliation]').exists()).toBe(false)
+  })
+
   it('links each person to their own statement', async () => {
     const view = await open(StatementSummaryView, 'statement-summary', { id: 's-1' })
     const link = view.get('[aria-label=People] a')

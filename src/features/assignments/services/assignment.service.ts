@@ -27,6 +27,10 @@ function isCents(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value)
 }
 
+function isNullableCents(value: unknown): value is number | null {
+  return value === null || isCents(value)
+}
+
 function parseHolding(data: unknown): ShareHolding {
   if (
     !isRecord(data) ||
@@ -202,6 +206,9 @@ export function parseSummary(data: unknown): StatementSummary {
     typeof data.periodEnd !== 'string' ||
     typeof data.complete !== 'boolean' ||
     !isCents(data.paymentsCents) ||
+    !isCents(data.spentCents) ||
+    !isNullableCents(data.openingBalanceCents) ||
+    !isNullableCents(data.closingBalanceCents) ||
     !Array.isArray(data.people)
   ) {
     invalid('summary')
@@ -213,6 +220,9 @@ export function parseSummary(data: unknown): StatementSummary {
     complete: data.complete,
     progress: parseProgress(data.progress),
     paymentsCents: data.paymentsCents,
+    spentCents: data.spentCents,
+    openingBalanceCents: data.openingBalanceCents,
+    closingBalanceCents: data.closingBalanceCents,
     people: data.people.map(parsePerson),
   }
 }

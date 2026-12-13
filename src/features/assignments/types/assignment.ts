@@ -95,5 +95,10 @@ export interface StatementSummary {
   progress: Progress
   // Payments to the card: not expenses, so they are never in anyone's total.
   paymentsCents: number
+  // Every non-payment row (assigned or not), and the card's balances (null when the statement
+  // doesn't state them): opening + spent + payments = closing.
+  spentCents: number
+  openingBalanceCents: number | null
+  closingBalanceCents: number | null
   people: PersonTotal[]
 }

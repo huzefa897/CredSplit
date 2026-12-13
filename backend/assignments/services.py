@@ -615,7 +615,8 @@ def progress(statement) -> dict:
 def summary(statement) -> dict:
     """What each person owes for this statement (the month it closes in): the sum of their
     shares of every assigned row, worked out from the stored share lines with `split_cents`.
-    Card payments are not expenses, so they are reported apart (phase 05, C5)."""
+    Card payments are not expenses, so they are reported apart (phase 05, C5). The card's own
+    balances are reported too, so the totals can be reconciled with the statement."""
     participants = list(
         StatementParticipant.objects.filter(statement=statement)
         .select_related("member")
@@ -642,6 +643,13 @@ def summary(statement) -> dict:
             "amount_cents", flat=True
         )
     )
+    # Everything that is split, assigned or not: with the opening balance and the payments it
+    # adds up to the closing balance, which is why the people's totals differ from that balance.
+    spent = sum(
+        StatementRow.objects.filter(statement=statement)
+        .exclude(kind=Kind.PAYMENT)
+        .values_list("amount_cents", flat=True)
+    )
     return {
         "month": statement.period_end.strftime("%Y-%m"),
         "periodStart": statement.period_start.isoformat(),
@@ -649,6 +657,9 @@ def summary(statement) -> dict:
         "complete": counts["total"] > 0 and counts["assigned"] == counts["total"],
         "progress": counts,
         "paymentsCents": payments,
+        "spentCents": spent,
+        "openingBalanceCents": statement.opening_balance_cents,
+        "closingBalanceCents": statement.closing_balance_cents,
         "people": [
             {
                 "memberId": str(p.member_id),
