@@ -19,6 +19,7 @@ Grouped by feature: each area owns its screens, components, store, service, type
 | `features/auth/`               | Sign-in and the account: `LoginView`, `AccountView`, the sign-in buttons, `auth` and `me` stores, `auth.service`, `me.service`, `devLogin`, `AuthError`, `useLogout`, `useInactivityTimer` |
 | `features/groups/`             | Groups and members: the five group views and components, `groups` store, `group.service`, `timeZones`                                                                                      |
 | `features/statements/`         | The statement journey and reading: views, components, `statements` and `createStatement` stores, `statement.service`, `useReadingStages`, bank/flow/line utils                             |
+| `features/assignments/`        | Assigning transactions: cards and list views, shortcuts, swipe, categories screen, `assignments` store and service                                                                         |
 | `features/home/`               | `HomeView` and the `overview` store (Home and Statements read each active group's statements through it)                                                                                   |
 | `shared/ui/`                   | shadcn-vue primitives (generated; edited only where the [design system](design-system.md) differs)                                                                                         |
 | `shared/components/`           | `common/` (skeletons, `ConfirmDialog`), `brand/` (the mark, Google logo), `layout/` (bottom nav, back bar)                                                                                 |
@@ -53,13 +54,14 @@ ESLint enforces the boundaries (`eslint.config.ts`): components may not import s
 
 ## Backend (`backend/`)
 
-| Package       | Holds                                                                                                                                                      |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config/`     | Settings (all from the environment), root URLs, cross-cutting middleware (rate limits, no-store, admin login throttle), default pagination, health views   |
-| `groups/`     | Expense groups and their members, owner-scoped, with an activity log ([groups.md](groups.md))                                                              |
-| `statements/` | Credit card statement PDF to validated transactions: a Django-free `extraction/` core, `services.py`, management commands ([statements.md](statements.md)) |
-| `accounts/`   | `accounts.User` (the person), Firebase token verification, invite-only linking, dev login, `/api/v1/me/`, the People admin                                 |
-| `<app>/`      | One Django app per domain area you add ([adding-a-feature.md](adding-a-feature.md))                                                                        |
+| Package        | Holds                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config/`      | Settings (all from the environment), root URLs, cross-cutting middleware (rate limits, no-store, admin login throttle), default pagination, health views   |
+| `groups/`      | Expense groups and their members, owner-scoped, with an activity log ([groups.md](groups.md))                                                              |
+| `statements/`  | Credit card statement PDF to validated transactions: a Django-free `extraction/` core, `services.py`, management commands ([statements.md](statements.md)) |
+| `assignments/` | Who owns each transaction, as shares: categories, suggestions, undo/redo events, `split_cents` ([assignments.md](assignments.md))                          |
+| `accounts/`    | `accounts.User` (the person), Firebase token verification, invite-only linking, dev login, `/api/v1/me/`, the People admin                                 |
+| `<app>/`       | One Django app per domain area you add ([adding-a-feature.md](adding-a-feature.md))                                                                        |
 
 Inside an app:
 

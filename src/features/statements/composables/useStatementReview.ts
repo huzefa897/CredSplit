@@ -4,7 +4,14 @@ import { useAutoRetry } from '@/shared/composables/useAutoRetry'
 import { useGroupsStore, type CardDefault } from '@/features/groups'
 import { useMeStore } from '@/features/auth'
 import { useStatementsStore } from '@/features/statements/stores/statements'
-import type { NewRow, RowChanges, TransactionKind } from '@/features/statements/types/statement'
+import { SharesHeld } from '@/features/statements/utils/statementErrors'
+import type {
+  NewRow,
+  RowChanges,
+  ShareHolder,
+  ShareResolution,
+  TransactionKind,
+} from '@/features/statements/types/statement'
 import { formatCents } from '@/shared/utils/money'
 
 interface ReviewOptions {
@@ -40,6 +47,10 @@ export function useStatementReview(id: Ref<string>, options: ReviewOptions) {
   const formError = ref<string | null>(null)
   const confirmingDiscard = ref(false)
   const confirmingReprocess = ref(false)
+  // Changing who shares an already-assigned statement; `resolving` is the decision it needs when
+  // someone being removed owns transactions.
+  const changingPeople = ref(false)
+  const resolving = ref<{ ids: string[]; holders: ShareHolder[] } | null>(null)
 
   useAutoRetry(
     () => store.currentStatus,
@@ -151,8 +162,19 @@ export function useStatementReview(id: Ref<string>, options: ReviewOptions) {
     run(() => store.editRow(id.value, rowId, { kind }).then(() => {}))
   const saveTotals = (totals: Record<string, number>) =>
     run(() => store.setDeclaredTotals(id.value, totals).then(() => {}))
-  const saveParticipants = (ids: string[]) =>
-    run(() => store.setParticipants(id.value, ids).then(() => {}), true)
+  const saveParticipants = (ids: string[], resolution?: ShareResolution) =>
+    run(async () => {
+      try {
+        await store.setParticipants(id.value, ids, resolution)
+        changingPeople.value = false
+        resolving.value = null
+      } catch (err) {
+        if (!(err instanceof SharesHeld) || resolution) throw err
+        resolving.value = { ids, holders: err.holders }
+      }
+    }, true)
+  const resolveShares = (resolution: ShareResolution) =>
+    resolving.value ? saveParticipants(resolving.value.ids, resolution) : Promise.resolve()
   const saveCard = (
     cardId: string,
     value: { default: CardDefault; defaultMemberId: string | null },
@@ -232,6 +254,9 @@ export function useStatementReview(id: Ref<string>, options: ReviewOptions) {
     changeKind,
     saveTotals,
     saveParticipants,
+    resolveShares,
+    changingPeople,
+    resolving,
     saveCard,
     viewPdf,
     reprocess,

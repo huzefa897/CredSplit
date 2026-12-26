@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhCheckCircle, PhCircle, PhCircleHalf } from '@phosphor-icons/vue'
 
-type Step = 'bank' | 'group' | 'files' | 'members'
+type Step = 'bank' | 'group' | 'files' | 'members' | 'assign' | 'complete'
 
 const props = defineProps<{
   current: Step
@@ -14,6 +14,8 @@ const STEPS: { id: Step; name: string }[] = [
   { id: 'group', name: 'Group' },
   { id: 'files', name: 'Files' },
   { id: 'members', name: 'Members' },
+  { id: 'assign', name: 'Assign' },
+  { id: 'complete', name: 'Complete' },
 ]
 
 function stateOf(id: Step): 'done' | 'current' | 'upcoming' {
@@ -27,7 +29,7 @@ const WORDS = { done: 'done', current: 'now', upcoming: 'next' } as const
 </script>
 
 <template>
-  <ol class="mb-6 grid grid-cols-4 gap-2" aria-label="Steps">
+  <ol class="mb-6 grid grid-cols-6 gap-2" aria-label="Steps">
     <li
       v-for="step in STEPS"
       :key="step.id"

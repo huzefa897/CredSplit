@@ -38,6 +38,11 @@ export const useOverviewStore = defineStore('overview', () => {
     entries.value.filter((e) => e.statement.status === 'in_review'),
   )
 
+  // Verified statements wait to be assigned; assigning ones are partly done (phase 04).
+  const toAssign = computed(() =>
+    entries.value.filter((e) => ['verified', 'assigning'].includes(e.statement.status)),
+  )
+
   async function load() {
     const live = scope.begin('request')
     // Content already shown stays while it refreshes; only a first load shows the skeleton.
@@ -72,5 +77,5 @@ export const useOverviewStore = defineStore('overview', () => {
     retryable.value = true
   }
 
-  return { groups, entries, status, error, retryable, needsAttention, load, clear }
+  return { groups, entries, status, error, retryable, needsAttention, toAssign, load, clear }
 })

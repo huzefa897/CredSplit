@@ -25,7 +25,7 @@ In scope: individual and combined totals; equal split; rounding; refunds, paymen
 ## Business rules
 
 - C1. **Integer cents everywhere.** No floating point. Every share is a whole number of cents.
-- C2. A transaction's amount is attributed fully to its owner. For **Combined**, it's divided **equally among the statement's participants**.
+- C2. A transaction's amount is divided by its stored **shares** (phase 04): a single owner holds all shares, **Combined** is one share each among the statement's participants. Phase 05 reads the `ShareLine`s and calls `split_cents`; it never recomputes shares.
 - C3. **Rounding:** a Combined amount that doesn't divide exactly leaves remainder cents. They're distributed one cent each, in a fixed participant order (stable per group, e.g. member creation order), so results are deterministic and repeatable. The shares always sum to the exact amount. The same rule applies per transaction, not per statement total, and the per-transaction split is shown.
 - C4. **Refunds** are negative amounts with the owner and category of the purchase they reverse (phase 04, A7). A refund reduces the owner's total. A refund assigned to Combined is split like any Combined row.
 - C5. **Payments to the card** (the person paying the bill) are not expenses. They're excluded from "owed" totals and shown separately as "payments received on the account". They never change anyone's share. Other credits that aren't refunds (e.g. cashback or a reversed fee) are not payments: they're assigned like any row and reduce their owner's share.

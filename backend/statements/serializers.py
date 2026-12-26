@@ -29,6 +29,7 @@ class StatementSerializer(serializers.ModelSerializer):
     openingBalanceCents = serializers.IntegerField(source="opening_balance_cents")
     closingBalanceCents = serializers.IntegerField(source="closing_balance_cents")
     rowCount = serializers.SerializerMethodField()
+    assignmentComplete = serializers.SerializerMethodField()
     correctionsCount = serializers.IntegerField(source="corrections_count")
     verifiedAt = serializers.DateTimeField(source="verified_at")
     createdAt = serializers.DateTimeField(source="created_at")
@@ -46,6 +47,7 @@ class StatementSerializer(serializers.ModelSerializer):
             "openingBalanceCents",
             "closingBalanceCents",
             "rowCount",
+            "assignmentComplete",
             "correctionsCount",
             "verifiedAt",
             "createdAt",
@@ -57,6 +59,16 @@ class StatementSerializer(serializers.ModelSerializer):
     def get_rowCount(self, statement) -> int:
         annotated = getattr(statement, "row_count", None)
         return annotated if annotated is not None else statement.rows.count()
+
+    def get_assignmentComplete(self, statement) -> bool:
+        """Every row is assigned (the assignments summary's rule): the create journey is over."""
+        splittable = statement.rows.exclude(kind="payment")
+        assigned = getattr(statement, "assigned_count", None)
+        total = getattr(statement, "split_count", None)
+        if assigned is None or total is None:
+            assigned = splittable.filter(assignment__status="assigned").count()
+            total = splittable.count()
+        return total > 0 and assigned == total
 
 
 class CorrectionSerializer(serializers.ModelSerializer):
@@ -108,7 +120,8 @@ class StatementDetailSerializer(StatementSerializer):
         return list(statement.rows.filter(kind_needs_review=True).values_list("id", flat=True))
 
     def get_participantIds(self, statement) -> list[str]:
-        return [str(p.member_id) for p in statement.participants.all()]
+        # In the order shares are split in (the order they were added: oldest member first).
+        return [str(p.member_id) for p in sorted(statement.participants.all(), key=lambda p: p.pk)]
 
     def get_warnings(self, statement) -> list[dict]:
         """A period that overlaps another statement's without matching it (D3): a warning."""
@@ -241,3 +254,5 @@ class ConfirmKindsSerializer(VersionedSerializer):
 
 class ParticipantsSerializer(VersionedSerializer):
     memberIds = serializers.ListField(child=serializers.UUIDField())
+    # What to do with shares held by a member being removed (assignments.services).
+    resolution = serializers.JSONField(required=False, allow_null=True)

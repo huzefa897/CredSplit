@@ -114,7 +114,7 @@ describe('writes', () => {
     })
     expect(statementService.removeRow).toHaveBeenCalledWith('s-1', 2, 1)
     expect(statementService.confirmKinds).toHaveBeenCalledWith('s-1', 1, [1])
-    expect(statementService.setParticipants).toHaveBeenCalledWith('s-1', 1, ['m-1'])
+    expect(statementService.setParticipants).toHaveBeenCalledWith('s-1', 1, ['m-1'], undefined)
     expect(statementService.setDeclaredTotals).toHaveBeenCalledWith('s-1', 1, { debits: 5 })
     expect(statementService.addRow).toHaveBeenCalled()
   })
