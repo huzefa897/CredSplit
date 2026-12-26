@@ -237,6 +237,20 @@ def shares_from(statement, allocation) -> dict[str, int]:
     raise ValidationError({"allocation": ["Choose who owns this."]})
 
 
+def preview_split(statement, amount_cents: int, allocation) -> dict:
+    """What an allocation would give each holder of `amount_cents`, by the one split function,
+    without writing anything: the split table's live amounts. Refuses what `assign` refuses."""
+    shares = shares_from(statement, allocation)
+    parts = split_cents(amount_cents, list(shares.items()))
+    return {
+        "parts": [
+            {"memberId": member_id, "shares": count, "amountCents": parts[member_id]}
+            for member_id, count in shares.items()
+        ],
+        "allocatedCents": sum(parts.values()),
+    }
+
+
 def _category_id(actor, category) -> str | None:
     if category is None:
         return None

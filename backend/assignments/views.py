@@ -23,6 +23,7 @@ from .serializers import (
     CategoryRowsSerializer,
     CategorySerializer,
     CategoryUpdateSerializer,
+    PreviewSerializer,
     RowsSerializer,
     VersionedSerializer,
     serialize_rows,
@@ -174,6 +175,18 @@ class AssignmentsView(WriteView):
             **extra,
         )
         return _envelope(statement, request.user, change)
+
+
+class PreviewSplitView(WriteView):
+    """POST an amount and an allocation, get each holder's part: the split table's live amounts.
+    Nothing is written; the client does no money arithmetic of its own."""
+
+    def post(self, request, statement_id):
+        statement = _statement(request, statement_id)
+        serializer = PreviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+        return Response(services.preview_split(statement, d["amountCents"], d["allocation"]))
 
 
 class ProgressView(APIView):

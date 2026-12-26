@@ -93,6 +93,11 @@ class AssignSerializer(RowsSerializer):
     categoryId = serializers.UUIDField(required=False, allow_null=True)
 
 
+class PreviewSerializer(serializers.Serializer):
+    amountCents = serializers.IntegerField()
+    allocation = serializers.JSONField()
+
+
 class CategoryRowsSerializer(RowsSerializer):
     categoryId = serializers.UUIDField(allow_null=True)
 

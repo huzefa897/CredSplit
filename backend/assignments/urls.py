@@ -10,6 +10,11 @@ urlpatterns = [
         name="statement-assignments",
     ),
     path(
+        "statements/<uuid:statement_id>/assignments/preview/",
+        views.PreviewSplitView.as_view(),
+        name="assignments-preview",
+    ),
+    path(
         "statements/<uuid:statement_id>/progress/",
         views.ProgressView.as_view(),
         name="statement-progress",

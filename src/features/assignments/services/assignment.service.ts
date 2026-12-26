@@ -11,6 +11,7 @@ import {
   type RowFilters,
   type StatementSummary,
   type ShareHolding,
+  type SplitPreview,
   type WriteResult,
 } from '@/features/assignments/types/assignment'
 
@@ -42,6 +43,13 @@ function parseHolding(data: unknown): ShareHolding {
     invalid('share')
   }
   return { memberId: data.memberId, shares: data.shares, amountCents: data.amountCents }
+}
+
+function parsePreview(data: unknown): SplitPreview {
+  if (!isRecord(data) || !Array.isArray(data.parts) || !isCents(data.allocatedCents)) {
+    invalid('split preview')
+  }
+  return { parts: data.parts.map(parseHolding), allocatedCents: data.allocatedCents }
 }
 
 export function parseAssignedRow(data: unknown): AssignedRow {
@@ -282,6 +290,9 @@ export const assignmentService = {
       { ...ctx, ...(rowIds ? { rowIds } : {}) },
       parseWriteResult,
     ),
+  // Each holder's part of an amount: the backend does the division, nothing is saved.
+  previewSplit: (id: string, amountCents: number, allocation: Allocation): Promise<SplitPreview> =>
+    apiSend('post', `${base(id)}/preview/`, { amountCents, allocation }, parsePreview),
   suggest: (id: string, ctx: Context): Promise<WriteResult> =>
     apiSend('post', `${base(id)}/suggest/`, ctx, parseWriteResult),
   undo: (id: string, ctx: Context): Promise<WriteResult> =>

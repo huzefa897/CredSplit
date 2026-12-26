@@ -92,6 +92,29 @@ describe('assignmentService', () => {
     expect(String(get.mock.calls[1]![0])).toContain('page=2')
   })
 
+  it('asks the backend for a split preview and reads the parts', async () => {
+    const answer = {
+      parts: [{ memberId: 'm-1', shares: 9, amountCents: 12600 }],
+      allocatedCents: 12600,
+    }
+    const request = vi.spyOn(api, 'request').mockResolvedValue({ data: answer })
+    await expect(
+      assignmentService.previewSplit('s-1', 14000, { shares: { 'm-1': 9 } }),
+    ).resolves.toEqual(answer)
+    expect(request).toHaveBeenCalledWith({
+      method: 'post',
+      url: '/statements/s-1/assignments/preview/',
+      data: { amountCents: 14000, allocation: { shares: { 'm-1': 9 } } },
+    })
+  })
+
+  it('refuses a malformed split preview', async () => {
+    vi.spyOn(api, 'request').mockResolvedValue({ data: { parts: 'x', allocatedCents: 1 } })
+    await expect(
+      assignmentService.previewSplit('s-1', 1, { combined: true }),
+    ).rejects.toBeInstanceOf(ApiError)
+  })
+
   it('sends the allocation and versions, never an amount', async () => {
     const request = vi.spyOn(api, 'request').mockResolvedValue({ data: result([]) })
     await assignmentService.assign(

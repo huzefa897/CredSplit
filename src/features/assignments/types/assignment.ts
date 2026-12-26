@@ -12,8 +12,15 @@ export const ASSIGN_STATUSES: readonly AssignStatus[] = [
 export interface ShareHolding {
   memberId: string
   shares: number
-  // This holder's part of the row's amount, in cents (signed like the row).
-  amountCents: number
+  // This holder's part of the row's amount, in cents (signed like the row). Worked out by the
+  // backend; null only on a row just assigned here, until the backend's answer replaces it.
+  amountCents: number | null
+}
+
+// What the backend says an allocation gives each holder of an amount, without saving anything.
+export interface SplitPreview {
+  parts: ShareHolding[]
+  allocatedCents: number
 }
 
 export interface AssignedRow {

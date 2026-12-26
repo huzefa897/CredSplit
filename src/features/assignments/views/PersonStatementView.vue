@@ -111,7 +111,9 @@ onMounted(() => void load())
               </template>
             </span>
           </span>
-          <span class="font-mono text-sm tabular-nums">{{ formatCents(l.mine.amountCents) }}</span>
+          <span class="font-mono text-sm tabular-nums">{{
+            l.mine.amountCents === null ? '—' : formatCents(l.mine.amountCents)
+          }}</span>
         </li>
       </ul>
     </template>

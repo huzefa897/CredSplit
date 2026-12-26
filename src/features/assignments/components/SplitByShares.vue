@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { PhArrowLeft, PhMinus, PhPlus } from '@phosphor-icons/vue'
 
 import { Button } from '@/shared/ui/button'
 import { formatCents } from '@/shared/utils/money'
-import { MAX_TOTAL_SHARES, splitCents } from '@/features/assignments/utils/split'
+import { useAssignmentsStore } from '@/features/assignments/stores/assignments'
+import { MAX_TOTAL_SHARES } from '@/features/assignments/utils/shares'
 import type { Allocation, ShareHolding } from '@/features/assignments/types/assignment'
 
 // Anything other than one person or Combined, e.g. a dinner for ten where one person holds 9
-// shares because they collected from 8 outsiders. The amounts shown are the same split the backend
-// does; the backend's answer is what counts.
+// shares because they collected from 8 outsiders. The amounts shown are the backend's own split,
+// asked for as the shares change (nothing is saved); the browser does no division.
 const props = defineProps<{
   participants: { id: string; name: string }[]
   // null for several transactions at once: there is no one amount to preview.
@@ -36,16 +37,44 @@ watch(() => [props.current, props.participants], resetCounts, { immediate: true 
 const total = computed(() => Object.values(counts.value).reduce((a, b) => a + b, 0))
 const valid = computed(() => total.value >= 1 && total.value <= MAX_TOTAL_SHARES)
 
-const preview = computed<Record<string, number>>(() => {
-  if (!valid.value || props.amountCents === null) return {}
-  const held = props.participants.filter((p) => countOf(p.id) > 0)
-  const parts = splitCents(
-    props.amountCents,
-    held.map((p) => countOf(p.id)),
-  )
-  return Object.fromEntries(held.map((p, i) => [p.id, parts[i] ?? 0]))
+const store = useAssignmentsStore()
+const preview = ref<Record<string, number>>({})
+const allocated = ref<number | null>(null)
+let timer: ReturnType<typeof setTimeout> | undefined
+let asked = 0
+
+// Ask the backend what these shares give each person, a moment after the last tap; an answer to
+// an older question is dropped, and a failed one just leaves the amounts blank.
+function refreshPreview() {
+  clearTimeout(timer)
+  const mine = ++asked
+  if (!valid.value || props.amountCents === null) {
+    preview.value = {}
+    allocated.value = null
+    return
+  }
+  const amount = props.amountCents
+  const shares = Object.fromEntries(Object.entries(counts.value).filter(([, n]) => n > 0))
+  timer = setTimeout(async () => {
+    try {
+      const answer = await store.previewSplit(amount, { shares })
+      if (mine !== asked) return
+      preview.value = Object.fromEntries(
+        (answer?.parts ?? []).map((p) => [p.memberId, p.amountCents ?? 0]),
+      )
+      allocated.value = answer?.allocatedCents ?? null
+    } catch {
+      if (mine !== asked) return
+      preview.value = {}
+      allocated.value = null
+    }
+  }, 150)
+}
+watch([counts, () => props.amountCents], refreshPreview, { deep: true, immediate: true })
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  asked += 1
 })
-const allocated = computed(() => Object.values(preview.value).reduce((a, b) => a + b, 0))
 
 function bump(id: string, by: number) {
   counts.value = { ...counts.value, [id]: Math.max(0, countOf(id) + by) }
@@ -108,7 +137,7 @@ function apply() {
               </div>
             </td>
             <td v-if="amountCents !== null" class="py-1.5 text-right font-mono tabular-nums">
-              {{ formatCents(preview[p.id] ?? 0) }}
+              {{ allocated === null ? '—' : formatCents(preview[p.id] ?? 0) }}
             </td>
           </tr>
         </tbody>
@@ -118,7 +147,7 @@ function apply() {
               {{ total }} {{ total === 1 ? 'share' : 'shares' }} total
             </td>
             <td v-if="amountCents !== null" class="py-2 text-right font-mono tabular-nums">
-              {{ formatCents(allocated) }} allocated
+              {{ allocated === null ? '—' : formatCents(allocated) }} allocated
             </td>
           </tr>
         </tfoot>

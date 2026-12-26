@@ -98,6 +98,7 @@ export const assignmentService = {
   setCategory: vi.fn(),
   acceptSuggestions: vi.fn(),
   suggest: vi.fn(),
+  previewSplit: vi.fn(),
   undo: vi.fn(),
   redo: vi.fn(),
   categories: vi.fn(),
@@ -130,6 +131,7 @@ export function resetAssignmentService() {
   }
   // Suggesting is not on the undo stack, so it leaves canUndo as it was.
   assignmentService.suggest.mockReset().mockResolvedValue(result([], { canUndo: false }))
+  assignmentService.previewSplit.mockReset().mockResolvedValue({ parts: [], allocatedCents: 0 })
   assignmentService.categories.mockReset().mockResolvedValue(testCategories)
   assignmentService.createCategory
     .mockReset()

@@ -1,7 +1,9 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AssignCard from '@/features/assignments/components/AssignCard.vue'
+import { useAssignmentsStore } from '@/features/assignments/stores/assignments'
 import type { AssignedRow } from '@/features/assignments/types/assignment'
 import { testAssignedRows, testCategories } from '@/test/mocks/assignmentService'
 
@@ -28,6 +30,18 @@ const unassigned = testAssignedRows[0]!
 const suggested = testAssignedRows[2]!
 
 describe('AssignCard', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.spyOn(useAssignmentsStore(), 'previewSplit').mockResolvedValue({
+      parts: [
+        { memberId: 'm-1', shares: 2, amountCents: 3060 },
+        { memberId: 'm-2', shares: 1, amountCents: 1530 },
+      ],
+      allocatedCents: 4590,
+    })
+  })
+  afterEach(() => vi.useRealTimers())
+
   it('shows the date, description, amount, card and status', () => {
     const wrapper = mountCard(unassigned)
     expect(wrapper.text()).toContain('4 Dec 2025')
@@ -186,6 +200,8 @@ describe('AssignCard', () => {
     await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
     await wrapper.get('[aria-label="More shares for Bea"]').trigger('click')
     expect(wrapper.text()).toContain('3 shares total')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await flushPromises()
     expect(wrapper.text()).toContain('$45.90 allocated')
   })
 })

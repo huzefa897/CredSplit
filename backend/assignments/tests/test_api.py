@@ -384,6 +384,51 @@ def test_summary_endpoint_shape_and_other_peoples_statements_are_404(setup):
     assert client.get(url(statement, "summary/")).status_code == 404
 
 
+def test_preview_splits_an_amount_by_the_one_split_function_and_writes_nothing(setup):
+    client, statement, group, (a, b) = setup
+    before = RowAssignment.objects.count()
+    body = client.post(
+        url(statement, "assignments/preview/"),
+        {"amountCents": 14001, "allocation": {"shares": {str(a.pk): 9, str(b.pk): 1}}},
+        format="json",
+    ).json()
+    assert [(p["memberId"], p["shares"], p["amountCents"]) for p in body["parts"]] == [
+        (str(a.pk), 9, 12601),
+        (str(b.pk), 1, 1400),
+    ]
+    assert body["allocatedCents"] == 14001
+    assert RowAssignment.objects.count() == before
+
+
+def test_preview_takes_the_same_allocations_as_assign_and_refuses_the_same_nonsense(setup):
+    client, statement, group, (a, b) = setup
+
+    def post(allocation, amount=100):
+        return client.post(
+            url(statement, "assignments/preview/"),
+            {"amountCents": amount, "allocation": allocation},
+            format="json",
+        )
+
+    combined = post({"combined": True}).json()
+    assert [p["amountCents"] for p in combined["parts"]] == [50, 50]
+    assert post({"member": str(b.pk)}).json()["parts"][0]["amountCents"] == 100
+    assert post({"shares": {str(a.pk): 101}}).status_code == 400
+    assert post({"shares": {"nobody": 1}}).status_code == 400
+    assert post({"combined": True}, amount=10.5).status_code == 400
+    assert post({"combined": True}, amount=-100).json()["allocatedCents"] == -100
+
+
+def test_preview_is_404_for_other_peoples_statements_and_401_signed_out(setup):
+    client, statement, *_ = setup
+    body = {"amountCents": 100, "allocation": {"combined": True}}
+    path = url(statement, "assignments/preview/")
+    client.force_authenticate(make_user())
+    assert client.post(path, body, format="json").status_code == 404
+    client.force_authenticate(None)
+    assert client.post(path, body, format="json").status_code == 401
+
+
 def test_a_statement_says_when_every_row_is_assigned(setup):
     client, statement, group, people = setup
     listing = f"{API}groups/{group.id}/statements/"

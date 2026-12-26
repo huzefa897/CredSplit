@@ -73,7 +73,7 @@ describe('loading', () => {
 })
 
 describe('assigning', () => {
-  it('shows the change at once, with the amounts split by shares, then keeps the backend’s answer', async () => {
+  it('shows the change at once, without amounts of its own, then keeps the backend’s answer', async () => {
     const store = await loaded()
     let answer: (r: ReturnType<typeof result>) => void = () => {}
     vi.mocked(assignmentService.assign).mockReturnValueOnce(new Promise((r) => (answer = r)))
@@ -82,26 +82,37 @@ describe('assigning', () => {
     expect(store.rows[1]).toMatchObject({
       status: 'assigned',
       shares: [
+        { memberId: 'm-1', shares: 9, amountCents: null },
+        { memberId: 'm-2', shares: 1, amountCents: null },
+      ],
+    })
+    const confirmed = {
+      ...store.rows[1]!,
+      version: 1,
+      shares: [
         { memberId: 'm-1', shares: 9, amountCents: 12600 },
         { memberId: 'm-2', shares: 1, amountCents: 1400 },
       ],
-    })
-    const confirmed = { ...store.rows[1]!, version: 1 }
+    }
     answer(result([confirmed], { version: 2 }))
     expect(await done).toBe(true)
     expect(store.rows[1]!.version).toBe(1)
+    expect(store.rows[1]!.shares.map((s) => s.amountCents)).toEqual([12600, 1400])
     expect(store.version).toBe(2)
     expect(store.saveState).toBe('saved')
     expect(store.canUndo).toBe(true)
   })
 
-  it('previews combined as one share each and a member as all shares', async () => {
+  it('shows combined as one share each and a member as all shares, amounts left to the backend', async () => {
     const store = await loaded()
     vi.mocked(assignmentService.assign).mockReturnValue(new Promise(() => {}))
     void store.assign([1], { combined: true })
-    expect(store.rows[0]!.shares.map((s) => s.amountCents)).toEqual([2295, 2295])
+    expect(store.rows[0]!.shares).toEqual([
+      { memberId: 'm-1', shares: 1, amountCents: null },
+      { memberId: 'm-2', shares: 1, amountCents: null },
+    ])
     void store.assign([2], { member: 'm-2' })
-    expect(store.rows[1]!.shares).toEqual([{ memberId: 'm-2', shares: 1, amountCents: 14000 }])
+    expect(store.rows[1]!.shares).toEqual([{ memberId: 'm-2', shares: 1, amountCents: null }])
   })
 
   it('sends the statement and row versions, never an amount', async () => {
@@ -261,5 +272,26 @@ describe('summary', () => {
     expect(store.summaryStatus).toBe('error')
     expect(store.summary).toBeNull()
     expect(store.summaryError).toBeTruthy()
+  })
+})
+
+describe('previewSplit', () => {
+  it('asks the backend, saving nothing, and does no division of its own', async () => {
+    const store = await loaded()
+    const answer = {
+      parts: [{ memberId: 'm-1', shares: 3, amountCents: 4590 }],
+      allocatedCents: 4590,
+    }
+    vi.mocked(assignmentService.previewSplit).mockResolvedValue(answer)
+    expect(await store.previewSplit(4590, { shares: { 'm-1': 3 } })).toEqual(answer)
+    expect(assignmentService.previewSplit).toHaveBeenCalledWith('s-1', 4590, {
+      shares: { 'm-1': 3 },
+    })
+    expect(assignmentService.assign).not.toHaveBeenCalled()
+  })
+
+  it('is null when no statement is open', async () => {
+    setActivePinia(createPinia())
+    expect(await useAssignmentsStore().previewSplit(100, { combined: true })).toBeNull()
   })
 })

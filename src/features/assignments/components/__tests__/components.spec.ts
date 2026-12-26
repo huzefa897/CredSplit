@@ -1,11 +1,13 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import AssignStatusTag from '@/features/assignments/components/AssignStatusTag.vue'
 import CategoryPicker from '@/features/assignments/components/CategoryPicker.vue'
 import ProgressBar from '@/features/assignments/components/ProgressBar.vue'
 import SavedIndicator from '@/features/assignments/components/SavedIndicator.vue'
 import ShareControl from '@/features/assignments/components/ShareControl.vue'
+import { useAssignmentsStore } from '@/features/assignments/stores/assignments'
 import { testCategories } from '@/test/mocks/assignmentService'
 
 const people = [
@@ -109,6 +111,25 @@ describe('CategoryPicker', () => {
 })
 
 describe('ShareControl', () => {
+  // The split table's amounts come from the backend (the store asks it); fake that answer.
+  const dinner = {
+    parts: [
+      { memberId: 'm-1', shares: 9, amountCents: 12600 },
+      { memberId: 'm-2', shares: 1, amountCents: 1400 },
+    ],
+    allocatedCents: 14000,
+  }
+  let ask: ReturnType<typeof vi.spyOn>
+  beforeEach(() => {
+    vi.useFakeTimers()
+    setActivePinia(createPinia())
+    ask = vi.spyOn(useAssignmentsStore(), 'previewSplit').mockResolvedValue(dinner)
+  })
+  afterEach(() => vi.useRealTimers())
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(200)
+    await flushPromises()
+  }
   const mountIt = (current: { memberId: string; shares: number; amountCents: number }[] = []) =>
     mount(ShareControl, { props: { participants: people, amountCents: 14000, current } })
 
@@ -150,8 +171,11 @@ describe('ShareControl', () => {
       await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
     await wrapper.get('[aria-label="More shares for Bea"]').trigger('click')
     expect(wrapper.get('[data-testid=shares-m-1]').text()).toBe('9')
+    await settle()
+    expect(ask).toHaveBeenLastCalledWith(14000, { shares: { 'm-1': 9, 'm-2': 1 } })
     expect(wrapper.text()).toContain('$126.00')
     expect(wrapper.text()).toContain('$14.00')
+    expect(wrapper.text()).toContain('$140.00 allocated')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('assign')).toEqual([[{ shares: { 'm-1': 9, 'm-2': 1 } }]])
   })
@@ -168,6 +192,31 @@ describe('ShareControl', () => {
       await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
     expect(wrapper.get('[role=alert]').text()).toContain('at most 100')
     expect(wrapper.get('form button[type=submit]').attributes('disabled')).toBeDefined()
+  })
+
+  it('asks once after the last tap, not on every tap', async () => {
+    const wrapper = mountIt()
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Split by shares')!
+      .trigger('click')
+    for (let i = 0; i < 4; i++)
+      await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
+    await settle()
+    expect(ask).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the amounts blank when the backend cannot answer, and still applies', async () => {
+    ask.mockRejectedValue(new Error('offline'))
+    const wrapper = mountIt()
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Split by shares')!
+      .trigger('click')
+    await wrapper.get('[aria-label="More shares for Alex"]').trigger('click')
+    await settle()
+    expect(wrapper.text()).toContain('— allocated')
+    expect(wrapper.get('form button[type=submit]').attributes('disabled')).toBeUndefined()
   })
 
   it('starts the split from what is already held', async () => {

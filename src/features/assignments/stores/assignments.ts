@@ -6,13 +6,13 @@ import { ApiError } from '@/shared/services/apiError'
 import { useAuthStore } from '@/features/auth'
 import { assignmentService } from '@/features/assignments/services/assignment.service'
 import { assignmentErrorMessage, isStaleCode } from '@/features/assignments/utils/assignmentErrors'
-import { splitCents } from '@/features/assignments/utils/split'
 import type {
   Allocation,
   AssignedRow,
   Category,
   Progress,
   ShareHolding,
+  SplitPreview,
   StatementSummary,
   WriteResult,
 } from '@/features/assignments/types/assignment'
@@ -159,8 +159,9 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     canRedo.value = result.canRedo
   }
 
-  // Preview of who holds what, split by the same rule as the backend.
-  function holdingsFor(amountCents: number, allocation: Allocation): ShareHolding[] {
+  // Who holds how many shares, shown at once; their amounts are the backend's to work out, so
+  // they stay null until its answer replaces the row.
+  function holdingsFor(allocation: Allocation): ShareHolding[] {
     const ids = participantIds.value
     let held: [string, number][]
     if ('combined' in allocation) held = ids.map((m) => [m, 1])
@@ -170,12 +171,18 @@ export const useAssignmentsStore = defineStore('assignments', () => {
         const n = allocation.shares[m] ?? 0
         return n > 0 ? [[m, n]] : []
       })
-    if (held.length === 0) return []
-    const parts = splitCents(
-      amountCents,
-      held.map(([, n]) => n),
-    )
-    return held.map(([memberId, shares], i) => ({ memberId, shares, amountCents: parts[i] ?? 0 }))
+    return held.map(([memberId, shares]) => ({ memberId, shares, amountCents: null }))
+  }
+
+  // What an allocation would give each holder of an amount, by the backend's split; null when no
+  // statement is open. Nothing is saved.
+  async function previewSplit(
+    amountCents: number,
+    allocation: Allocation,
+  ): Promise<SplitPreview | null> {
+    const id = statementId.value
+    if (id === null) return null
+    return assignmentService.previewSplit(id, amountCents, allocation)
   }
 
   // Show `predict` for the rows now, send `send`, then show what the backend says. A refusal
@@ -232,7 +239,7 @@ export const useAssignmentsStore = defineStore('assignments', () => {
         status: 'assigned',
         suggestedBy: null,
         categoryId: categoryId === undefined ? r.categoryId : categoryId,
-        shares: holdingsFor(r.amountCents, allocation),
+        shares: holdingsFor(allocation),
       }),
       (id, ctx) => assignmentService.assign(id, rowIds, allocation, ctx, categoryId),
     )
@@ -338,6 +345,7 @@ export const useAssignmentsStore = defineStore('assignments', () => {
     clear,
     rowsOf,
     assign,
+    previewSplit,
     skip,
     unskip,
     setCategory,

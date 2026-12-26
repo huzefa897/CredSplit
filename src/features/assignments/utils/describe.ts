@@ -23,7 +23,7 @@ export function describeOwners(
   return shares
     .map(
       (s) =>
-        `${nameOf(s.memberId)} ${s.shares} ${s.shares === 1 ? 'share' : 'shares'} (${formatCents(s.amountCents)})`,
+        `${nameOf(s.memberId)} ${s.shares} ${s.shares === 1 ? 'share' : 'shares'}${s.amountCents === null ? '' : ` (${formatCents(s.amountCents)})`}`,
     )
     .join(', ')
 }
